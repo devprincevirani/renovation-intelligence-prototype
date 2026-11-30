@@ -151,6 +151,34 @@
   ];
   /* Work this estimate does not include, stated plainly */
   RI.NOT_INCLUDED = ['Replacing the roof, furnace, air conditioning, water heater or electrical panel (guidance only)','Appliances, furniture and window coverings','Permits, inspections and city fees','Structural, foundation and drainage work','Testing or removal of hazardous materials','Landscaping, driveways and outdoor structures','Items you turned off'];
+  /* What every estimate assumes (business model v1.0, line 30: the free tier explains "major assumptions, exclusions,
+     and areas requiring verification"). Shown free on the house page. Sample text; Sam supplies the real list. */
+  RI.ASSUMPTIONS = ['Prices for your area, from your ZIP code','Sizes from your photos and the room sizes you entered','Work by a licensed contractor, with materials at the grade each goal names','What the photos cannot show is in sound condition'];
+  /* Free corrections (business model v1.0, line 77, "subject to published usage limits"): the limit Sam set, Nov 30.
+     One correction per property: add photos or fix a size and the house runs again at no charge */
+  RI.OFFERS.corrections = 1;
+  /* Where to start (business model v1.0, line 42: "renovation priorities and improvement recommendations").
+     Visual since Nov 30 (user: "too much text"): three steps (Now, Next, Later) of picture cards. Each item sits in
+     one step; its work, price and product photo follow the goal the viewer picks (user, Nov 30: "1", the cards change
+     with Essential, Standard and Premium). A row: the item, a short name, a two-word condition, a fallback photo
+     (the goal's product photo wins when there is one) and the reason the card opens to. Sample order and reasons for
+     Sam to confirm; in the product the rules set them (what is failing first, then value for the money). */
+  RI.PRIORITIES = [
+    {k:'fix', when:'Now', t:'Fix first', icon:'warn', unit:['repair', 'repairs'], rows:[
+      {id:'k3', name:'Faucet', tag:'Leaking', img:'finishes/fx-single-new.jpg', why:'The faucet leaks. Fixing it first stops water damage.'},
+      {id:'h3', name:'Toilet', tag:'Worn seal', img:'products/p1123.jpg', why:'A worn flapper and wax ring waste water and can leak.'}]},
+    {k:'value', when:'Next', t:'Most for the money', icon:'trend', unit:['upgrade', 'upgrades'], rows:[
+      {id:'k1', name:'Kitchen cabinets', tag:'Sound boxes', img:'cabinet-run.jpg', why:'The boxes are sound; two hinges have failed. The kitchen changes most for what it costs.'},
+      {id:'l1', name:'Living room floor', tag:'Worn carpet', img:'finishes/pr-carpet.jpg', why:'Worn carpet in the largest room you use every day.'},
+      {id:'w1-living', name:'Living room paint', tag:'Tired walls', img:'finishes/pr-paint.jpg', why:'Fresh paint changes the biggest room for little money.'}]},
+    {k:'wait', when:'Later', t:'Can wait', icon:'clock', unit:['item', 'items'], rows:[
+      {id:'x2', name:'Exterior trim', tag:'Peeling in spots', img:'brick-ranch.jpg', why:'Only some of the trim is peeling. It holds for now.'},
+      {id:'h1', name:'Tub and surround', tag:'Still works', img:'products/p1120.jpg', why:'The tub still works. It can wait until you are ready.'}]}
+  ];
+  /* Before and after (business model v1.0, line 44: "where supported"): a pair for the rooms we have one for.
+     Prototype: the site's licensed before and after photos (see CREDITS.md). In the product these are Sam's own
+     jobs (DESIGN.md 12), never generated pictures */
+  RI.BEFORE_AFTER = {kitchen:{b:'ba/kitchen-before.jpg', a:'ba/kitchen-after.jpg', what:'kitchen'}, hallbath:{b:'ba/bath-before.jpg', a:'ba/bath-after.jpg', what:'bathroom'}};
   /* Photos for product cards, by sample item and package (finish photos from Wikimedia, see credits) */
   RI.PRODUCT_IMG = {
     k1:{S:'finishes/cab-painted.jpg', P:'finishes/cab-shaker.jpg'},
@@ -274,7 +302,7 @@
   };
 
   /* ---------- Regions (Sam's meeting, Nov 2026) ----------
-     The US in five big regions, each a set of states. A house is priced with the rates of the region its state is in.
+     The US in seven big regions, each a set of states. A house is priced with the rates of the region its state is in.
      Only a live region prices houses; the others wait until their rates are checked and Sam turns them on.
      The Midwest matches the map Sam shared (the 12 Midwestern states) and is live: his own rates are its rates.
      The console keeps the working copy (regions added, states moved, regions turned on) under con.regions. */
@@ -286,11 +314,17 @@
     WA:'Washington', WV:'West Virginia', WI:'Wisconsin', WY:'Wyoming'};
   RI.REGIONS_BASE = [
     {key:'northeast', name:'Northeast', states:['ME','NH','VT','MA','RI','CT','NY','NJ','PA','DE','MD','DC']},
-    {key:'southeast', name:'Southeast', states:['WV','VA','KY','TN','NC','SC','GA','FL','AL','MS','AR','LA']},
+    {key:'southeast', name:'Southeast', states:['WV','VA','KY','TN','NC','SC','GA','FL','AL','MS']},
     {key:'midwest', name:'Midwest', states:['OH','IN','MI','IL','WI','MN','IA','MO','ND','SD','NE','KS'], live:true},
-    {key:'southwest', name:'Southwest', states:['TX','OK','NM','AZ']},
-    {key:'west', name:'West', states:['CO','WY','MT','ID','WA','OR','UT','NV','CA','AK','HI']}
+    {key:'southcentral', name:'South Central', states:['TX','OK','AR','LA']},
+    {key:'southwest', name:'Southwest', states:['AZ','NM']},
+    {key:'mountainwest', name:'Mountain West', states:['CO','UT','ID','MT','WY','NV']},
+    {key:'pacific', name:'Pacific', states:['CA','OR','WA','AK','HI']}
   ];
+  /* Nov 30 (user): South Central, Mountain West and Pacific added. Their states came out of the Southwest, the West
+     (now empty, so gone) and the Southeast (Arkansas, Louisiana). A copy saved in the console before this gets them
+     through a one-time repair (console/pricing.js); a state in a live region is never moved by it. */
+  RI.REGIONS_ADDED = ['southcentral', 'mountainwest', 'pacific'];
   RI.regions = function(){ var r = RI.store && RI.store.get('con.regions', null); return r && r.length ? r : JSON.parse(JSON.stringify(RI.REGIONS_BASE)); };
   RI.stateOfHouse = function(h){ var a = (h && h.addr) || {}, z = a.zip || ((h && h.facts) || {}).zip || ''; return (a.state || '').toUpperCase() || (/^4[89]\d{3}$/.test(z) ? 'MI' : ''); };
   RI.regionOf = function(st){ st = String(st || '').toUpperCase(); return RI.regions().filter(function(g){ return g.states.indexOf(st) > -1; })[0] || null; };

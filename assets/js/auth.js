@@ -103,6 +103,28 @@
       $('su-invited').innerHTML = RI.icon(refBy ? 'share' : 'key') + proLine; $('su-invited').hidden = false;
       if(!P.type){ var ag = doc.querySelector('input[name="su-type"][value="agent"]'); if(ag){ ag.checked = true; ag.dispatchEvent(new Event('change')); } }
     }
+    /* A referral code typed in (business model 3: attribution at registration). Shown after launch, when the
+       program is on, and not when a referral link or an invite already says who this is */
+    var codeOwner = null, codeIn = $('su-code'), codeWrap = $('su-code-wrap');
+    if(codeWrap && (pre || inv || refBy || !RI.Ref || !RI.Ref.settings().on)) codeWrap.hidden = true;
+    function checkCode(){
+      var v = codeIn.value.trim().toUpperCase(), f = codeIn.closest('.field'), ok = $('su-code-ok');
+      codeOwner = null; ok.hidden = true; f.classList.remove('valid'); F.setInvalid(codeIn, null);
+      if(!v) return true;
+      codeOwner = RI.Ref.ownerOf(v);
+      if(!codeOwner){ F.setInvalid(codeIn, 'We could not find this code. Check the letters, or leave it empty.'); return false; }
+      f.classList.add('valid'); ok.querySelector('span').textContent = 'Code from ' + RI.Ref.nameOf(codeOwner) + '. Your account will be linked to them.'; ok.hidden = false;
+      return true;
+    }
+    if(codeIn && !codeWrap.hidden){
+      $('su-code-open').addEventListener('click', function(){
+        var fld = $('su-code-field'), open = fld.hidden; fld.hidden = !open; this.setAttribute('aria-expanded', String(open));
+        if(open) codeIn.focus(); else { codeIn.value = ''; checkCode(); }
+      });
+      codeIn.addEventListener('input', function(){ var p = codeIn.selectionStart; codeIn.value = codeIn.value.toUpperCase().replace(/\s+/g, ''); try{ codeIn.setSelectionRange(p, p); }catch(e){} $('su-code-ok').hidden = true; codeIn.closest('.field').classList.remove('valid'); F.setInvalid(codeIn, null); });
+      codeIn.addEventListener('blur', checkCode);
+      codeIn.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); checkCode(); } });
+    }
     if(P.type){ var r = doc.querySelector('input[name="su-type"][value="' + P.type + '"]'); if(r) r.checked = true; }
     if(P.email) se.value = P.email;
     blurEmail(se); meter(sp, $('su-pw-meter'));
@@ -118,6 +140,7 @@
       if(sp.value.length < 8){ F.setInvalid(sp, sp.value ? 'Use at least 8 characters.' : 'Choose a password.'); ok = false; } else F.setInvalid(sp, null);
       var disc = $('su-disc');
       if(!disc.checked){ var f = disc.closest('.field'); f.classList.add('invalid'); $('su-disc-err').innerHTML = RI.icon('warn','i-sm') + '<span>Please confirm you have read this to continue.</span>'; ok = false; }
+      if(codeIn && !codeWrap.hidden && !$('su-code-field').hidden && !checkCode()) ok = false;
       if(ok && RI.users.get(se.value)){ F.setInvalid(se, 'An account with this email already exists. Log in instead.'); ok = false; }
       if(!ok){ var first = doc.querySelector('.field.invalid input'); if(first) first.focus(); return; }
       var btn = this.querySelector('[type=submit]'); F.busy(btn, true, 'Creating your account');
@@ -125,7 +148,7 @@
       wait(900).then(function(){
         var email = se.value.trim().toLowerCase();
         RI.users.put({email:email, pw:F.hash(sp.value), type:type, verified:false, trial:!!(pre && inv), news:$('su-news').checked, at:Date.now()});
-        if(refBy) RI.Ref.attach(P.ref, email);
+        if(refBy) RI.Ref.attach(P.ref, email); else if(codeOwner) RI.Ref.attach(codeIn.value.trim().toUpperCase(), email);
         RI.track('signup_completed', {type:type});
         location.href = '../verify-email/?email=' + encodeURIComponent(email) + (P.plan === 'pro' ? '&plan=pro' : '');
       });

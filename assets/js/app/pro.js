@@ -1,6 +1,6 @@
 /* App: the Pro plan (client request, Nov 27 2026; business model v1.0).
    $99 a month for agents, builders and investors: 10 houses a month, reset each month; one more house is $10,
-   bought only when the user presses the button; downloads, shares and fixes to the same house use no credit;
+   bought only when the user presses the button; downloads and shares use no credit, and one correction to each house is free (Sam, Nov 30);
    there is no unlimited plan. Numbers come from RI.OFFERS.pro (data.js).
    Sample rules until Sam answers: a credit is used when the full presentation opens; the month runs from the
    day Pro starts; a house bought on the house page opens at once, one bought from Account waits until used.
@@ -106,7 +106,7 @@
       A.proMeterHtml() +
       (rows ? '<ul class="pro-used" aria-label="Houses opened this month">' + rows + '</ul>' : '<p class="small muted">No houses opened yet this month.</p>') +
       '<div class="cta-row"><button type="button" class="btn btn-secondary btn-sm" id="pro-buy-acc">' + RI.icon('plus','i-sm') + A.proBuyLabel() + '</button></div>' +
-      '<p class="xsmall muted">Credits reset every month. Downloads, shares and fixes use no credit. <span class="state state-sample">Sample rules</span></p></div>';
+      '<p class="xsmall muted">Credits reset every month. Downloads and shares use no credit, and one correction to each house is free. <span class="state state-sample">Sample rules</span></p></div>';
   };
   A.proOfferHtml = function(){
     return '<div class="pro-plan pro-offer"><div class="pro-plan-h"><b>Pro · $' + O.price + ' a month</b><span class="state state-sample">Sample rules</span></div>' +

@@ -416,6 +416,20 @@ body.is-focus .app-top{background:var(--inverse)}
 .tabs-s button[aria-selected="true"]::after{background:var(--deep-forest)}
 @media (prefers-reduced-motion:reduce){ .tabs-s button::after{transition:none} }
 .tabs-s .n{font-size:.72rem;padding:1px 7px;border-radius:4px;background:var(--sunken);color:var(--text)}
+/* Tabs that do not fit go into "More" at the end of the row (A.fitTabs, core.js; user, Nov 30: "last tab not
+   visible"). Nothing scrolls sideways, so the row lets the menu float below it. Same look as the account menu. */
+.tabs-s.tabs-fit{overflow:visible}
+.tabs-s [role="tab"][hidden],.tabs-more[hidden],.tabs-more-menu[hidden],.tabs-more-dot[hidden]{display:none}
+.tabs-more{position:relative;flex:none;display:flex}
+.tabs-more-btn .i{width:14px;height:14px;transition:transform var(--fast) var(--ease-out)}
+.tabs-s .tabs-more-btn[aria-expanded="true"]{color:var(--text)}
+.tabs-more-btn[aria-expanded="true"] .i{transform:rotate(180deg)}
+.tabs-more-dot{width:7px;height:7px;margin-left:-4px;border-radius:50%;background:var(--warn)}
+.tabs-more-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:60;scroll-margin:calc(var(--head-h) + 16px) 0 96px;min-width:230px;max-width:calc(100vw - 32px);padding:6px;display:grid;gap:2px;background:var(--raised);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-float);animation:pop-in var(--base) var(--ease-out)}
+.tabs-s .tabs-more-menu button{display:flex;justify-content:space-between;width:100%;min-height:44px;padding:10px 12px;border-radius:var(--r-md);color:var(--text);text-align:left;white-space:nowrap}
+.tabs-s .tabs-more-menu button::after{display:none}
+.tabs-s .tabs-more-menu button:hover,.tabs-s .tabs-more-menu button:focus-visible{background:var(--sunken)}
+@media (prefers-reduced-motion:reduce){ .tabs-more-btn .i{transition:none} .tabs-more-menu{animation:none} }
 .tab-p{padding:18px 0 4px;display:grid;gap:12px;animation:fade-in var(--base) var(--ease-out)}
 .unk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .unk li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 16px;background:var(--raised);border:1px dashed var(--state-line);border-radius:var(--r-md)}
@@ -2409,3 +2423,31 @@ dialog.ed-dlg{border-radius:var(--r-lg)}
 }
 @media (max-width:419px){ .rr-bar li{font-size:.66rem} }
 @media (prefers-reduced-motion:reduce){ .rr-q summary .i{transition:none} }
+
+/* ========== House page, Nov 30 (business model 2): "What this estimate assumes" (line 30, free) and Versions
+   (line 66, analysis history; one free correction, line 77) ========== */
+.asm{display:grid;gap:16px;margin-top:10px;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised)}
+.asm h3{margin:0 0 6px;font-family:var(--body);font-size:.95rem;font-weight:600}
+.asm ul{margin:0;padding-left:1.1em;display:grid;gap:5px;font-size:.9rem;color:var(--muted)}
+.asm ul b{color:var(--text);font-weight:600}
+@media (min-width:760px){ .asm{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px} }
+.ver{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);overflow:hidden}
+.ver li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n t a" "n r r";gap:4px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--border-soft)}
+.ver li:first-child{border-top:0}
+.ver-n{grid-area:n;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--sunken);font-size:.82rem;font-weight:600}
+.ver .cur .ver-n{background:var(--deep-forest);color:#fff}
+.ver-t{grid-area:t;display:grid;min-width:0}
+.ver-t b{font-weight:600}
+.ver-t small{font-size:.84rem;color:var(--muted)}
+.ver-r{grid-area:r;font-weight:600}
+.ver-r small{margin-left:6px;font-size:.76rem;font-weight:400;color:var(--muted)}
+.ver li>.btn,.ver-cur{grid-area:a;justify-self:end}
+.ver-cur{font-size:.84rem;color:var(--muted)}
+@media (min-width:760px){ .ver li{grid-template-columns:auto minmax(0,1fr) auto 96px;grid-template-areas:"n t r a"} .ver-r{text-align:right;white-space:nowrap} .ver-r small{display:block;margin:0} }
+.ver-free{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;font-size:.86rem;color:var(--muted)}
+.ver-free .i{flex:none;margin-top:2px;color:var(--hl-text)}
+.ver-dl{display:grid;gap:0;margin:0;border:1px solid var(--border);border-radius:var(--r-md)}
+.ver-dl>div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--border-soft)}
+.ver-dl>div:first-child{border-top:0}
+.ver-dl dt{font-weight:600}
+.ver-dl dd{margin:0;font-weight:600}
