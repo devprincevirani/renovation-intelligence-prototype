@@ -161,7 +161,10 @@
     } else {
       mk = [
         house({owner:s.email, exact:true, title:'Brick ranch, built 1986', addr:{street:'18450 Maple Ridge Dr', city:'Clinton Township', zip:'48038'}, cover:'brick-ranch.jpg', type:'brick-ranch', facts:{type:'brick-ranch', year:1986, sqft:1686, beds:3, baths:1, halfBaths:1, basement:'finished', basementSqft:300}, photos:photosFull('brick-ranch.jpg'), run:{start:Date.now() - 6 * day}, paid:true, paidAt:Date.now() - 5 * day, ago:6 * day}),
-        house({owner:s.email, title:'Colonial, built 1978', addr:{street:'40322 Clinton Ct', city:'Sterling Heights', zip:'48313'}, cover:'colonial.jpg', type:'colonial', facts:{type:'colonial', year:1978, sqft:2140, beds:4, baths:2, halfBaths:1, basement:'finished', basementSqft:650}, photos:(function(p){ delete p.basement; return p; })(photosFull('colonial.jpg')), sizes:{kitchen:{l:12, w:14}}, run:{start:Date.now() - 2 * day}, ago:2 * day}),
+        house({owner:s.email, title:'Colonial, built 1978', addr:{street:'40322 Clinton Ct', city:'Sterling Heights', zip:'48313'}, cover:'colonial.jpg', type:'colonial', facts:{type:'colonial', year:1978, sqft:2140, beds:4, baths:2, halfBaths:1, basement:'finished', basementSqft:650}, photos:(function(p){ delete p.basement; return p; })(photosFull('colonial.jpg')), sizes:{kitchen:{l:12, w:14}}, run:{start:Date.now() - 2 * day}, ago:4 * day,
+          /* Versions (business model 2B, line 66, analysis history): first run from 17 photos, then 4 photos and the
+             kitchen size added. f scales the current ranges for the older version (demo numbers) */
+          version:2, history:[{v:1, at:Date.now() - 4 * day + 2 * 3600000, photos:17, sizes:0, f:.94}]}),
         house({owner:s.email, title:'Bungalow, built 1941', addr:{street:'6820 Kendal St', city:'Dearborn', zip:'48126'}, cover:'livonia-street.jpg', type:'bungalow', status:'draft', step:'photos', facts:{type:'bungalow', year:1941, sqft:1180, beds:3, baths:1, halfBaths:0, basement:'unfinished'}, photos:{kitchen:ph(rep(K, 3)), exterior:ph(['livonia-street.jpg'])}, ago:day / 3})
       ];
     }
@@ -197,6 +200,55 @@
 
   /* ---------- Small UI helpers ---------- */
   A.h = function(s){ var d = doc.createElement('div'); d.innerHTML = s; return d.firstElementChild; };
+  /* A tab row (.tabs-s) that is wider than its space keeps the tabs that fit, in their order, and puts the rest in a
+     "More" menu at its end, so no tab is cut off or hidden off screen (user, Nov 30: "last tab not visible"). The
+     selected tab always stays in the row. The real tabs stay where they are (hidden when they do not fit), so each
+     page's own click and arrow-key handling keeps working; a menu choice clicks the real tab. A warning badge on a
+     tab in the menu (Not confirmed) shows as a dot on More. Fits again on resize and after every tab change. */
+  A.fitTabs = function(list){
+    if(!list || list.querySelector('.tabs-more')) return;
+    var tabs = [].slice.call(list.querySelectorAll('[role="tab"]'));
+    var wrap = doc.createElement('div'); wrap.className = 'tabs-more'; wrap.hidden = true;
+    wrap.innerHTML = '<button type="button" class="tabs-more-btn" aria-haspopup="true" aria-expanded="false">More<span class="tabs-more-dot" hidden></span>' + RI.icon('chev', 'i-sm') + '</button><div class="tabs-more-menu" hidden></div>';
+    list.appendChild(wrap); list.classList.add('tabs-fit');
+    var btn = wrap.querySelector('.tabs-more-btn'), menu = wrap.querySelector('.tabs-more-menu'), dot = wrap.querySelector('.tabs-more-dot');
+    function close(back){ menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if(back) btn.focus(); }
+    function fit(){
+      if(!list.isConnected) return stop();
+      close();
+      tabs.forEach(function(t){ t.hidden = false; }); wrap.hidden = true;
+      var gap = parseFloat(getComputedStyle(list).columnGap) || 0, w = tabs.map(function(t){ return t.getBoundingClientRect().width; });
+      if(w.reduce(function(s, x){ return s + x + gap; }, -gap) <= list.clientWidth + 1) return;
+      wrap.hidden = false;
+      var room = list.clientWidth - wrap.getBoundingClientRect().width - gap, sel = selected();
+      var used = sel ? w[tabs.indexOf(sel)] + gap : 0, full = false;
+      var out = tabs.filter(function(t, i){ if(t === sel) return false; if(!full && used + w[i] + gap <= room){ used += w[i] + gap; return false; } full = true; return true; });
+      out.forEach(function(t){ t.hidden = true; });
+      menu.innerHTML = out.map(function(t){ return '<button type="button" data-tab-i="' + tabs.indexOf(t) + '">' + t.innerHTML + '</button>'; }).join('');
+      dot.hidden = !out.some(function(t){ return t.querySelector('.n-warn'); });
+    }
+    function selected(){ return tabs.filter(function(t){ return t.getAttribute('aria-selected') === 'true'; })[0]; }
+    function outside(e){ if(!list.isConnected) return stop(); if(!wrap.contains(e.target)) close(); }
+    function stop(){ window.removeEventListener('resize', fit); doc.removeEventListener('click', outside); }
+    btn.addEventListener('click', function(){
+      var open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if(!open) return;
+      menu.style.left = ''; menu.style.right = ''; if(menu.getBoundingClientRect().left < 8){ menu.style.left = '0'; menu.style.right = 'auto'; }
+      /* low on a phone screen the menu would open under the bottom bar: bring it into view (scroll-margin, app.css) */
+      menu.scrollIntoView({block:'nearest'});
+      var first = menu.querySelector('button'); if(first) first.focus({preventScroll:true});
+    });
+    menu.addEventListener('click', function(e){ var b = e.target.closest('[data-tab-i]'); if(!b) return; var t = tabs[+b.getAttribute('data-tab-i')]; close(); t.hidden = false; t.click(); fit(); t.focus(); });
+    wrap.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && !menu.hidden){ e.stopPropagation(); close(true); return; }
+      if(menu.hidden || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+      e.preventDefault(); var items = [].slice.call(menu.querySelectorAll('button')), i = items.indexOf(doc.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    });
+    /* after any tab change; arrow keys can select a tab that was in the menu, so focus follows it into the row */
+    list.addEventListener('click', function(e){ if(!e.target.closest('[role="tab"]')) return; requestAnimationFrame(function(){ fit(); var a = doc.activeElement, s = selected(); if(s && a !== s && tabs.indexOf(a) >= 0) s.focus(); }); });
+    window.addEventListener('resize', fit); doc.addEventListener('click', outside);
+    fit(); requestAnimationFrame(fit); if(doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit);
+  };
   A.pill = function(h){ var s = A.STATUS[A.status(h)]; return '<span class="st ' + s[1] + '">' + (s[1] === 'st-work' ? '<i class="st-dot" aria-hidden="true"></i>' : '') + s[0] + '</span>'; };
   A.drawing = function(type){ return RI.TYPES[type] ? RI.Drawing.svg(type, false) : ''; };
   A.dialog = function(title, body, opts){

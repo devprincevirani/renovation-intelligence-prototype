@@ -1316,6 +1316,7 @@
         var again = !!h.run; if(!canSubmit(h, again)) return;
         var b = nextBtn; RI.form.busy(b, true, 'Submitting');
         A.later(function(){
+          if(again && A.keepVersion) A.keepVersion(h); /* the version being replaced moves to Versions */
           h.status = 'submitted'; h.step = 'rooms'; h.run = {start:Date.now()}; h.version = (h.version || 1) + (again ? 1 : 0); h.submittedAt = Date.now();
           A.put(h); RI.track('intake_submitted', {again:again}); RI.toast(again ? 'Submitted again. A new version of your estimate is on its way.' : 'Submitted. Your house is in line.', 'check');
           A.go('#/houses/' + h.id);

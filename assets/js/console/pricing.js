@@ -396,6 +396,22 @@
      A US tile map shows which state belongs where; each region card says whether it is live, how far its rates are,
      and what to do next: start it from the Midwest's rate list, check the copied rates, go live (Sam only).
      Add a region or Change states moves states between regions; every state is in exactly one. */
+  /* A regions copy saved before Nov 30 gets South Central, Mountain West and Pacific (RI.REGIONS_ADDED): their states
+     move in from wherever they are, unless that region is live; a region left with no states and not live goes. */
+  C.REPAIRS.push(function(){
+    var saved = C.get('regions', null); if(!saved || !saved.length || !RI.REGIONS_ADDED) return;
+    var add = RI.REGIONS_BASE.filter(function(b){ return RI.REGIONS_ADDED.indexOf(b.key) > -1 && !saved.some(function(g){ return g.key === b.key || g.name === b.name; }); });
+    if(!add.length) return;
+    add.forEach(function(b){
+      var mine = b.states.filter(function(c){ var from = saved.filter(function(g){ return g.states.indexOf(c) > -1; })[0]; return !from || !from.live; });
+      saved.forEach(function(g){ if(!g.live) g.states = g.states.filter(function(c){ return mine.indexOf(c) < 0; }); });
+      saved.push({key:b.key, name:b.name, states:mine});
+    });
+    saved = saved.filter(function(g){ return g.live || g.states.length; });
+    var order = RI.REGIONS_BASE.map(function(b){ return b.key; });
+    saved.sort(function(a, b){ var i = order.indexOf(a.key), j = order.indexOf(b.key); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+    C.set('regions', saved);
+  });
   function rgnStats(g){
     var rows = rtList().filter(function(r){ return r.region === g.name; });
     var unchk = rows.filter(function(r){ return r.chk === false; }).length, none = rows.filter(function(r){ return r.lo == null; }).length;

@@ -95,6 +95,36 @@
        Before launch sign up is closed, so the link shows the closed screen like any other visit */
     var refBy = !inv && P.ref && RI.Ref && RI.Ref.settings().on ? RI.Ref.ownerOf(P.ref) : null;
     if(refBy && !pre){ $('su-invited').innerHTML = RI.icon('share') + '<span><b>' + RI.esc(RI.Ref.nameOf(refBy)) + ' sent you this link.</b> Create your account to explore renovation costs for free.</span>'; $('su-invited').hidden = false; }
+    /* Signing up from "Get Renovation Intelligence Pro" (?plan=pro): say so, start on a work type, and go on to the Pro checkout after the email step */
+    if(P.plan === 'pro' && !pre && !inv){
+      var proLine = '<span><b>You are signing up for Renovation Intelligence Pro.</b> $' + RI.OFFERS.pro.price + ' a month for ' + RI.OFFERS.pro.credits + ' houses. Pro is for agents, builders and investors.</span>';
+      /* With a referral link too: one note, who sent it and that this is Pro (not "explore for free") */
+      if(refBy) proLine = '<span><b>' + RI.esc(RI.Ref.nameOf(refBy)) + ' sent you this link.</b> You are signing up for Renovation Intelligence Pro: $' + RI.OFFERS.pro.price + ' a month for ' + RI.OFFERS.pro.credits + ' houses. Pro is for agents, builders and investors.</span>';
+      $('su-invited').innerHTML = RI.icon(refBy ? 'share' : 'key') + proLine; $('su-invited').hidden = false;
+      if(!P.type){ var ag = doc.querySelector('input[name="su-type"][value="agent"]'); if(ag){ ag.checked = true; ag.dispatchEvent(new Event('change')); } }
+    }
+    /* A referral code typed in (business model 3: attribution at registration). Shown after launch, when the
+       program is on, and not when a referral link or an invite already says who this is */
+    var codeOwner = null, codeIn = $('su-code'), codeWrap = $('su-code-wrap');
+    if(codeWrap && (pre || inv || refBy || !RI.Ref || !RI.Ref.settings().on)) codeWrap.hidden = true;
+    function checkCode(){
+      var v = codeIn.value.trim().toUpperCase(), f = codeIn.closest('.field'), ok = $('su-code-ok');
+      codeOwner = null; ok.hidden = true; f.classList.remove('valid'); F.setInvalid(codeIn, null);
+      if(!v) return true;
+      codeOwner = RI.Ref.ownerOf(v);
+      if(!codeOwner){ F.setInvalid(codeIn, 'We could not find this code. Check the letters, or leave it empty.'); return false; }
+      f.classList.add('valid'); ok.querySelector('span').textContent = 'Code from ' + RI.Ref.nameOf(codeOwner) + '. Your account will be linked to them.'; ok.hidden = false;
+      return true;
+    }
+    if(codeIn && !codeWrap.hidden){
+      $('su-code-open').addEventListener('click', function(){
+        var fld = $('su-code-field'), open = fld.hidden; fld.hidden = !open; this.setAttribute('aria-expanded', String(open));
+        if(open) codeIn.focus(); else { codeIn.value = ''; checkCode(); }
+      });
+      codeIn.addEventListener('input', function(){ var p = codeIn.selectionStart; codeIn.value = codeIn.value.toUpperCase().replace(/\s+/g, ''); try{ codeIn.setSelectionRange(p, p); }catch(e){} $('su-code-ok').hidden = true; codeIn.closest('.field').classList.remove('valid'); F.setInvalid(codeIn, null); });
+      codeIn.addEventListener('blur', checkCode);
+      codeIn.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); checkCode(); } });
+    }
     if(P.type){ var r = doc.querySelector('input[name="su-type"][value="' + P.type + '"]'); if(r) r.checked = true; }
     if(P.email) se.value = P.email;
     blurEmail(se); meter(sp, $('su-pw-meter'));
@@ -110,6 +140,7 @@
       if(sp.value.length < 8){ F.setInvalid(sp, sp.value ? 'Use at least 8 characters.' : 'Choose a password.'); ok = false; } else F.setInvalid(sp, null);
       var disc = $('su-disc');
       if(!disc.checked){ var f = disc.closest('.field'); f.classList.add('invalid'); $('su-disc-err').innerHTML = RI.icon('warn','i-sm') + '<span>Please confirm you have read this to continue.</span>'; ok = false; }
+      if(codeIn && !codeWrap.hidden && !$('su-code-field').hidden && !checkCode()) ok = false;
       if(ok && RI.users.get(se.value)){ F.setInvalid(se, 'An account with this email already exists. Log in instead.'); ok = false; }
       if(!ok){ var first = doc.querySelector('.field.invalid input'); if(first) first.focus(); return; }
       var btn = this.querySelector('[type=submit]'); F.busy(btn, true, 'Creating your account');
@@ -117,9 +148,9 @@
       wait(900).then(function(){
         var email = se.value.trim().toLowerCase();
         RI.users.put({email:email, pw:F.hash(sp.value), type:type, verified:false, trial:!!(pre && inv), news:$('su-news').checked, at:Date.now()});
-        if(refBy) RI.Ref.attach(P.ref, email);
+        if(refBy) RI.Ref.attach(P.ref, email); else if(codeOwner) RI.Ref.attach(codeIn.value.trim().toUpperCase(), email);
         RI.track('signup_completed', {type:type});
-        location.href = '../verify-email/?email=' + encodeURIComponent(email);
+        location.href = '../verify-email/?email=' + encodeURIComponent(email) + (P.plan === 'pro' ? '&plan=pro' : '');
       });
     });
 
@@ -181,16 +212,20 @@
       cooldown($('ve-resend'), 'Send it again', function(){ RI.toast('We sent a new link to ' + (email || 'your email') + '.', 'mail'); });
     }
     function verified(){
+      var proNext = P.plan === 'pro' && u && ['agent', 'builder', 'investor'].indexOf(String(u.type).toLowerCase()) > -1;
       var ends = u && u.trialEnds ? new Date(u.trialEnds).toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) : '';
       render(RI.fxTop('Create your account', ends ? '2 of 2' : '3 of 3', 'check'),
         (ends ? '<div class="fx-head"><h1>Your 15-day trial has started</h1><p class="muted">Your account is ready. The invite confirmed your email, so there is no email step. Your trial ends on <b>' + ends + '</b>.</p></div>' :
         '<div class="fx-head"><h1>Your email is confirmed</h1><p class="muted">Your account is ready.</p></div>') +
-        '<ul class="fx-next"><li><b>About 10 minutes</b><span>to enter your first house</span></li><li><b>Photos first</b><span>room by room</span></li><li><b>Sizes optional</b><span>skip any you do not know</span></li></ul>' +
-        '<button type="button" class="btn btn-primary btn-block btn-lg" id="ve-go">Enter my first house ' + RI.icon('arrow','i-sm i-arrow') + '</button><p class="fx-alt"><a href="../login/">Log in later</a></p>', 2);
+        (proNext ? '<ul class="fx-next"><li><b>$' + RI.OFFERS.pro.price + ' a month</b><span>Renovation Intelligence Pro</span></li><li><b>' + RI.OFFERS.pro.credits + ' houses</b><span>every month</span></li><li><b>$' + RI.OFFERS.pro.extra + ' extra</b><span>only when you choose</span></li></ul>' +
+          '<button type="button" class="btn btn-primary btn-block btn-lg" id="ve-go">Continue to Pro checkout ' + RI.icon('arrow','i-sm i-arrow') + '</button><p class="fx-alt"><a href="#" id="ve-skip">Enter my first house first</a></p>'
+        : '<ul class="fx-next"><li><b>About 10 minutes</b><span>to enter your first house</span></li><li><b>Photos first</b><span>room by room</span></li><li><b>Sizes optional</b><span>skip any you do not know</span></li></ul>' +
+          '<button type="button" class="btn btn-primary btn-block btn-lg" id="ve-go">Enter my first house ' + RI.icon('arrow','i-sm i-arrow') + '</button><p class="fx-alt"><a href="../login/">Log in later</a></p>'), 2);
       $('ve-go').addEventListener('click', function(){
         RI.store.set('session', {role:(u && (u.type === 'builder' || u.type === 'agent')) ? 'builder' : 'homeowner', name:email.split('@')[0], email:email, type:u ? u.type : 'homeowner', demo:false, at:Date.now()});
-        location.href = '../app/#/houses/new';
+        location.href = proNext ? '../app/#/pro' : '../app/#/houses/new';
       });
+      var skip = $('ve-skip'); if(skip) skip.addEventListener('click', function(e){ e.preventDefault(); proNext = false; $('ve-go').click(); });
     }
     function expired(){
       render(RI.fxTop('Create your account', '2 of 3', 'clock', {warn:true}),
