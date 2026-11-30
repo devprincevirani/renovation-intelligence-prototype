@@ -29,7 +29,8 @@
     ['users.view', 'See users, account types and the waitlist'],
     ['contacts.export', 'Read feedback; export contacts and the updates list'],
     ['funnel.view', 'See the funnel'],
-    ['audit.view', 'Read the audit log']
+    ['audit.view', 'Read the audit log'],
+    ['jobs.view', 'See background jobs that failed for good']
   ];
   C.SUPER = ['publish', 'staff'];
   /* An edit permission includes reading the same area (3.3) */
@@ -310,7 +311,7 @@
     ['Content', [['guidance', 'Guidance', '#/guidance', 'info', 'rulebook.view'], ['resources', 'Builder documents', '#/resources', 'file', 'content.edit'], ['blog', 'Blog', '#/blog', 'pencil', 'blog.edit']]],
     ['Changes', [['publish', 'Publish queue', '#/publish', 'refresh', ['rulebook.edit', 'pricing.edit', 'content.edit']], ['backtests', 'Back-tests', '#/backtests', 'clock', 'backtests.run']]],
     ['Customers', [['feedback', 'Contacts and feedback', '#/feedback', 'mail', 'contacts.export'], ['funnel', 'Funnel', '#/funnel', 'sliders', 'funnel.view'], ['referrals', 'Referrals', '#/referrals', 'share', 'users.view']]],
-    ['Admin', [['users', 'Users and staff', '#/users', 'user', 'users.view'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view']]]
+    ['Admin', [['users', 'Users and staff', '#/users', 'user', 'users.view'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view']]]
   ];
   function shell(active, bare){
     var side = doc.getElementById('con-side'), top = doc.getElementById('con-top'), m = C.me();

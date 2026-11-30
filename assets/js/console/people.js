@@ -144,7 +144,7 @@
   /* Short names for the grid; the full sentence stays in the invite and permissions dialogs */
   var SHORT = {'houses.view':'See houses', 'houses.grade':'Grade decisions', 'rulebook.view':'Read the rulebook', 'rulebook.edit':'Edit rulebook drafts',
     'pricing.edit':'Edit products and rates', 'content.edit':'Edit guidance and documents', 'blog.edit':'Write and publish blog articles', 'accuracy.manage':'Label photos for accuracy', 'backtests.run':'Run back-tests',
-    'users.view':'See users and the waitlist', 'contacts.export':'Read feedback, export contacts', 'funnel.view':'See the funnel', 'audit.view':'Read the audit log'};
+    'users.view':'See users and the waitlist', 'contacts.export':'Read feedback, export contacts', 'funnel.view':'See the funnel', 'audit.view':'Read the audit log', 'jobs.view':'See failed jobs'};
   var SAM_ONLY = ['Publish or discard a draft', 'Invite staff and set permissions', 'Invite contacts to the trial', 'Disable an account'];
   /* Demo access logins: a note on where the row comes from, not a state, so it is quiet and sits by the name */
   var DEMO_TAG = '<span class="lb lb-sample" title="A Demo access login for trying the prototype. It cannot be disabled.">Demo</span>';
@@ -449,7 +449,7 @@
     ['Rulebook and pricing', 'list', ['rulebook.view', 'rulebook.edit', 'pricing.edit']],
     ['Content', 'file', ['content.edit', 'blog.edit']],
     ['Quality', 'shield', ['accuracy.manage', 'backtests.run']],
-    ['People and records', 'user', ['users.view', 'contacts.export', 'funnel.view', 'audit.view']]
+    ['People and records', 'user', ['users.view', 'contacts.export', 'funnel.view', 'audit.view', 'jobs.view']]
   ];
   var DESC = {}; C.PERMS.forEach(function(p){ DESC[p[0]] = p[1]; });
   /* What a set of ticks really allows: the ticks plus the reading each edit includes */

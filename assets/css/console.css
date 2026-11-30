@@ -3894,3 +3894,124 @@ dialog.dlg.dlg-drawer.ax-open{width:min(1040px,100vw)}
 .bg-bar>span,.bg-ed~#bg-bar .c-savebar>span{display:flex;align-items:center;gap:8px;flex:1 1 240px;font-size:.86rem}
 .bg-bar>span .i{color:var(--deep-forest);flex:none}
 @media (max-width:640px){ .bg-bar .btn,#bg-bar .c-savebar .btn{flex:1 1 auto} }
+
+/* ---------- Failed jobs (Nov 30) ----------
+   The audit log's table and tags. Clicking a row opens its details in a side panel (like the Rates screen), so the
+   table never moves and it is always clear which failure you are reading. The table needs about 940px, so it is a
+   table only where it fits (a container query on the list) and a card everywhere else. */
+#fj-list .c-tbl-wrap{container:fj/inline-size}
+.fj-tbl .fj-c-when time{display:grid;gap:1px;white-space:nowrap}
+.fj-tbl .fj-c-when b{font-weight:600;color:var(--text)}
+.fj-tbl .fj-c-when small{font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.fj-c-job{font-weight:600;white-space:nowrap}
+.fj-c-what .au-tag{white-space:normal;align-items:baseline}
+.fj-c-what .au-tag::before{align-self:center}
+.fj-code{display:block;margin-top:4px;color:var(--muted);overflow-wrap:anywhere}
+.fj-id{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.fj-id code{padding:2px 6px;border-radius:2px;background:var(--sunken);color:var(--text)}
+.fj-copy{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:4px;background:transparent;font:inherit;color:var(--muted);cursor:pointer;transition:background var(--fast),color var(--fast)}
+.fj-copy .i{width:16px;height:16px}
+.fj-copy:hover{background:var(--sunken);color:var(--text)}
+.fj-copy.done,.fj-copy.done:hover{color:var(--ok)}
+.fj-copy-all{display:inline-flex;align-items:center;gap:6px;width:auto;height:32px;padding:0 10px 0 8px;border:1px solid var(--border);background:var(--raised);font-size:.8rem;font-weight:600;color:var(--text)}
+.fj-copy-all:hover{border-color:var(--border-strong);background:#FCFAF6}
+/* The row's button opens the side panel: an arrow pointing right */
+.fj-more{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--border);border-radius:4px;background:var(--raised);color:var(--text);cursor:pointer;transition:background var(--fast),border-color var(--fast)}
+.fj-more .i{width:18px;height:18px}
+.fj-more:hover{border-color:var(--border-strong);background:#FCFAF6}
+.fj-copy:focus-visible,.fj-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fj-r{cursor:pointer;transition:background var(--fast)}
+.fj-r:hover{background:#FCFBF8}
+/* The row whose details are open in the panel */
+.fj-r.open,.fj-r.open:hover{background:var(--sunken)}
+.fj-r.open .fj-id code{background:var(--raised)}
+.fj-c-more{text-align:right}
+
+/* The side panel: full height on the right, the whole screen on a phone; Previous and Next stay at the bottom */
+dialog.dlg.fj-sheet{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border-left:1px solid var(--border);display:flex;flex-direction:column}
+dialog.dlg.fj-sheet[open]{animation:fj-sh-in .24s var(--ease-out)}
+@keyframes fj-sh-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){ dialog.dlg.fj-sheet[open]{animation:none} }
+.fj-sheet .dlg-head h2{font-size:1.15rem}
+.fj-sheet .dlg-body{flex:1;min-height:0;overflow:auto;align-content:start}
+#fj-sh{display:grid;gap:20px}
+.fj-sh-top{display:grid;gap:6px;justify-items:start;padding-bottom:16px;border-bottom:1px solid var(--border-soft)}
+.fj-sh-top .fj-code{margin-top:0}
+.fj-sh-meta{font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.fj-sh-nav{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid var(--border);background:var(--raised);font-size:.86rem;color:var(--muted)}
+.fj-sh-nav .btn{gap:6px}
+.fj-sh-nav .fj-prev{transform:rotate(90deg)}
+.fj-sh-nav .fj-next{transform:rotate(-90deg)}
+
+/* Inside the panel: do I need to do anything, what happened, what happens now, what can I do.
+   The raw values sit apart in a quiet box for a developer. */
+.fj-dw{display:grid;gap:22px}
+.fj-verdict{display:flex;align-items:center;gap:8px;margin:0 0 16px;font-size:1rem;font-weight:600;line-height:1.35}
+.fj-verdict .i{flex:none;width:18px;height:18px}
+.fj-v-ok{color:var(--ok)}
+.fj-v-watch{color:var(--warn)}
+.fj-v-act{color:var(--bad)}
+.fj-steps{display:grid;gap:14px;margin:0}
+.fj-steps>div{display:grid;gap:2px}
+.fj-steps dt{font-size:.82rem;font-weight:600;color:var(--muted)}
+.fj-steps dd{margin:0;font-size:.95rem;line-height:1.5;color:var(--text);max-width:60ch}
+.fj-dev{padding:14px 16px 16px;border:1px solid var(--border);border-radius:8px;background:var(--raised);min-width:0}
+.fj-dev-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:10px}
+.fj-dev-h h3{margin:0;font-family:inherit;font-size:.9rem;font-weight:600;color:var(--text)}
+.fj-kv{display:grid;gap:10px;margin:0}
+.fj-kv>div{display:grid;gap:0;min-width:0}
+.fj-kv dt{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;font-size:.78rem;font-weight:600;color:var(--muted)}
+.fj-kv dd{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;font-size:.86rem;color:var(--text)}
+.fj-kv code{font-size:.8rem;overflow-wrap:anywhere;min-width:0;max-width:100%}
+.fj-kv dt .fj-copy{margin:-4px 0}
+.fj-kv-key{gap:2px;padding-bottom:10px;border-bottom:1px solid var(--border-soft)}
+.fj-kv-key code{padding:2px 6px;border-radius:2px;background:var(--sunken)}
+.fj-hint{flex-basis:100%;font-size:.8rem;color:var(--muted)}
+
+/* Loading: a skeleton shaped like the table (or the cards), with the app's shimmer */
+.fj-skel .sk-b{display:block;height:12px;width:var(--w,60%);max-width:100%;border-radius:4px;background:linear-gradient(90deg,#EFE8DE 0,#F7F2EA 50%,#EFE8DE 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+.fj-skel .sk-b.sm{height:10px;margin-top:6px}
+.fj-skel .sk-b.tag{height:22px;border-radius:2px}
+.fj-skel .sk-b.btn{width:36px;height:36px;border-radius:4px}
+.fj-skel .fj-c-more .sk-b{margin-left:auto}
+.fj-skel tbody tr{cursor:default}
+.au-sum .sk-b{display:inline-block;height:12px;width:160px;border-radius:4px;background:#EFE8DE;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){ .fj-skel .sk-b{animation:none} }
+#fj-list.is-loading{opacity:.55;pointer-events:none;transition:opacity var(--fast)}
+#fj-list .c-pager+.c-note{margin-top:20px}
+.fj-err .i{color:var(--bad)}
+.fj-none .i{color:var(--ok)}
+.fj-err p b,.fj-none p b{color:var(--text)}
+/* Where the table fits */
+@container fj (min-width:940px){
+  .fj-tbl th,.fj-tbl td{padding-left:10px;padding-right:10px}
+  .fj-tbl th:first-child,.fj-tbl td:first-child{padding-left:16px}
+  .fj-tbl th:last-child,.fj-tbl td:last-child{padding-right:16px}
+  .fj-c-what .au-tag{white-space:nowrap}
+}
+/* A card per failure: job and time, what happened, then the ids, tries and the open button on one line */
+@container fj (max-width:939.98px){
+  .fj-tbl thead{display:none}
+  .fj-tbl tbody{display:grid}
+  .fj-tbl tr{display:grid;padding:14px 16px;border-bottom:1px solid var(--border-soft)}
+  .fj-tbl td,.fj-tbl td.fj-c-when{display:grid;align-content:start;gap:2px;min-width:0;padding:0;border-bottom:0;text-align:left}
+  .fj-tbl td::before{display:block}
+  .fj-tbl tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.6fr) auto;grid-template-areas:"job job when when" "what what what what" "photo req tries more";gap:12px 18px}
+  .fj-tbl td.fj-c-when{grid-area:when;justify-self:end;justify-items:end;text-align:right;margin:0}
+  .fj-tbl td.fj-c-when time{justify-items:end}
+  .fj-tbl td.fj-c-job{grid-area:job;display:block;align-self:start}
+  .fj-tbl td.fj-c-what{grid-area:what;display:block}
+  .fj-tbl td.fj-c-photo{grid-area:photo}
+  .fj-tbl td.fj-c-req{grid-area:req}
+  .fj-tbl td.fj-c-n{grid-area:tries}
+  .fj-tbl td.fj-c-more{grid-area:more;align-self:end;justify-self:end}
+  .fj-tbl td.fj-c-when::before,.fj-tbl td.fj-c-job::before,.fj-tbl td.fj-c-what::before,.fj-tbl td.fj-c-more::before{display:none}
+}
+/* Phone: two columns */
+@container fj (max-width:599.98px){
+  .fj-tbl tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"job when" "what what" "photo req" "tries more"}
+  .fj-copy{width:40px;height:40px}
+  .fj-more,.fj-skel .sk-b.btn{width:44px;height:44px}
+}
+@media (pointer:coarse){ .fj-copy{width:40px;height:40px} .fj-copy-all{width:auto;height:40px} .fj-more{width:44px;height:44px} }
+@media (max-width:599.98px){ .fj-sheet .fj-copy{width:40px;height:40px} .fj-sheet .fj-copy-all{width:auto;height:40px} }
