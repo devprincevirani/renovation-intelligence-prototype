@@ -23,6 +23,9 @@
       var t = A.mine().filter(function(h){ return h.addr && h.addr.street === '15520 Fairfield St'; })[0];
       if(t){ st.used.push({id:t.id, at:Date.now() - 1800000, kind:'credit'}); delete st.demoSeed; RI.store.set(k, st); }
     }
+    /* Each new month of Pro is one more $99 payment; tell the referral program (business model 3: $25 after 2 payments) */
+    if(st && st.on && st.start){ var k = 0, now = Date.now(); while(addMonths(st.start, k + 1) <= now) k++;
+      var paid = st.paidMonths || 1; if(k + 1 > paid){ for(var i = paid; i < k + 1; i++) if(RI.Ref && RI.Ref.proPaid) RI.Ref.proPaid(s.email); st.paidMonths = k + 1; RI.store.set(key(), st); } }
     return st;
   }
   function put(st){ RI.store.set(key(), st); }
@@ -110,8 +113,13 @@
       '<ul class="ticks small"><li>' + RI.icon('check') + '<span>' + O.credits + ' houses a month, each with all three packages</span></li><li>' + RI.icon('check') + '<span>A full detailed report for every house</span></li><li>' + RI.icon('check') + '<span>Task lists and scope documents for each trade</span></li><li>' + RI.icon('check') + '<span>Extra houses $' + O.extra + ' each, only when you choose</span></li></ul>' +
       '<div><a class="btn btn-primary btn-sm" href="#/pro">Start Pro, $' + O.price + ' a month</a></div></div>';
   };
-  A.proDevHtml = function(){ return '<button type="button" class="linkbtn small" id="pro-empty">Demo: no credits left</button><button type="button" class="linkbtn small" id="pro-reset">Demo: reset credits</button>'; };
+  A.proDevHtml = function(){ return '<button type="button" class="linkbtn small" id="pro-credit-demo">Demo: Pro checkout with referral credit</button><button type="button" class="linkbtn small" id="pro-empty">Demo: no credits left</button><button type="button" class="linkbtn small" id="pro-reset">Demo: reset credits</button>'; };
   A.proWire = function(view){
+    /* Team only: turn this account's Pro off and make sure it has $25 of referral credit, then open the Pro checkout */
+    var cd = view.querySelector('#pro-credit-demo'); if(cd) cd.addEventListener('click', function(){
+      var me = A.me(); if(RI.Ref && RI.Ref.balance(me.email) < 25) RI.Ref.demoCredit(me.email, 25 - RI.Ref.balance(me.email));
+      put({on:false, start:Date.now(), used:[], extra:0}); RI.toast('Demo: Pro is off and you have $' + (RI.Ref ? RI.Ref.balance(me.email) : 0) + ' of referral credit.'); A.go('#/pro');
+    });
     var b = view.querySelector('#pro-buy-acc'); if(b) b.addEventListener('click', function(){ A.proBuy(null); });
     var e = view.querySelector('#pro-empty'); if(e) e.addEventListener('click', function(){ var st = get(), c = cycle(st); st.fill = {from:c.from, n:0}; st.fill.n = Math.max(0, O.credits - creditsUsed(st)); st.extra = 0; put(st); RI.toast('Demo: no credits left this month.'); A.render(); });
     var r = view.querySelector('#pro-reset'); if(r) r.addEventListener('click', function(){ var st = get(), c = cycle(st); delete st.fill; st.extra = 0; st.used = st.used.filter(function(u){ return u.at < c.from || u.kind !== 'credit'; }); put(st); RI.toast('Demo: credits reset.'); A.render(); });
@@ -124,6 +132,10 @@
     if(A.proOn()){ A.go('#/account'); return; }
     RI.track('pro_checkout_started', {});
     var next = addMonths(Date.now(), 1);
+    /* Referral credit (business model 3): used on today's payment, on by default, never more than it; the next payment is the full price */
+    var CREDIT = RI.Ref ? Math.min(RI.Ref.balance(s.email), O.price) : 0, useCredit = CREDIT > 0;
+    var today = function(){ return O.price - (useCredit ? CREDIT : 0); };
+    var payLabel = function(){ return RI.icon('lock','i-sm') + (useCredit ? 'Start Pro, pay ' + money(today()) + ' today' : 'Start Pro, ' + money(O.price) + ' a month'); };
     var exit = doc.getElementById('focus-exit'); if(exit) exit.innerHTML = '<a class="exit-btn" href="#/account" aria-label="Cancel and go back to your account"><span class="eb-l">Cancel</span>' + RI.icon('x','i-sm') + '</a>';
     view.innerHTML = '<div class="app-wrap co-wrap"><div class="co-demo">' + RI.icon('info','i-sm') + '<span><b>Demo checkout.</b> In the product this is Stripe\'s own secure page. No real payment is taken here.</span></div>' +
       '<div class="co">' +
@@ -134,18 +146,19 @@
           '<li>' + RI.icon('check') + '<span>Reports to download and share with clients</span></li>' +
           '<li>' + RI.icon('check') + '<span>Task lists and scope documents for each trade</span></li>' +
           '<li>' + RI.icon('check') + '<span>Extra houses $' + O.extra + ' each, only when you choose</span></li></ul>' +
-        '<dl class="co-tot"><div><dt>Pro, monthly</dt><dd>' + money(O.price) + '</dd></div><div class="tot"><dt>Total today</dt><dd>' + money(O.price) + '</dd></div><div class="pro-next"><dt>Next payment</dt><dd>' + money(O.price) + ' on ' + date(next) + '</dd></div></dl>' +
+        '<dl class="co-tot"><div><dt>Pro, monthly</dt><dd>' + money(O.price) + '</dd></div>' + (CREDIT ? '<div class="co-credit"><dt><label class="check"><input type="checkbox" id="c-credit" checked><span>Use my referral credit</span></label></dt><dd id="c-credit-v">−' + money(CREDIT) + '</dd></div>' : '') + '<div class="tot"><dt>Total today</dt><dd id="c-total">' + money(today()) + '</dd></div><div class="pro-next"><dt>Next payment</dt><dd>' + money(O.price) + ' on ' + date(next) + '</dd></div></dl>' +
         '<p class="xsmall muted">Your ' + O.credits + ' houses reset every month. <span class="state state-sample">Sample rules</span></p></section>' +
       '<section class="co-pay" id="co-pay"><h2>Pay with card</h2><form class="form-grid" id="card" novalidate>' +
         '<div class="field"><label for="c-em">Email</label><input class="input" id="c-em" type="email" value="' + RI.esc(s.email) + '" autocomplete="email"></div>' +
         '<div class="field"><label for="c-no">Card number</label><div class="card-in"><input class="input" id="c-no" inputmode="numeric" autocomplete="cc-number" value="4242 4242 4242 4242"><span class="brands"><i>VISA</i><i>MC</i></span></div><span class="help">Demo card. Use any card number; nothing is charged.</span><span class="err"></span></div>' +
         '<div class="grid-3"><div class="field"><label for="c-ex">Expiry</label><input class="input" id="c-ex" inputmode="numeric" autocomplete="cc-exp" value="12 / 30"></div><div class="field"><label for="c-cv">CVC</label><input class="input" id="c-cv" inputmode="numeric" autocomplete="cc-csc" value="123"></div><div class="field"><label for="c-zip">ZIP</label><input class="input" id="c-zip" inputmode="numeric" value=""></div></div>' +
         '<div class="notice notice-bad" id="c-err" hidden role="alert"></div>' +
-        '<button type="submit" class="btn btn-primary btn-block" id="c-pay">' + RI.icon('lock','i-sm') + 'Start Pro, ' + money(O.price) + ' a month</button>' +
+        '<button type="submit" class="btn btn-primary btn-block" id="c-pay">' + payLabel() + '</button>' +
         '<p class="co-secure">' + RI.icon('shield','i-sm') + 'Payments are handled by Stripe. Card details never reach our servers.</p>' +
         '<div class="cta-row" style="justify-content:space-between"><a href="#/account" class="textlink">Cancel and go back</a><button type="button" class="linkbtn small" id="decline">Demo: try a declined card</button></div>' +
       '</form></section></div></div>';
     var declined = false;
+    var cc = view.querySelector('#c-credit'); if(cc) cc.addEventListener('change', function(){ useCredit = cc.checked; view.querySelector('#c-credit-v').classList.toggle('off', !useCredit); view.querySelector('#c-total').textContent = money(today()); view.querySelector('#c-pay').innerHTML = payLabel(); });
     view.querySelector('#decline').addEventListener('click', function(){ declined = true; RI.toast('The next payment will be declined, to show that state.', 'info'); });
     view.querySelector('#card').addEventListener('submit', function(e){
       e.preventDefault(); var btn = view.querySelector('#c-pay'), err = view.querySelector('#c-err'); err.hidden = true;
@@ -153,7 +166,8 @@
       RI.form.busy(btn, true, 'Processing');
       A.later(function(){
         if(declined){ declined = false; RI.form.busy(btn, false); err.innerHTML = RI.icon('warn') + '<span><b>Your card was declined.</b> Nothing was charged. Try another card.</span>'; err.hidden = false; return; }
-        put({on:true, start:Date.now(), used:[], extra:0}); RI.track('pro_started', {});
+        put({on:true, start:Date.now(), used:[], extra:0, paidMonths:1}); RI.track('pro_started', {});
+        if(RI.Ref){ if(useCredit && CREDIT) RI.Ref.spend(s.email, CREDIT, 'Pro, first month'); RI.Ref.purchase(s.email, 'pro'); }
         view.querySelector('#co-pay').innerHTML = '<div class="paid-ok"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path class="draw-check" d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Pro is on</h2><p class="muted">You have ' + O.credits + ' houses this month. They reset on ' + date(A.proReset()) + '.</p></div>';
         A.later(function(){ RI.toast('Pro is on. In the product we would email you a receipt.', 'mail'); A.go('#/account'); }, 1400);
       }, 1400);

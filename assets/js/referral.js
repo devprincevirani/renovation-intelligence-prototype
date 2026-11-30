@@ -100,6 +100,12 @@
     save(list); return r;
   };
 
+  /* Team only (?dev=1): give an account referral credit from a sample friend, so the checkouts can be checked with credit */
+  R.demoCredit = function(email, amount){ var list = R.all(); list.push({id:'rf' + Date.now(), referrer:email, referee:'sample.friend' + (list.length + 1) + '@example.com', at:Date.now() - 40 * DAY, track:'pro', paidAt:Date.now() - 39 * DAY, payments:2, status:'credited', reward:amount, creditedAt:Date.now() - DAY}); save(list); };
+
+  /* A referred professional's monthly Pro payment: the first starts the count, each renewal adds one */
+  R.proPaid = function(email){ var r = R.all().filter(function(x){ return x.referee === email && x.status === 'pending_pro'; })[0]; return r ? R.act(r.id, 'pro-paid') : null; };
+
   /* What happens next to one referral. Demo steps and Sam's actions both come through here */
   R.act = function(id, action, by){
     var list = R.all(), s = R.settings(), r = list.filter(function(x){ return x.id === id; })[0]; if(!r) return null;

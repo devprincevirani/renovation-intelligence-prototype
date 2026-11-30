@@ -3262,3 +3262,7 @@ html[data-page="home"] .wrap{width:min(100% - 2 * var(--gut),var(--wrap));max-wi
   .rpg-linkcard img{aspect-ratio:5/2}
 }
 @media (prefers-reduced-motion:reduce){ .rpg-seg::before{transition:none} .rpg-line.wait .rpg-seg::before{transform:none} }
+
+/* Pricing on phones: the plan buttons may wrap, so a long button ("Get your detailed renovation report, $50") never widens the cards (Nov 30) */
+@media (max-width:1023px){ .pr-plans{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:719px){ .pr-plan .pr-btn{white-space:normal;text-align:center;line-height:1.25;padding-block:10px} }
