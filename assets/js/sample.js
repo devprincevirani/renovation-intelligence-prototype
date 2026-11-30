@@ -16,6 +16,12 @@
   var whereEl = doc.getElementById('where');
   function renderWhere(){ if(whereEl && RI.Report){ whereEl.innerHTML = RI.Report.where(H, st.pk); RI.fillIcons && RI.fillIcons(whereEl); } }
   renderWhere();
+  /* "See all N jobs, room by room" goes to the Room by room section, below the header and the goal bar */
+  if(whereEl) whereEl.addEventListener('click', function(e){
+    if(!e.target.closest('[data-wh-rooms]')) return;
+    var hd = doc.getElementById('h-rooms'); RI.Report.goTo(hd, [doc.querySelector('.site-head'), doc.getElementById('pres-bar')]);
+    if(hd){ hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll:true}); }
+  });
 
   doc.getElementById('facts').innerHTML = H.facts.map(function(f){ return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('');
 

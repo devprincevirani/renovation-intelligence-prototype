@@ -320,6 +320,8 @@
     seg.addEventListener('keydown', function(e){ if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; var ks = ['E','S','P'], n = ks[(ks.indexOf(h.pk) + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; setPk(n); seg.querySelector('[data-pk="' + n + '"]').focus(); });
 
     pv.addEventListener('click', function(e){
+      /* Where to start: "See all N jobs, room by room" opens the Rooms tab and brings the tab row to the top */
+      var wa = e.target.closest('[data-wh-rooms]'); if(wa){ var rt = view.querySelector('#views [data-v="rooms"]'); rt.click(); RI.Report.goTo(view.querySelector('#views'), [doc.querySelector('.app-top'), view.querySelector('#pr-bar')]); rt.focus({preventScroll:true}); return; }
       /* the close row at the end of an open trade: closes it, keeps its header in view and the focus on it */
       var tc = e.target.closest('[data-tv-close]'); if(tc){ var dg = tc.closest('details'), sm = dg.querySelector('summary'); dg.open = false; if(sm.getBoundingClientRect().top < 80) sm.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); sm.focus({preventScroll:true}); return; }
       var ph = e.target.closest('[data-ph]'); if(ph){ var kk = ph.getAttribute('data-ph').split('|'), pp = (h.photos[kk[0]] || []).filter(function(x){ return x.state === 'done'; })[+kk[1]]; if(pp) A.dialog(RI.esc(est.rooms.filter(function(r){ return r.key === kk[0]; })[0].name), '<img class="plan-view" src="' + pp.src + '" alt="' + RI.esc(pp.name) + '">', {wide:true}); return; }
