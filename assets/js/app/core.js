@@ -60,7 +60,10 @@
   };
 
   /* ---------- A per-house estimate, built from the sample rules and this house's own evidence ---------- */
-  A.estimate = function(h){
+  /* The estimate: the sample lines for this house (estimate0), then what the homeowner checked on "Check what we
+     found" (findings.js, Nov 30): items not there drop out, their own numbers are priced, "Not sure" stays unverified */
+  A.estimate = function(h){ var est = A.estimate0(h); return A.Find && h.check && !h.exact ? A.Find.apply(h, est) : est; };
+  A.estimate0 = function(h){
     var base = JSON.parse(JSON.stringify(RI.SAMPLE));
     if(h.exact) return base;                                  /* the sample house itself */
     var f = h.facts || {}, sq = +f.sqft || 1400;
