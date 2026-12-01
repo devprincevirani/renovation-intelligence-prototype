@@ -2689,3 +2689,10 @@ dialog.ed-dlg{border-radius:var(--r-lg)}
 .ck-up{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:.88rem;color:var(--muted)}
 .ck-upfail{color:var(--bad)}
 .ck-upfail .ck-link{min-height:44px}
+
+/* Submit: one tick for the estimate and photo statements, then the photo policy link (Dec 2026) */
+.sb-cons{display:grid;gap:8px;margin-top:4px}
+.sb-cons .rights.on-sheet{margin-top:0}
+.sb-cons .err:empty{display:none}
+.sb-lines{display:grid;gap:6px}
+.sb-policy{justify-self:start;min-height:0;margin-top:2px}
