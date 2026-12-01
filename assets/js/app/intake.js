@@ -24,6 +24,9 @@
   var MAX_MB = 25, MAX_PHOTOS = 150, MAX_PLAN_KEEP = 1.5;            /* SECURITY 7; plan size kept in this demo */
   var TYPES_OK = /\.(jpe?g|png|webp|heic|heif)$/i;
   var RIGHTS = {version:'Draft 1, November 2026', text:'I took these photos or have the right to use them.'};
+  /* Asked at Submit with the estimate statement (Sam, Dec 2026): the photos are theirs and break no copyright.
+     Wording is a draft for Sam or his lawyer to confirm */
+  var OWN = {version:'Draft 1, December 2026', text:'These are my photos, or I have permission to use them. They do not break anyone\'s copyright.'};
   var DISC = {version:'Draft 1, November 2026', text:'I understand this is an estimate for planning, based on the photos and facts I gave. It is not an inspection or a contractor\'s bid.'};
 
   /* ---------- Reading a photo: shrink it, and measure size, sharpness and a small fingerprint ---------- */
@@ -1560,7 +1563,7 @@
       var bare = rs.filter(function(r){ return !A.photoCount(h, r[0]); }).map(nm);
       var est = rs.filter(function(r){ var z = h.sizes[r[0]]; return A.photoCount(h, r[0]) && z && z.l && z.src === 'photo' && !z.ok; }).map(nm);
       var uns = all.filter(function(x){ return x.it.a.ans === 'unsure'; }).length;
-      var cons = need ? '<label class="rights on-sheet"><input type="checkbox" id="c-est"><span><b>' + DISC.text + '</b><span class="small muted">No contractor is contacted and no work is done.</span></span></label><span class="err" id="c-err"></span>' : '';
+      var cons = consents();
       var body, title;
       if(n){
         title = 'Submit with ' + n + ' question' + (n === 1 ? '' : 's') + ' open?';
@@ -1583,20 +1586,32 @@
       var d = A.dialog(title, body);
       var alt = d.querySelector('#c-alt'); if(alt) alt.addEventListener('click', function(){ d.close(); ckToQs(); });
       d.querySelector('#c-ok').addEventListener('click', function(){
-        if(need && !d.querySelector('#c-est').checked){ d.querySelector('#c-err').textContent = 'Please tick this to submit.'; return; }
-        if(need) h.consents.estimate = {at:Date.now(), version:DISC.version, text:DISC.text};
+        if(!consentsOk(d)) return;
+        consentsSave();
         /* what is on this screen is accepted as it is: the rooms the photos were put in, and the items */
         rooms.forEach(function(r){ confirmRoom(r[0]); }); saved(h); d.close(); finish();
       });
     }
+    /* At Submit, one tick covers both statements: the estimate one and the photo one. Then a link to the photo
+       policy in the Terms. Asked on every Submit, since new photos may have been added */
+    function consents(){
+      return '<div class="sb-cons"><label class="rights on-sheet"><input type="checkbox" id="c-est" aria-describedby="c-err"><span class="sb-lines"><b>' + DISC.text + '</b><b>' + OWN.text + '</b><span class="small muted">No contractor is contacted and no work is done.</span></span></label><span class="err" id="c-err" role="alert"></span>' +
+        '<a class="textlink small sb-policy" href="' + RI.url('terms/') + '#photos" target="_blank" rel="noopener">Read the photo policy and terms<span class="sr"> (opens in a new tab)</span></a></div>';
+    }
+    function consentsOk(d){
+      var est = d.querySelector('#c-est');
+      d.querySelector('#c-err').textContent = est.checked ? '' : 'Please tick this to submit.';
+      if(!est.checked) est.focus();
+      return est.checked;
+    }
+    function consentsSave(){ var t = Date.now(); h.consents.estimate = {at:t, version:DISC.version, text:DISC.text}; h.rights = true; h.consents.own = {at:t, version:OWN.version, text:OWN.text}; }
     function disclaimer(){
       if(phase() === 'check' && A.Find){ ckSubmit(); return; }
-      if(h.consents.estimate){ finish(); return; }
-      var d = A.dialog('Submit your house', '<label class="rights on-sheet"><input type="checkbox" id="c-est"><span><b>' + DISC.text + '</b><span class="small muted">No contractor is contacted and no work is done.</span></span></label><span class="err" id="c-err"></span>' +
+      var d = A.dialog('Submit your house', consents() +
         '<div class="cta-row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn btn-secondary" data-dlg-close>Not yet</button><button type="button" class="btn btn-primary" id="c-ok">Submit my house</button></div>');
       d.querySelector('#c-ok').addEventListener('click', function(){
-        if(!d.querySelector('#c-est').checked){ d.querySelector('#c-err').textContent = 'Please tick this to submit.'; return; }
-        h.consents.estimate = {at:Date.now(), version:DISC.version, text:DISC.text}; saved(h); d.close(); finish();
+        if(!consentsOk(d)) return;
+        consentsSave(); saved(h); d.close(); finish();
       });
     }
     return function(){
