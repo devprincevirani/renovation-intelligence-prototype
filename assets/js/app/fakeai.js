@@ -30,7 +30,7 @@
      decide (kitchen, vanity, bed...); a camera name like IMG_4101 gives a weak guess, still shown as Suggested,
      and about one photo in eight comes back not sure, so the screen shows that case too. */
   var NAME = [[/kitchen|cabinet|counter|backsplash|pantry|fridge|stove/i,'kitchen'],[/half/i,'halfbath'],[/bath|vanity|toilet|tub|shower/i,'hallbath'],
-    [/bed/i,'bedrooms'],[/living|family|lounge|sofa/i,'living'],[/dining/i,'dining'],[/basement|cellar/i,'basement'],[/laundry|washer|dryer/i,'laundry'],
+    [/bed/i,'bedrooms'],[/hallway|hall-|corridor|stair|entry/i,'hallway'],[/living|family|lounge|sofa/i,'living'],[/dining/i,'dining'],[/basement|cellar/i,'basement'],[/laundry|washer|dryer/i,'laundry'],
     [/office|study/i,'office'],[/garage/i,'garage'],[/exterior|front|street|yard|outside|porch|roof|house/i,'exterior']];
   /* Kinds the photo names point to, as the room type a new room gets */
   var NEW = {office:'office', laundry:'laundry', dining:'dining', garage:'garage'};

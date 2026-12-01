@@ -25,6 +25,8 @@
   var TPL = {
     kitchen:[['k1','kitchen','Base and wall cabinets','Painted wood','worn',0], ['k2','kitchen','Countertop','Plastic laminate','worn',0], ['k3','kitchen','Sink and faucet','Double sink','worn',0],
       ['k4','kitchen','Backsplash','Tile','good',1], ['k5','floor','Floor','Vinyl tile','worn',0], ['w1-kitchen','paint','Walls and ceiling','Painted plaster','good',0], ['k6','elec','Ceiling light','Flush fixture','worn',1]],
+    hallway:[['hw1','floor','Floor','Carpet','worn',0], ['hw2','trim','Baseboard','Painted wood','worn',0], ['w1-hallway','paint','Walls and ceiling','Painted plaster','worn',0],
+      ['w2-hallway','doors','Interior doors','Hollow-core slab','good',0], ['w3-hallway','elec','Light fixtures','Ceiling','worn',0]],
     living:[['l1','floor','Floor','Carpet','worn',0], ['l2','trim','Baseboard','Painted wood','worn',0], ['w1-living','paint','Walls and ceiling','Painted plaster','worn',0],
       ['w2-living','doors','Interior doors','Hollow-core slab','good',0], ['w3-living','elec','Light fixtures','Ceiling and wall','worn',0]],
     bedrooms:[['b1','floor','Floor','Carpet','worn',0], ['b2','doors','Closet doors','Bifold','worn',1], ['w2-bedrooms','doors','Door','Hollow-core slab','good',0],
@@ -38,8 +40,8 @@
     generic:[[null,'floor','Floor','','worn',0], [null,'paint','Walls and ceiling','','worn',0], [null,'doors','Door','','good',0], [null,'elec','Light fixture','','worn',0]]
   };
   /* The estimate room a group of intake rooms prices into */
-  var GROUP_TYPE = {kitchen:'kitchen', living:'living', bedrooms:'bedroom', hallbath:'secondary-bath', halfbath:'half-bath', basement:'basement', exterior:'ext-front', other:'other'};
-  var TYPE_TPL = {kitchen:'kitchen', living:'living', family:'living', bedroom:'bedrooms', 'primary-bath':'hallbath', 'secondary-bath':'hallbath', 'half-bath':'halfbath', basement:'basement', 'ext-front':'exterior', 'ext-rear':'exterior', 'ext-side':'exterior'};
+  var GROUP_TYPE = {kitchen:'kitchen', living:'living', hallway:'hallway', bedrooms:'bedroom', hallbath:'secondary-bath', halfbath:'half-bath', basement:'basement', exterior:'ext-front', other:'other'};
+  var TYPE_TPL = {kitchen:'kitchen', living:'living', hallway:'hallway', family:'living', bedroom:'bedrooms', 'primary-bath':'hallbath', 'secondary-bath':'hallbath', 'half-bath':'halfbath', basement:'basement', 'ext-front':'exterior', 'ext-rear':'exterior', 'ext-side':'exterior'};
   var ALLTYPES = function(){ return RI.ROOM_TYPES.inside.concat(RI.ROOM_TYPES.outside); };
   function typeName(t){ var x = ALLTYPES().filter(function(a){ return a[0] === t; })[0]; return x ? x[1] : t; }
   function roomOf(h, key){ return A.roomsFor(h).filter(function(r){ return r[0] === key; })[0]; }
@@ -54,7 +56,7 @@
     return isNaN(q) ? null : {q:q, u:u};
   }
   function qtyText(q, u){ return q == null ? '' : (q >= 1000 ? q.toLocaleString('en-US') : q) + (u ? ' ' + u : ''); }
-  var AREA = {k5:1, l1:1, b1:1, s1:1};
+  var AREA = {k5:1, l1:1, hw1:1, b1:1, s1:1};
   /* Only photos that have been read: a new photo waits, not read yet, until Read new photos (intake.js) */
   function photosOf(h, key){ return (h.photos && h.photos[key] || []).filter(function(p){ return p.state === 'done' && !p.fresh; }); }
 

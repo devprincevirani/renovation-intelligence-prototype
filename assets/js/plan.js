@@ -7,7 +7,7 @@
   /* [roomKey, label, x, y, w, h] in feet from the top-left corner of the house */
   var RECTS = [
     ['bedrooms','Bed 1',0,0,12,13], ['bedrooms','Bed 2',12,0,12,13], ['bedrooms','Bed 3',0,16,12,12],
-    ['living','Hall',0,13,24,3], ['living','Living room',24,0,20,17], ['living','Entry',24,17,10,11], ['living','Dining',44,15,16,13], ['living','Linen',19,22,5,6],
+    ['hallway','Hall',0,13,24,3], ['living','Living room',24,0,20,17], ['living','Entry',24,17,10,11], ['living','Dining',44,15,16,13], ['hallway','Linen',19,22,5,6],
     ['hallbath','Bath',12,16,7,12], ['halfbath','Half',19,16,5,6],
     ['kitchen','Kitchen',44,0,16,15], ['basement','Stairs',34,17,10,11]
   ];

@@ -30,6 +30,7 @@
   A.ROOM_HINTS = {
     kitchen:'Cabinets, counters, sink, backsplash, floor, ceiling light',
     living:'Floors, walls, windows, doors, light fixtures',
+    hallway:'Floor, walls, doors, light fixtures, the stairs if they are in it',
     bedrooms:'Floor, closet doors, walls. One photo is enough',
     hallbath:'Tub or shower and its walls, vanity, toilet, floor',
     halfbath:'Vanity, faucet, toilet, floor',
@@ -42,7 +43,7 @@
   A.hintFor = function(type){ if(A.ROOM_HINTS[type]) return A.ROOM_HINTS[type]; if(/bath/.test(type)) return A.TYPE_HINTS.bath; if(/^ext-|deck|patio|porch|driveway|pool|accessory/.test(type)) return A.TYPE_HINTS.outside; return A.TYPE_HINTS[type] || A.TYPE_HINTS.inside; };
   A.roomsFor = function(h){
     /* One place for photos per bedroom and per bath. The first keeps the group key, so older drafts still fit */
-    var f = h.facts || {}, r = [['kitchen','Kitchen'],['living','Living room and halls']];
+    var f = h.facts || {}, r = [['kitchen','Kitchen'],['living','Living room'],['hallway','Hallway']];
     function each(key, name, n){ for(var i = 1; i <= n; i++) r.push([i === 1 ? key : key + '-' + i, name + (n > 1 ? ' ' + i : ''), key]); }
     each('bedrooms', 'Bedroom', f.beds != null ? +f.beds : 3); each('hallbath', 'Full bath', Math.max(1, +f.baths || 1)); each('halfbath', 'Half bath', +f.halfBaths || 0);
     if(f.basement && f.basement !== 'none') r.push(['basement','Basement']);
@@ -130,7 +131,7 @@
   function ph(srcs){ return srcs.map(function(s, i){ return {id:A.uid('p'), name:s.replace(/\..*/, '') + '-' + (i + 1) + '.jpg', src:RI.img(s), state:'done'}; }); }
   function rep(src, n){ var a = []; for(var i = 0; i < n; i++) a.push(src[i % src.length]); return a; }
   var K = ['kitchen-dated.jpg','kitchen-dated-wide.jpg','cabinet-run.jpg'], FL = ['wood-floor.jpg','finishes/ct-quartz.jpg'];
-  function photosFull(ext){ return {kitchen:ph(rep(K, 6)), living:ph(rep(FL, 4)), bedrooms:ph(rep(['wood-floor.jpg'], 3)), hallbath:ph(rep(['finishes/bs-white.jpg','finishes/fx-black.jpg'], 3)), halfbath:ph(['finishes/fx-single.jpg']), basement:ph(rep(['finishes/lt-old.jpg'], 2)), exterior:ph(rep([ext], 4))}; }
+  function photosFull(ext){ return {kitchen:ph(rep(K, 6)), living:ph(rep(FL, 3)), hallway:ph(rep(['wood-floor.jpg'], 2)), bedrooms:ph(rep(['wood-floor.jpg'], 3)), hallbath:ph(rep(['finishes/bs-white.jpg','finishes/fx-black.jpg'], 3)), halfbath:ph(['finishes/fx-single.jpg']), basement:ph(rep(['finishes/lt-old.jpg'], 2)), exterior:ph(rep([ext], 4))}; }
   function house(o){
     var now = Date.now(), h = Object.assign({id:A.uid(), created:now - (o.ago || 0), updated:now - (o.ago || 0), status:'submitted', step:'review', rights:true, sizes:{}, pk:'S', off:{}, shares:[], version:1}, o);
     h.facts.stories = h.facts.stories || (h.type === 'brick-ranch' ? 1 : 2); h.facts.propertyType = 'single-family'; h.addr.state = h.addr.state || 'MI';

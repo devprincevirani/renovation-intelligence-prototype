@@ -60,15 +60,27 @@
           S:['Replace with two flush-mount fixtures',520,900,'LED flush mount'],
           P:['Add six recessed lights on a dimmer',1500,2600,'4 in LED recessed, dimmer']}}
       ]},
-      {key:'living', name:'Living room and halls', sub:'7 photos', items:[
-        {id:'l1', name:'Carpet', qty:'640 sq ft', ev:'observed', trade:'Flooring', pk:{
-          E:['Deep clean, restretch at the doorway',350,600],
-          S:['Remove carpet, install LVP',4200,6700,'Oak-look LVP, 7 in plank'],
-          P:['Remove carpet, install engineered hardwood',7400,11200,'White oak engineered, 7 in']}},
-        {id:'l2', name:'Baseboard', qty:'310 linear ft', ev:'inferred', trade:'Carpentry', pk:{
+      {key:'living', name:'Living room', sub:'5 photos', items:[
+        {id:'l1', name:'Carpet', qty:'440 sq ft', ev:'observed', trade:'Flooring', pk:{
+          E:['Deep clean, restretch at the doorway',240,410],
+          S:['Remove carpet, install LVP',2890,4610,'Oak-look LVP, 7 in plank'],
+          P:['Remove carpet, install engineered hardwood',5090,7700,'White oak engineered, 7 in']}},
+        {id:'l2', name:'Baseboard', qty:'190 linear ft', ev:'inferred', trade:'Carpentry', pk:{
           E:['Keep',null,null],
-          S:['Replace and paint',1550,2650,'Primed pine, 3.25 in'],
-          P:['Replace with taller profile and paint',2000,3350,'Primed pine, 5.25 in']}}
+          S:['Replace and paint',950,1620,'Primed pine, 3.25 in'],
+          P:['Replace with taller profile and paint',1230,2060,'Primed pine, 5.25 in']}}
+      ]},
+      /* The hallway is its own room (Sam, Dec 2026: rooms are kitchen, bathroom, bedroom, dining, hallway...).
+         Split from the old "Living room and halls" by area, so the house total is the same */
+      {key:'hallway', name:'Hallway', sub:'2 photos', items:[
+        {id:'hw1', name:'Carpet', qty:'200 sq ft', ev:'observed', trade:'Flooring', pk:{
+          E:['Deep clean, restretch at the doorway',110,190],
+          S:['Remove carpet, install LVP',1310,2090,'Oak-look LVP, 7 in plank'],
+          P:['Remove carpet, install engineered hardwood',2310,3500,'White oak engineered, 7 in']}},
+        {id:'hw2', name:'Baseboard', qty:'120 linear ft', ev:'inferred', trade:'Carpentry', pk:{
+          E:['Keep',null,null],
+          S:['Replace and paint',600,1030,'Primed pine, 3.25 in'],
+          P:['Replace with taller profile and paint',770,1290,'Primed pine, 5.25 in']}}
       ]},
       {key:'bedrooms', name:'Bedrooms', sub:'3 rooms, 9 photos', items:[
         {id:'b1', name:'Carpet', qty:'412 sq ft from your sizes', ev:'reported', trade:'Flooring', pk:{
@@ -143,7 +155,7 @@
   /* Potential extra costs: conditional work and hidden-condition risks, kept apart from the total.
      Never assumed and never charged (guide p31, p59). Sample text; Sam supplies the real list. */
   RI.EXTRAS = [
-    {t:'Subfloor repair', when:'If soft or damaged boards are found when the old carpet comes up', room:'Living room and halls'},
+    {t:'Subfloor repair', when:'If soft or damaged boards are found when the old carpet comes up', room:'Living room'},
     {t:'Wall repair behind the backsplash', when:'If the wall is damaged when the old tile is removed', room:'Kitchen'},
     {t:'Damage behind the tub surround', when:'If the wall behind the tub is wet or rotted once it is opened', room:'Hall bath'},
     {t:'Circuit work for new lighting', when:'If an electrician finds the existing boxes or wiring cannot take the new fixtures', room:'Whole house'},
@@ -189,6 +201,8 @@
     k6:{S:'finishes/lt-flush.jpg', P:'finishes/lt-recessed.jpg'},
     l1:{S:'finishes/pr-lvp.jpg', P:'wood-floor.jpg'},
     l2:{S:'finishes/pr-base-std.jpg', P:'finishes/pr-base-tall.jpg'},
+    hw1:{S:'finishes/pr-lvp.jpg', P:'wood-floor.jpg'},
+    hw2:{S:'finishes/pr-base-std.jpg', P:'finishes/pr-base-tall.jpg'},
     b1:{S:'finishes/pr-lvp.jpg', P:'wood-floor.jpg'},
     h2:{S:'finishes/pr-vanity.jpg', P:'finishes/pr-vanity-double.jpg'},
     f1:{E:'finishes/fx-single-new.jpg', S:'finishes/pr-vanity.jpg', P:'finishes/fx-black.jpg'},
@@ -210,7 +224,9 @@
     k5:{E:['Sheet vinyl, basic', 1.4, 'Sheet vinyl', 2.2, 'sq ft', 150], S:['Oak-look LVP, 6 in plank', 2.6, 'Oak-look LVP, 7 in plank', 3.8, 'sq ft', 150], P:['12 by 24 in porcelain, matte', 4.8, '12 by 24 in porcelain', 6.5, 'sq ft', 150]},
     k6:{S:['LED flush mount, basic', 38, 'LED flush mount', 65, 'each', 2], P:['4 in LED recessed', 32, '4 in LED recessed, dimmer', 48, 'each', 6]},
     l1:{S:['Oak-look LVP, 6 in plank', 2.6, 'Oak-look LVP, 7 in plank', 3.8, 'sq ft'], P:['Engineered oak, 5 in', 5.4, 'White oak engineered, 7 in', 7.8, 'sq ft']},
+    hw1:{S:['Oak-look LVP, 6 in plank', 2.6, 'Oak-look LVP, 7 in plank', 3.8, 'sq ft'], P:['Engineered oak, 5 in', 5.4, 'White oak engineered, 7 in', 7.8, 'sq ft']},
     l2:{S:['Primed MDF, 3.25 in', 0.9, 'Primed pine, 3.25 in', 1.4, 'linear ft'], P:['Primed MDF, 5.25 in', 1.7, 'Primed pine, 5.25 in', 2.6, 'linear ft']},
+    hw2:{S:['Primed MDF, 3.25 in', 0.9, 'Primed pine, 3.25 in', 1.4, 'linear ft'], P:['Primed MDF, 5.25 in', 1.7, 'Primed pine, 5.25 in', 2.6, 'linear ft']},
     b1:{S:['Oak-look LVP, 6 in plank', 2.6, 'Oak-look LVP, 7 in plank', 3.8, 'sq ft', 412], P:['Engineered oak, 5 in', 5.4, 'White oak engineered, 7 in', 7.8, 'sq ft', 412]},
     b2:{S:['Hollow bifold, flat panel', 95, 'Shaker bifold', 160, 'each'], P:['Solid-core flat panel', 210, 'Solid-core shaker', 290, 'each']},
     h1:{S:['Steel tub, 4 by 12 in tile', 360, 'Steel tub, 3 by 6 in tile', 480, 'each'], P:['Soaking tub, ceramic tile', 1100, 'Soaking tub, large-format tile', 1450, 'each']},
@@ -235,10 +251,10 @@
     return {name:lo ? e[0] : e[2], price:lo ? e[1] : e[3], per:per, qty:qty, total:Math.round((lo ? e[1] : e[3]) * qty), img:img ? RI.img(img) : null};
   };
   /* What this buys names the part a line is about, and shows what is there today when a new product replaces it */
-  RI.ITEM_PART = {k1:'Cabinets', k2:'Countertop', k3:'Sink and faucet', k4:'Backsplash', k5:'Floor', k6:'Ceiling light', l1:'Floor', l2:'Baseboard',
+  RI.ITEM_PART = {k1:'Cabinets', k2:'Countertop', k3:'Sink and faucet', k4:'Backsplash', k5:'Floor', k6:'Ceiling light', l1:'Floor', l2:'Baseboard', hw1:'Floor', hw2:'Baseboard',
     b1:'Floor', b2:'Closet doors', h1:'Tub and surround', h2:'Vanity', h3:'Toilet', f1:'Vanity and faucet', s1:'Floor', s2:'Walls',
     w1:'Wall paint', w2:'Interior doors', w3:'Light fixtures', x1:'Front door', x2:'Trim paint'};
-  RI.ITEM_FROM = {k2:'Plastic laminate', k5:'Sheet vinyl', l1:'Carpet', b1:'Carpet', s1:'Carpet', s2:'Wood paneling'};
+  RI.ITEM_FROM = {k2:'Plastic laminate', k5:'Sheet vinyl', l1:'Carpet', hw1:'Carpet', b1:'Carpet', s1:'Carpet', s2:'Wood paneling'};
   /* ---------- Every room priced complete (user, Nov 2026) ----------
      Wall paint, interior doors and light fixtures were three whole-house lines in a "Whole house" room, so no room
      showed its full price. Each is now split into the rooms it belongs to: the room's own wall area, doors and fixtures,
@@ -248,10 +264,10 @@
   (function(){
     var S = RI.SAMPLE, whole = S.rooms.filter(function(r){ return r.key === 'whole'; })[0]; if(!whole) return;
     var SHARE = {
-      w1:{unit:'sq ft wall area', of:4900, rooms:[['kitchen',420], ['living',1500], ['bedrooms',1850], ['hallbath',330], ['halfbath',160], ['basement',640]],
+      w1:{unit:'sq ft wall area', of:4900, rooms:[['kitchen',420], ['living',1050], ['hallway',450], ['bedrooms',1850], ['hallbath',330], ['halfbath',160], ['basement',640]],
           act:{E:'Paint the walls that need it', S:'Paint the walls, two coats', P:'Paint walls and ceiling'}},
-      w2:{unit:'each', of:11, rooms:[['living',3], ['bedrooms',3], ['hallbath',1], ['halfbath',1], ['basement',3]]},
-      w3:{unit:'each', of:14, rooms:[['living',5], ['bedrooms',3], ['hallbath',2], ['halfbath',1], ['basement',3]]}
+      w2:{unit:'each', of:11, rooms:[['living',1], ['hallway',2], ['bedrooms',3], ['hallbath',1], ['halfbath',1], ['basement',3]]},
+      w3:{unit:'each', of:14, rooms:[['living',3], ['hallway',2], ['bedrooms',3], ['hallbath',2], ['halfbath',1], ['basement',3]]}
     };
     RI.PRODUCT_IMG.w1 = {E:'finishes/pr-paint.jpg', S:'finishes/pr-paint.jpg', P:'finishes/pr-paint.jpg'};
     whole.items.forEach(function(it){
@@ -281,9 +297,9 @@
      (it.trade) stays for the builder task lists. */
   RI.TRADES = [
     ['Painting and drywall', ['w1','x2','s2']],
-    ['Flooring', ['k5','l1','b1','s1']],
+    ['Flooring', ['k5','l1','hw1','b1','s1']],
     ['Cabinets and countertops', ['k1','k2','h2','f1']],
-    ['Doors and trim', ['w2','b2','l2','x1']],
+    ['Doors and trim', ['w2','b2','l2','hw2','x1']],
     ['Plumbing', ['k3','h3','h1']],
     ['Tile', ['k4']],
     ['Lighting and electrical', ['k6','w3']]
@@ -334,7 +350,7 @@
   /* The estimate being shown: the sample house, unless the app sets RI.CURRENT to a user's house */
   RI.src = function(){ return RI.CURRENT || RI.SAMPLE; };
   /* Turning off an item also turns off the items that depend on it */
-  RI.DEPS = {k2:[['k4','The backsplash is set with the new countertop.']], l1:[['l2','New baseboard goes in with the new floor.']]};
+  RI.DEPS = {k2:[['k4','The backsplash is set with the new countertop.']], l1:[['l2','New baseboard goes in with the new floor.']], hw1:[['hw2','New baseboard goes in with the new floor.']]};
 
   /* Totals for one package, honoring switched-off items. Returns {low, high, partial, held} */
   RI.totals = function(pkg, off, roomKey){
