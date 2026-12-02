@@ -16,7 +16,12 @@
   var EX = {
     sub:[3, 4, 2, 5, 6, 4, 3, 5, 7, 6, 4, 8, 7, 6], ready:[3, 3, 2, 5, 5, 4, 3, 4, 6, 6, 4, 7, 6, 5],
     paid:[0, 1, 0, 1, 1, 0, 1, 1, 2, 1, 1, 2, 2, 1], held:[6, 5, 6, 4, 5, 4, 4, 3, 4, 3, 3, 2, 3, 2],
-    checks:[3, 38, 41, 12, 4, 9, 10], acc:{photos:1240, agree:1133, weakest:'ceiling lights'}
+    checks:[3, 38, 41, 12, 4, 9, 10], acc:{photos:1240, agree:1133, weakest:'ceiling lights'},
+    /* Business numbers (business model v1.0, line 179: processing costs, paid reports, professional subscriptions,
+       referral performance). Example data like the rows above: Pro payments per day, Pro subscribers at the end of
+       each day, referral rewards credited per day, and the AI processing cost of one house */
+    proPay:[0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 2, 1], proSubs:[5, 5, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 9, 9],
+    rewards:[0, 10, 0, 0, 25, 0, 10, 0, 10, 0, 25, 0, 10, 0], aiPerHouse:1.49
   };
 
   /* ---------- Small charts ---------- */
@@ -98,6 +103,17 @@
       kpi('file', 'Paid presentations', sum(D.paid, 7), spark(D.paid, 'fg'), delta(sum(D.paid, 7), sum(D.paid, 0, 7), false, true), 'this week', '#/houses?f=open') +
       kpi('shield', 'Lines held by checks', sum(D.held, 7), spark(D.held, 'br'), delta(sum(D.held, 7), sum(D.held, 0, 7), true), 'fewer is better', '#/checks') + '</div>';
 
+    /* ---------- Business numbers (line 179): revenue from $50 reports and Pro, Pro subscribers, the AI processing
+       cost of the houses run, referral rewards. For roles that see the funnel ---------- */
+    var O = RI.OFFERS || {price:50, pro:{price:99}}, rev = D.paid.map(function(n, i){ return n * O.price + D.proPay[i] * O.pro.price; });
+    var ai = D.sub.map(function(n){ return n * D.aiPerHouse; }), cash = function(n){ return '$' + Math.round(n).toLocaleString('en-US'); };
+    var nRew = D.rewards.slice(7).filter(function(v){ return v > 0; }).length;
+    var biz = C.can('funnel.view') ? '<div class="k3s k3s-biz" aria-label="Business numbers">' +
+      kpi('tag', 'Revenue, 7 days', cash(sum(rev, 7)), spark(rev, 'fg'), delta(sum(rev, 7), sum(rev, 0, 7)), 'vs the week before', '#/funnel') +
+      kpi('key', 'Pro subscribers', D.proSubs[13], spark(D.proSubs, 'fg'), delta(D.proSubs[13], D.proSubs[6], false, true), 'this week', '#/users') +
+      kpi('sliders', 'AI processing cost, 7 days', cash(sum(ai, 7)), spark(ai, 'br'), '<span class="k3-d flat">$' + D.aiPerHouse.toFixed(2) + '</span>', 'a house', '#/houses') +
+      kpi('share', 'Referral rewards, 7 days', cash(sum(D.rewards, 7)), spark(D.rewards, 'br'), '<span class="k3-d flat">' + nRew + '</span>', nRew === 1 ? 'reward credited' : 'rewards credited', '#/referrals') + '</div>' : '';
+
     /* ---------- Houses per day ---------- */
     var trend = card({id:'trend', cls:'c3-trend', title:'Houses per day', sub:'Submitted and price ready, last 14 days',
       aside:'<div class="c3-key" aria-hidden="true"><span><i class="s"></i>Submitted</span><span><i class="r"></i>Price ready</span></div>',
@@ -153,7 +169,7 @@
       '<div class="o3-head"><div><p class="c-kicker">Console</p><h1>Overview <span class="o3-tag h-aside">Proposal for Sam</span></h1><p>' + new Date().toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric', year:'numeric'}) + '. What moved in the console this week.</p></div>' +
         '<div class="o3-act">' +
         (canQueue ? '<a class="btn btn-primary" href="#/publish">' + I('refresh', 'i-sm') + 'Open the publish queue</a>' : '') + '</div></div>' +
-      kpis +
+      kpis + biz +
       '<div class="o3-g' + (right ? ' o3-r1' : '') + '">' + trend + (right ? '<div class="o3-col">' + right + '</div>' : '') + '</div>' +
       '<div class="o3-g' + (act ? ' o3-r2' : '') + '">' + why + act + '</div>' + gradeCard + '</div>';
     RI.fillIcons(view);

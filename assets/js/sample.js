@@ -12,6 +12,17 @@
   function pkName(k){ return RI.PACKAGES.filter(function(p){ return p.key === k; })[0]; }
   function heldLabel(it){ return it.state === 'measure' ? 'Needs measurement' : 'Unverified'; }
 
+  /* Where to start and before and after: shared with the app's presentation (report-extras.js) */
+  var whereEl = doc.getElementById('where');
+  function renderWhere(){ if(whereEl && RI.Report){ whereEl.innerHTML = RI.Report.where(H, st.pk); RI.fillIcons && RI.fillIcons(whereEl); } }
+  renderWhere();
+  /* "See all N jobs, room by room" goes to the Room by room section, below the header and the goal bar */
+  if(whereEl) whereEl.addEventListener('click', function(e){
+    if(!e.target.closest('[data-wh-rooms]')) return;
+    var hd = doc.getElementById('h-rooms'); RI.Report.goTo(hd, [doc.querySelector('.site-head'), doc.getElementById('pres-bar')]);
+    if(hd){ hd.setAttribute('tabindex', '-1'); hd.focus({preventScroll:true}); }
+  });
+
   doc.getElementById('facts').innerHTML = H.facts.map(function(f){ return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('');
 
   /* Rooms: one room card at a time, picked from the chips */
@@ -35,7 +46,8 @@
   function renderRooms(){
     var r = H.rooms.filter(function(x){ return x.key === selRoom; })[0] || H.rooms[0];
     roomsEl.innerHTML = '<div class="rc-picker" role="group" aria-label="Rooms">' + H.rooms.map(function(x){ return '<button type="button" class="rc-chip" data-pick="' + x.key + '" aria-pressed="' + (x.key === r.key) + '">' + x.name + '</button>'; }).join('') + '</div>' +
-      '<div id="rc-host">' + RI.RoomCard.html(r, st.pk, {range:roomRange(r), itemsHtml:r.items.map(itemRow).join('')}) + '</div>';
+      '<div id="rc-host">' + RI.RoomCard.html(r, st.pk, {range:roomRange(r), itemsHtml:r.items.map(itemRow).join('')}) + '</div>' +
+      (RI.Report ? RI.Report.ba(r.key) : '');
     RI.RoomCard.wire(roomsEl);
   }
   function refreshHeads(){
@@ -121,7 +133,7 @@
     st.pk = k; save();
     seg.querySelectorAll('[data-pk]').forEach(function(x){ x.setAttribute('aria-selected', x.getAttribute('data-pk') === k); });
     RI.syncSeg(seg); renderRooms();
-    renderTotals(); renderTrades(); renderThree();
+    renderTotals(); renderTrades(); renderThree(); renderWhere();
   }
   seg.addEventListener('click', function(e){ var b = e.target.closest('[data-pk]'); if(b) setPk(b.getAttribute('data-pk')); });
   seg.addEventListener('keydown', function(e){

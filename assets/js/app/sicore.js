@@ -9,7 +9,9 @@
    The glow and gradients are a deliberate exception to DESIGN.md, for this orb only (user, Nov 2026). */
 (function(){
   var RI = window.RI = window.RI || {};
-  var STEPS = ['Scanning photo', 'Detecting structure', 'Identifying room type', 'Estimating dimensions'];
+  /* Step 5 (client, Nov 30): the reading also finds the work and the items in each photo. How each item looks is read
+     too, kept for the presentation, and never shown here (user, Nov 30) */
+  var STEPS = ['Scanning photo', 'Detecting structure', 'Identifying room type', 'Estimating dimensions', 'Finding the work and items'];
   /* Three palettes the orb moves between: working (emerald, teal, cyan), done (green), needs you (warm stone) */
   var WORK = {base:[[44,112,102], [12,36,34]], glow:[30,160,138], blobs:[[47,181,143], [22,163,160], [103,209,222], [214,255,245], [28,134,118]]};
   var GREEN = {base:[[48,116,80], [13,42,28]], glow:[49,150,92], blobs:[[63,191,127], [46,158,107], [143,227,176], [232,255,240], [40,150,90]]};
@@ -20,6 +22,7 @@
     structure:{act:.95, waves:1, wire:1, text:'Understanding walls, doors and windows'},
     identify:{act:.6, waves:.4, text:'Identifying the room type…'},
     dims:{act:.42, dims:1, text:'Estimating room dimensions…'},
+    find:{act:.5, waves:.5, text:'Finding the work and items in this room…'},
     done:{act:.12, green:1, ok:1, text:'Room successfully identified'},
     unsure:{act:.3, stone:1, text:'Not sure which room. It needs your input'},
     ask:{act:.1, stone:.7, text:''},
@@ -157,11 +160,12 @@
       var k2 = state + '|' + JSON.stringify(info); if(k2 === key) return; key = k2;
       var d = STATES[state] || STATES.idle;
       tgt.act = d.act; tgt.waves = d.waves || 0; tgt.wire = d.wire || 0; tgt.green = d.green || 0; tgt.stone = d.stone || 0;
-      tgt.dims = d.dims || (state === 'done' && info.size) ? 1 : 0;
+      tgt.dims = d.dims || ((state === 'done' || state === 'find') && info.size) ? 1 : 0;
       labels = info.size ? {w:'≈ ' + info.size.w + ' ft', l:'≈ ' + info.size.l + ' ft'} : null;
       host.querySelector('.sic-status').textContent = state === 'ask' ? info.count + ' photo' + (info.count === 1 ? ' needs' : 's need') + ' your input' : d.text;
       var tag = host.querySelector('.sic-tag'), txt = '', q = false;
-      if(info.room && (state === 'identify' || state === 'dims' || state === 'done')) txt = info.room + ' detected';
+      /* A room the homeowner picked for a new photo is not detected again (user, Nov 30) */
+      if(info.room && (state === 'identify' || state === 'dims' || state === 'find' || state === 'done')) txt = info.room + (info.mine ? ': you chose it' : ' detected');
       if(state === 'unsure'){ txt = info.newType ? 'Looks like: ' + info.newType : 'Not sure which room'; q = true; }
       tag.textContent = txt; tag.classList.toggle('q', q); tag.classList.toggle('on', !!txt);
       okEl.classList.toggle('on', !!d.ok);
@@ -171,17 +175,20 @@
         var c = '';
         if(state === 'done' || state === 'all') c = i === 3 && info.skipDims ? 'is-skip' : 'is-done';
         else if(state === 'unsure') c = i < 2 ? 'is-done' : i === 2 ? 'is-q' : 'is-skip';
-        else if(nowI > -1) c = i < nowI ? 'is-done' : i === nowI ? (i === 3 && info.skipDims ? 'is-skip' : 'is-now') : '';
+        else if(nowI > -1) c = i < nowI ? (i === 3 && info.skipDims ? 'is-skip' : 'is-done') : i === nowI ? (i === 3 && info.skipDims ? 'is-skip' : 'is-now') : '';
         li.className = c; if(c === 'is-now') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
       });
       var rows = [];
       if(info.of) rows.push(['Photo', info.of[0] + ' of ' + info.of[1]]);
-      if(info.room) rows.push(['Room type', esc(info.room)]);
+      if(info.room) rows.push(['Room type', esc(info.room) + (info.mine ? '<span class="sic-ver">You chose it</span>' : '')]);
       if(state === 'unsure') rows.push(['Room type', '<span class="sic-q">Not sure</span>']);
       if(info.alts && info.alts.length) rows.push(['Could be', esc(info.alts.join(' or '))]);
       if(info.size) rows.push(['Size', (info.size.verified ? '' : 'About ') + info.size.l + ' × ' + info.size.w + ' ft' + (info.size.verified ? '<span class="sic-ver">Confirmed</span>' : '<span class="sic-est">Estimate</span>')]);
       else if(info.note) rows.push(['Size', '<span class="sic-mu">' + esc(info.note) + '</span>']);
-      if(info.sees && info.sees.length) rows.push(['Seen in photo', esc(info.sees.join(', '))]);
+      /* One Found line, not a list (user, Nov 30): each item as it is found, its component as a tag and a running
+         count, so the box keeps its height; then the photo's sum. The full list is on Check what we found. */
+      if(info.found) rows.push(['Found', '<span class="sic-found"><span class="sic-fc">' + esc(info.found.c) + '</span><span class="sic-ft">' + esc(info.found.t) + '</span><span class="sic-fn">' + info.found.n + ' item' + (info.found.n === 1 ? '' : 's') + '</span></span>']);
+      else if(state === 'unsure' && info.sees && info.sees.length) rows.push(['Seen in photo', esc(info.sees.join(', '))]);
       host.querySelector('.sic-info').innerHTML = rows.length ? rows.map(function(r){ return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') :
         '<dd class="sic-empty">' + (state === 'all' ? 'Check each room and its size next.' : state === 'ask' ? 'Everything else is sorted.' : 'What it finds in each photo shows here.') + '</dd>';
     }

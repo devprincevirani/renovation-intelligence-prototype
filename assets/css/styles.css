@@ -3262,3 +3262,90 @@ html[data-page="home"] .wrap{width:min(100% - 2 * var(--gut),var(--wrap));max-wi
   .rpg-linkcard img{aspect-ratio:5/2}
 }
 @media (prefers-reduced-motion:reduce){ .rpg-seg::before{transition:none} .rpg-line.wait .rpg-seg::before{transform:none} }
+
+/* Pricing on phones: the plan buttons may wrap, so a long button ("Get your detailed renovation report, $50") never widens the cards (Nov 30) */
+@media (max-width:1023px){ .pr-plans{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:719px){ .pr-plan .pr-btn{white-space:normal;text-align:center;line-height:1.25;padding-block:10px} }
+
+/* ========== Report extras (Nov 30; business model 2A): "Where to start" (line 42) and before and after (line 44),
+   in the app's presentation and the public sample report. DESIGN.md: borders, radius 4/8, one accent ========== */
+/* Where to start (Nov 30, user: "too much text", "show the detail on hover", then "too much scrolling"): one
+   compact panel, the three steps side by side (stacked on a phone), each item one short row: a small photo, its
+   name, its condition and its range. Pointing at a row (or focusing or tapping it) opens a small floating box with
+   the room, the work and the reason. DESIGN.md: borders, radius 4/8, a shadow only on the floating box.
+   The layout follows the panel's own width, not the screen's (the report's side card leaves it narrow on a laptop):
+   stacked, then stacked with the total beside the title and the items two to a line, then three columns. */
+.wh-box{container-type:inline-size;min-width:0}
+.wh-hint{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:.82rem;color:var(--muted)}
+.wh-hint .i{width:14px;height:14px;color:var(--hl-text)}
+.wh{display:grid;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised)}
+.wh-fix{--whc:var(--warn)}
+.wh-value{--whc:var(--deep-forest)}
+.wh-wait{--whc:#6F675D}
+.wh-col{min-width:0;padding-block:0}
+.wh-col+.wh-col{border-top:1px solid var(--border)}
+/* step header (user, Nov 30: "fix this header"): the same two lines in every step, number, title and a count chip,
+   then the total; one 16px left edge for the number, the total and the item photos; a line under it */
+.wh-h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 10px;padding:14px 16px 12px;border-bottom:1px solid var(--border-soft)}
+.wh-n{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--whc);color:#fff;font-size:.78rem;font-weight:600}
+.wh-h h3{margin:0;min-width:0;font-size:1rem;line-height:1.3}
+.wh-cnt{justify-self:end;padding:2px 8px;border-radius:var(--r-sm);background:var(--sunken);font-size:.74rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.wh-sum{grid-column:1/-1;margin:0;font-family:var(--display);font-weight:500;font-size:1.35rem;line-height:1.15}
+.wh-list{list-style:none;margin:0;padding:6px 6px 8px}
+.wh-row{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;padding:6px 10px;border-radius:var(--r-md);cursor:default;outline:0}
+.wh-row:hover,.wh-row:focus-visible{background:var(--sunken)}
+.wh-row:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.wh-row img{width:40px;height:40px;object-fit:cover;border-radius:var(--r-md);display:block;background:var(--sunken)}
+.wh-nm{display:grid;min-width:0;line-height:1.3}
+.wh-nm b{font-weight:600;font-size:.92rem}
+.wh-sub{display:flex;flex-wrap:wrap;gap:0 8px;font-size:.8rem;color:var(--muted)}
+.wh-tag{font-weight:600;color:var(--whc)}
+.wh-sub .range-txt{font-weight:600;color:var(--text)}
+.wh-keep .wh-sub .range-txt{font-weight:400;color:var(--muted)}
+/* the floating box: under the row, over what follows */
+.wh-pop{position:absolute;left:4px;right:4px;top:calc(100% + 2px);z-index:30;display:grid;gap:4px;padding:10px 12px;border-radius:var(--r-lg);background:var(--deep-forest);color:var(--on-inverse);font-size:.82rem;line-height:1.45;box-shadow:var(--shadow-float);opacity:0;visibility:hidden;transform:translateY(-3px);transition:opacity var(--fast) var(--ease-out),transform var(--fast) var(--ease-out),visibility 0s linear var(--fast);pointer-events:none}
+.wh-pop small{font-size:.74rem;font-weight:600;color:var(--hl-on-dark)}
+.wh-row:hover .wh-pop,.wh-row:focus .wh-pop{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){ .wh-pop{transition:none;transform:none} }
+/* under the panel: how many of the house's jobs it shows, and the way to all of them (user, Nov 30: option 2) */
+.wh-foot{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:8px 0 0;font-size:.88rem;color:var(--muted)}
+.wh-all{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;font-weight:600}
+.wh-all .i{width:14px;height:14px}
+/* mid width: the header on one line (number, title, count, then the total at the end), items two to a line */
+@container (min-width:560px){
+  .wh-h{grid-template-columns:auto auto minmax(0,1fr) auto}
+  .wh-cnt{justify-self:start}
+  .wh-sum{grid-column:auto;justify-self:end}
+  .wh-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
+}
+/* wide: three columns; subgrid shares the title line, the total line and the list across the three steps, so the
+   totals, the lines under the headers and the first items stay level even when one title wraps */
+@container (min-width:800px){
+  .wh{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto 1fr}
+  .wh-col{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+  .wh-col+.wh-col{border-top:0;border-left:1px solid var(--border)}
+  .wh-h{grid-row:span 2;grid-template-rows:subgrid;grid-template-columns:auto minmax(0,1fr) auto}
+  .wh-cnt{justify-self:end}
+  .wh-sum{grid-column:1/-1;justify-self:start}
+  .wh-list{display:block}
+}
+.ba-strip{margin-top:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);overflow:hidden}
+.ba-strip header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.ba-strip header b{font-family:var(--display);font-weight:500;font-size:1.05rem}
+.ba-two{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--border)}
+.ba-two figure{position:relative;margin:0}
+.ba-two img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.ba-two span{position:absolute;left:10px;top:10px;padding:2px 8px;border-radius:var(--r-sm);background:var(--raised);font-size:.76rem;font-weight:600}
+.ba-strip>p{margin:0;padding:10px 16px;font-size:.85rem;color:var(--muted)}
+
+/* Referral code at sign up (Nov 30; business model 3, attribution at registration): a plain link opens an optional
+   field; an ok line and an error line, each with words */
+.su-code{display:grid;gap:8px}
+.su-code[hidden]{display:none}
+.su-code-open{justify-self:start;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:.92rem;color:var(--deep-forest)}
+.su-code-open .i{transition:transform var(--fast)}
+.su-code-open[aria-expanded="true"] .i{transform:rotate(45deg)}
+.su-code-in{text-transform:uppercase;letter-spacing:.06em}
+.su-code-in::placeholder{text-transform:none;letter-spacing:0}
+.su-code-ok{display:flex;align-items:center;gap:6px;font-size:.85rem;font-weight:500;color:var(--ok)}
+.su-code-ok[hidden]{display:none}

@@ -416,6 +416,20 @@ body.is-focus .app-top{background:var(--inverse)}
 .tabs-s button[aria-selected="true"]::after{background:var(--deep-forest)}
 @media (prefers-reduced-motion:reduce){ .tabs-s button::after{transition:none} }
 .tabs-s .n{font-size:.72rem;padding:1px 7px;border-radius:4px;background:var(--sunken);color:var(--text)}
+/* Tabs that do not fit go into "More" at the end of the row (A.fitTabs, core.js; user, Nov 30: "last tab not
+   visible"). Nothing scrolls sideways, so the row lets the menu float below it. Same look as the account menu. */
+.tabs-s.tabs-fit{overflow:visible}
+.tabs-s [role="tab"][hidden],.tabs-more[hidden],.tabs-more-menu[hidden],.tabs-more-dot[hidden]{display:none}
+.tabs-more{position:relative;flex:none;display:flex}
+.tabs-more-btn .i{width:14px;height:14px;transition:transform var(--fast) var(--ease-out)}
+.tabs-s .tabs-more-btn[aria-expanded="true"]{color:var(--text)}
+.tabs-more-btn[aria-expanded="true"] .i{transform:rotate(180deg)}
+.tabs-more-dot{width:7px;height:7px;margin-left:-4px;border-radius:50%;background:var(--warn)}
+.tabs-more-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:60;scroll-margin:calc(var(--head-h) + 16px) 0 96px;min-width:230px;max-width:calc(100vw - 32px);padding:6px;display:grid;gap:2px;background:var(--raised);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-float);animation:pop-in var(--base) var(--ease-out)}
+.tabs-s .tabs-more-menu button{display:flex;justify-content:space-between;width:100%;min-height:44px;padding:10px 12px;border-radius:var(--r-md);color:var(--text);text-align:left;white-space:nowrap}
+.tabs-s .tabs-more-menu button::after{display:none}
+.tabs-s .tabs-more-menu button:hover,.tabs-s .tabs-more-menu button:focus-visible{background:var(--sunken)}
+@media (prefers-reduced-motion:reduce){ .tabs-more-btn .i{transition:none} .tabs-more-menu{animation:none} }
 .tab-p{padding:18px 0 4px;display:grid;gap:12px;animation:fade-in var(--base) var(--ease-out)}
 .unk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .unk li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 16px;background:var(--raised);border:1px dashed var(--state-line);border-radius:var(--r-md)}
@@ -2409,3 +2423,276 @@ dialog.ed-dlg{border-radius:var(--r-lg)}
 }
 @media (max-width:419px){ .rr-bar li{font-size:.66rem} }
 @media (prefers-reduced-motion:reduce){ .rr-q summary .i{transition:none} }
+
+/* ========== House page, Nov 30 (business model 2): "What this estimate assumes" (line 30, free) and Versions
+   (line 66, analysis history; one free correction, line 77) ========== */
+.asm{display:grid;gap:16px;margin-top:10px;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised)}
+.asm h3{margin:0 0 6px;font-family:var(--body);font-size:.95rem;font-weight:600}
+.asm ul{margin:0;padding-left:1.1em;display:grid;gap:5px;font-size:.9rem;color:var(--muted)}
+.asm ul b{color:var(--text);font-weight:600}
+@media (min-width:760px){ .asm{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px} }
+.ver{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);overflow:hidden}
+.ver li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n t a" "n r r";gap:4px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--border-soft)}
+.ver li:first-child{border-top:0}
+.ver-n{grid-area:n;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--sunken);font-size:.82rem;font-weight:600}
+.ver .cur .ver-n{background:var(--deep-forest);color:#fff}
+.ver-t{grid-area:t;display:grid;min-width:0}
+.ver-t b{font-weight:600}
+.ver-t small{font-size:.84rem;color:var(--muted)}
+.ver-r{grid-area:r;font-weight:600}
+.ver-r small{margin-left:6px;font-size:.76rem;font-weight:400;color:var(--muted)}
+.ver li>.btn,.ver-cur{grid-area:a;justify-self:end}
+.ver-cur{font-size:.84rem;color:var(--muted)}
+@media (min-width:760px){ .ver li{grid-template-columns:auto minmax(0,1fr) auto 96px;grid-template-areas:"n t r a"} .ver-r{text-align:right;white-space:nowrap} .ver-r small{display:block;margin:0} }
+.ver-free{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;font-size:.86rem;color:var(--muted)}
+.ver-free .i{flex:none;margin-top:2px;color:var(--hl-text)}
+.ver-dl{display:grid;gap:0;margin:0;border:1px solid var(--border);border-radius:var(--r-md)}
+.ver-dl>div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--border-soft)}
+.ver-dl>div:first-child{border-top:0}
+.ver-dl dt{font-weight:600}
+.ver-dl dd{margin:0;font-weight:600}
+
+/* ========== Rooms and photos, Nov 30 (client): the reading finds the work and items; then "Check what we found".
+   From the approved preview. DESIGN.md: borders not shadows (a shadow only on the floating Change panel), radius
+   2/4/8, one accent, meaning colors with words; questions and unverified lines are stone, dashed. ========== */
+/* the reading: a fifth step, and one Found line that changes (the box keeps its height) */
+.sic-steps{grid-template-columns:repeat(5,minmax(0,1fr));max-width:640px}
+.sic-found{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
+.sic-fc{flex:none;padding:0 6px;border-radius:var(--r-sm);background:var(--sunken);color:var(--hl-text);font-size:11px;font-weight:600;line-height:18px}
+.sic-ft{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sic-fc,.sic-ft{animation:sic-in var(--base) var(--ease-out)}
+.sic-fn{flex:none;font-size:.8rem;font-weight:400;color:var(--muted)}
+@keyframes sic-in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){ .sic-fc,.sic-ft{animation:none} }
+/* the old room cards make way for Check what we found */
+.bk-check .bk-roomsh,.bk-check .rc2-nav,.bk-check .rc2-grid{display:none !important}
+.ck{scroll-margin-top:calc(var(--head-h) + 96px)}
+.ck:empty{display:none}
+.ck-rpick{display:none}
+.ck-room{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.ck-main{display:grid;gap:16px;min-width:0}
+/* Your rooms: a list down the left, so any number of rooms fits, nothing scrolls sideways */
+.ck-rail{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);padding:12px 10px 10px;display:grid;gap:8px;align-content:start}
+.ck-rail h2{margin:0 6px 2px;font-family:var(--body);font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--hl-text);font-weight:600}
+.ck-rlist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ck-rm{width:100%;display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 10px;align-items:center;min-height:52px;padding:5px 8px 5px 5px;border:1px solid transparent;border-radius:var(--r-md);background:none;color:var(--text);text-align:left;cursor:pointer;font:inherit;transition:background var(--fast),border-color var(--fast)}
+.ck-rm:hover{background:var(--sunken)}
+.ck-rm img,.ck-rm .none{grid-row:span 2;width:40px;height:40px;object-fit:cover;border-radius:var(--r-md)}
+.ck-rm .none{display:grid;place-items:center;border:1px dashed var(--state-line);color:var(--state-line)}
+.ck-rm b{font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck-rm small{display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--muted);white-space:nowrap}
+.ck-rm small::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--border)}
+.ck-rm.done small{color:var(--ok)} .ck-rm.done small::before{background:var(--ok)}
+.ck-rm.none small::before{background:transparent;border:1.5px dashed var(--state-line)}
+.ck-rm.ask small{color:var(--warn);font-weight:600} .ck-rm.ask small::before{background:var(--warn)}
+.ck-rm[aria-current="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--raised)}
+.ck-rm[aria-current="true"] small{color:var(--text)} .ck-rm[aria-current="true"] small::before{background:var(--accent);border:0}
+.ck-rprog{margin-top:4px;padding:10px 6px 2px;border-top:1px solid var(--border-soft);font-size:.86rem}
+.ck-rprog b{font-weight:600}
+@media (min-width:980px){
+  .ck-room{grid-template-columns:250px minmax(0,1fr);gap:20px}
+  .ck-rail{position:sticky;top:calc(var(--head-h) + 92px);max-height:calc(100vh - var(--head-h) - 210px);overflow-y:auto}
+}
+@media (max-width:979px){
+  .ck-rail{display:none}
+  .ck-rpick{display:grid;gap:4px;margin:0 0 14px}
+  .ck-rpick label{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--hl-text);font-weight:600}
+}
+/* the room card: photos; room type, size, move a photo */
+.ck-side,.ck-work,.ck-qs{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised)}
+/* every question from every room, first (user, Nov 30): rooms are taken as found; only these need an answer */
+.ck-qs{margin:0 0 16px;border-left:3px solid var(--hl);scroll-margin-top:calc(var(--head-h, 64px) + 16px)}
+.ck-qs.is-done{border-left-color:var(--ok)}
+.ck-qs.flash{animation:ck-qflash 1.5s var(--ease-out, ease-out)}
+@keyframes ck-qflash{0%,55%{box-shadow:0 0 0 3px var(--hl)}100%{box-shadow:0 0 0 0 transparent}}
+.ck-qh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--border-soft);background:var(--warn-bg)}
+.ck-qs.is-done .ck-qh{background:var(--raised)}
+.ck-qn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--warn);color:#fff;font-family:var(--display);font-size:1.2rem;font-weight:500}
+.ck-qs.is-done .ck-qn{background:var(--ok)}
+.ck-qt h2{margin:0;font-size:1.3rem;line-height:1.25}
+.ck-qt p{margin:3px 0 0;font-size:.9rem;color:var(--text)}
+.ck-qp{display:grid;gap:6px;justify-items:end;font-size:.82rem;font-weight:600;color:var(--warn);white-space:nowrap}
+.ck-qs.is-done .ck-qp{color:var(--ok)}
+.ck-qbar{display:block;width:140px;height:6px;border-radius:2px;background:var(--raised);border:1px solid var(--border-soft);overflow:hidden}
+.ck-qbar i{display:block;height:100%;background:var(--warn);transition:width var(--fast)}
+.ck-qs.is-done .ck-qbar i{background:var(--ok)}
+@media (max-width:640px){ .ck-qh{grid-template-columns:auto minmax(0,1fr);align-items:start;padding:14px 12px} .ck-qn{width:34px;height:34px;font-size:1.05rem} .ck-qp{grid-column:1 / -1;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:stretch} .ck-qbar{width:auto} .ck-qt h2{font-size:1.15rem} }
+.sb-q{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-12px 0;padding:0;border:0;background:none;font:inherit;color:var(--warn);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sb-q:hover{color:var(--text)}
+.ck-qs .ck-list{display:grid;gap:6px;padding:10px}
+.ck-qs .ck-it.q,.ck-qs .ck-it.res{margin:0;padding:10px}
+.ck-qs .ck-it.res{border:1px solid var(--border-soft);background:var(--raised)}
+.ck-qs .ck-it.q .ck-nm b::after{content:none}
+.ck-rk{display:block;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--hl-text)}
+.ck-st.ok{border-style:solid;border-color:var(--ok-bg);background:var(--ok-bg);color:var(--ok)}
+.ck-nextroom{display:flex;justify-content:flex-end;margin:10px 2px 0}
+/* Submit: the warning lists what is not answered; the reminder never blocks */
+.ck-dw{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:12px 14px;border-left:3px solid var(--warn);border-radius:var(--r-md);background:var(--warn-bg)}
+.ck-dw p{margin:0}
+.ck-dw b{color:var(--warn);font-weight:600}
+.ck-dw-ic{flex:none;margin-top:2px;color:var(--warn)}
+.ck-dl{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}
+.ck-dl li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;padding:6px 12px 6px 6px;border:1px dashed var(--state-line);border-radius:var(--r-md);background:#FCFAF7}
+.ck-dl .ck-th{width:40px;height:40px}
+.ck-dl li>span{display:grid}
+.ck-dl small{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--hl-text)}
+.ck-dl b{font-weight:600}
+.ck-dnote{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:.88rem;color:var(--muted)}
+.ck-rc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--sunken)}
+.ck-rc>div{display:grid;justify-items:center;padding:10px 6px;text-align:center}
+.ck-rc>div+div{border-left:1px solid var(--border-soft)}
+.ck-rc b{font-family:var(--display);font-size:1.5rem;font-weight:500;line-height:1.2;color:var(--hl)}
+.ck-rc span{font-size:.8rem;color:var(--muted)}
+.ck-look{margin:0 0 12px;padding:12px 14px;border:1px solid var(--border-soft);border-left:3px solid var(--hl);border-radius:var(--r-md)}
+.ck-look h3{margin:0 0 6px;font-family:var(--body);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--hl-text)}
+.ck-look ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ck-look li{display:flex;align-items:flex-start;gap:8px;font-size:.92rem}
+.ck-look li .i{flex:none;margin-top:3px;color:var(--hl-text)}
+.ck-look b{font-weight:600}
+.ck-allok{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:var(--r-md);background:var(--ok-bg);color:var(--ok);font-weight:600;font-size:.92rem}
+.ck-dl li.more{border:0;background:none;padding:2px 12px;color:var(--muted);font-size:.88rem}
+.ck-dlb{justify-content:flex-end;margin-top:14px}
+@media (max-width:520px){ .ck-dlb{flex-direction:column-reverse;align-items:stretch} .ck-dlb .btn{width:100%} }
+.ck-side{padding:14px;display:grid;gap:14px}
+@media (min-width:980px){ .ck-side{grid-template-columns:minmax(220px,280px) minmax(0,1fr);align-items:start;gap:20px} }
+@media (min-width:1100px){ .ck-side{grid-template-columns:340px minmax(0,1fr)} }
+.ck-photos{display:grid;gap:8px;align-content:start}
+.ck-ph{position:relative;border-radius:var(--r-md);overflow:hidden;background:var(--sunken)}
+.ck-ph img{display:block;width:100%;aspect-ratio:3/2;max-height:360px;object-fit:cover}
+.ck-ph-n{position:absolute;right:8px;top:8px;display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:var(--r-md);background:rgba(255,255,255,.94);font-size:.78rem;font-weight:600}
+.ck-box{position:absolute;border:2px solid #fff;outline:2px solid var(--accent);border-radius:var(--r-md);opacity:0;transition:opacity var(--fast),left var(--base) var(--ease-out),top var(--base) var(--ease-out),width var(--base) var(--ease-out),height var(--base) var(--ease-out);pointer-events:none}
+.ck-box.on{opacity:1}
+.ck-box span{position:absolute;left:-2px;bottom:calc(100% + 4px);padding:2px 8px;border-radius:var(--r-sm);background:var(--accent);color:#fff;font-size:.74rem;font-weight:600;white-space:nowrap}
+.ck-box.low span{top:calc(100% + 4px);bottom:auto}
+.ck-box.rt span{left:auto;right:-2px}
+.ck-thumbs{display:flex;flex-wrap:wrap;gap:6px}
+.ck-thumbs button{min-width:44px;min-height:44px;padding:0;border:2px solid transparent;border-radius:var(--r-md);background:none;cursor:pointer;line-height:0}
+.ck-thumbs button[aria-pressed="true"]{border-color:var(--accent)}
+.ck-thumbs img{width:64px;height:48px;object-fit:cover;border-radius:2px}
+.ck-empty{display:grid;justify-items:start;gap:8px;padding:18px;border:1px dashed var(--state-line);border-radius:var(--r-lg);background:#FCFAF7}
+.ck-empty span{color:var(--muted);font-size:.9rem}
+.ck-e-ic{color:var(--state-line)}
+.ck-e-btns{display:flex;flex-wrap:wrap;gap:8px}
+.ck-e-btns .btn{min-height:44px}
+.ck-facts{display:grid;gap:10px;align-content:start}
+.ck-fact{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--border-soft)}
+.ck-fact:first-child{padding-top:0;border-top:0}
+.ck-fact>label,.ck-fact>.l{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--hl-text);font-weight:600}
+.ck-sel{min-height:44px;max-width:320px;padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--raised);font:inherit;font-weight:600;color:var(--text)}
+.ck-size{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-family:var(--display);font-size:1.35rem}
+.ck-size small{font-family:var(--body);font-size:.84rem;color:var(--muted)}
+.ck-2b{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:380px}
+.ck-2b .btn{min-height:44px;padding:0 10px;font-size:.9rem}
+.ck-ok{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:600;color:var(--ok)}
+.ck-ok .ck-link{margin-left:6px}
+.ck-szm{display:flex;align-items:center;gap:8px;margin:0;font-size:.9rem;color:var(--muted)}
+.ck-note{display:flex;align-items:flex-start;gap:8px;margin:4px 0 0;padding:8px 10px;border-radius:var(--r-md);background:var(--info-bg);color:var(--info);font-size:.84rem}
+.ck-note .i{flex:none;margin-top:2px}
+.ck-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:.9rem;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px;justify-self:start}
+/* the work found: by Sam's components, the items in each */
+.ck-wh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:16px 18px;border-bottom:1px solid var(--border-soft)}
+.ck-wh h2{margin:0;font-size:1.3rem}
+.ck-sum{display:flex;flex-wrap:wrap;gap:6px}
+.ck-sum span{padding:2px 8px;border-radius:var(--r-sm);background:var(--sunken);font-size:.8rem;font-weight:600}
+.ck-sum .ask{background:transparent;border:1px dashed var(--state-line);color:var(--state-ink)}
+.ck-sum .ask.zero{border-style:solid;border-color:var(--ok-bg);background:var(--ok-bg);color:var(--ok)}
+.ck-nowork{display:flex;align-items:flex-start;gap:8px;margin:0;padding:18px;color:var(--muted)}
+.ck-comp+.ck-comp{border-top:1px solid var(--border-soft)}
+.ck-ch{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
+.ck-ci{width:30px;height:30px;display:grid;place-items:center;border-radius:var(--r-md);background:var(--sunken);color:var(--hl-text)}
+.ck-ch h3{margin:0;font-size:1.05rem}
+.ck-ch h3 small{margin-left:8px;font-family:var(--body);font-size:.82rem;font-weight:400;color:var(--muted)}
+.ck-ch .n{margin-left:auto;font-size:.8rem;color:var(--muted)}
+.ck-list{list-style:none;margin:0;padding:0 10px 10px}
+.ck-it{display:grid;grid-template-columns:52px minmax(0,1fr) 160px 104px;gap:6px 14px;align-items:center;padding:8px;border-radius:var(--r-md);transition:background var(--fast);outline:0}
+.ck-it:hover,.ck-it:focus-within{background:#FBF8F3}
+.ck-it:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.ck-th{display:block;width:52px;height:52px;object-fit:cover;border-radius:var(--r-md);background-color:var(--sunken);background-repeat:no-repeat;border:1px solid var(--border-soft)}
+.ck-th.none{display:grid;place-items:center;border:1px dashed var(--state-line);background:none;color:var(--state-line)}
+.ck-nm{min-width:0}
+.ck-nm b{display:block;font-weight:600;line-height:1.3}
+.ck-nm small{display:block;font-size:.82rem;color:var(--muted);line-height:1.35}
+.ck-q b{display:block;font-family:var(--display);font-weight:500;font-size:1.12rem;line-height:1.2}
+.ck-q b.ck-q0{font-family:var(--body);font-size:.88rem;font-weight:600;color:var(--state-ink)}
+.ck-q small{font-size:.76rem;color:var(--muted)}
+.ck-q small.you{color:var(--hl-text);font-weight:600}
+.ck-chg{justify-self:end;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid transparent;border-radius:var(--r-md);background:transparent;font:inherit;font-size:.88rem;font-weight:600;color:var(--accent);cursor:pointer;transition:border-color var(--fast),background var(--fast)}
+.ck-it:hover .ck-chg,.ck-it:focus-within .ck-chg,.ck-chg[aria-expanded="true"]{border-color:var(--border-strong);background:var(--raised)}
+.ck-chg:hover{background:var(--sunken)}
+.ck-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:var(--r-sm);background:var(--sunken);color:var(--hl-text);font-size:.72rem;font-weight:600;vertical-align:1px}
+/* a question: usually here but not in the photos, or not sure it is there */
+.ck-it.q{grid-template-columns:52px minmax(0,1fr) auto;margin:4px 0;border:1px dashed var(--state-line);background:#FCFAF7}
+.ck-it.q .ck-nm b::after{content:"Please answer";display:inline-block;margin-left:8px;padding:0 6px;border-radius:var(--r-sm);border:1px dashed var(--state-line);font-size:.7rem;font-weight:600;color:var(--state-ink);vertical-align:2px}
+.ck-ans{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.ck-ans .btn{min-height:44px;padding:0 12px;font-size:.88rem}
+.ck-it.flash{animation:ck-flash 1.2s var(--ease-out)}
+@keyframes ck-flash{0%,60%{box-shadow:0 0 0 3px var(--bronze)}100%{box-shadow:0 0 0 0 transparent}}
+/* answered: kept in view, with what it means and Undo */
+.ck-it.res{grid-template-columns:52px minmax(0,1fr) auto}
+.ck-it.res .ck-nm b{color:var(--muted)}
+.ck-it.res.gone .ck-nm b{text-decoration:line-through;text-decoration-color:var(--state-line)}
+.ck-res{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.ck-st{padding:3px 9px;border-radius:var(--r-sm);border:1px dashed var(--state-line);font-size:.8rem;font-weight:600;color:var(--state-ink);white-space:nowrap}
+/* Change: how many or how much, or not in this room */
+.ck-ed{grid-column:1/-1;display:grid;gap:10px;margin:6px 0 4px;padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);box-shadow:var(--shadow-float)}
+.ck-ed .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.ck-ed .lb{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--hl-text);font-weight:600;min-width:150px}
+.ck-ed input[type=number]{width:104px;min-height:44px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-md);font:inherit;font-weight:600}
+.ck-ed input[aria-invalid="true"]{border-color:var(--bad)}
+.ck-ed .hint{font-size:.84rem;color:var(--muted)}
+.ck-ed .err:empty{display:none}
+.ck-ed .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border-soft)}
+.ck-ed .acts>div{display:flex;gap:8px}
+.ck-ed .btn{min-height:44px}
+.ck-rmv{color:var(--bad)}
+/* something else we missed */
+.ck-more{padding:14px 18px 18px;border-top:1px solid var(--border-soft)}
+.ck-more>.btn{min-height:44px}
+.ck-more-f{display:grid;gap:12px;padding:14px;border:1px dashed var(--state-line);border-radius:var(--r-lg);background:#FCFAF7}
+.ck-more-f p{margin:0}
+.ck-more-f .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.ck-fl{display:grid;gap:4px;font-size:.84rem;font-weight:600}
+.ck-fl .input,.ck-fl .ck-sel{min-height:44px;min-width:220px}
+.ck-more-f .err:empty{display:none}
+.ck-mini{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px dashed var(--border-strong);border-radius:var(--r-md);font-size:.88rem;font-weight:600;background:var(--raised);cursor:pointer}
+.ck-more-f .btn{min-height:44px}
+@media (max-width:760px){
+  .ck-it{grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"th nm chg" "th q q"}
+  .ck-it>.ck-th{grid-area:th;align-self:start} .ck-it>.ck-nm{grid-area:nm} .ck-it>.ck-q{grid-area:q} .ck-it>.ck-chg{grid-area:chg}
+  .ck-q b{display:inline;font-size:1rem} .ck-q small{margin-left:4px}
+  .ck-it.q,.ck-it.res{grid-template-columns:52px minmax(0,1fr);grid-template-areas:"th nm" "an an"}
+  .ck-it.q .ck-ans,.ck-it.res .ck-res{grid-area:an;justify-content:flex-start}
+  .ck-it.q .ck-ans .btn,.ck-it.q .ck-ans .file-btn{flex:1 1 auto}
+  .ck-list{padding:0 4px 8px}
+  .ck-wh,.ck-ch,.ck-more{padding-left:12px;padding-right:12px}
+  .ck-ed .lb{min-width:0;width:100%}
+  .ck-fl,.ck-fl .input,.ck-fl .ck-sel{min-width:0;width:100%}
+  .ck-more-f .row>*{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){ .ck-box,.ck-it,.ck-chg,.ck-rm,.ck-qbar i{transition:none} .ck-it.flash,.ck-qs.flash{animation:none} }
+/* A narrow phone (320): "Save & exit" shows only its icon, so the header fits (it has its own label) */
+@media (max-width:360px){ .exit-btn .eb-s{display:none} .exit-btn{padding:0 10px} }
+/* New photos after the first reading (user, Nov 30): they wait, not read yet, until Read new photos */
+.ck-new{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--border);border-left:3px solid var(--bronze);border-radius:var(--r-lg);background:var(--raised)}
+.ck-new-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-md);background:var(--sunken);color:var(--hl-text)}
+.ck-new-t{flex:1 1 320px;min-width:0;font-size:.92rem;color:var(--muted)}
+.ck-new-t b{color:var(--text);font-weight:600}
+.ck-new .btn{min-height:44px}
+.ck-fresh{display:grid;gap:6px;padding:10px;border:1px dashed var(--state-line);border-radius:var(--r-md);background:#FCFAF7}
+.ck-fresh-t{display:flex;align-items:center;gap:6px;font-size:.84rem;color:var(--state-ink)}
+.ck-fresh-t b{font-weight:600}
+.ck-fresh-ph{display:flex;flex-wrap:wrap;gap:6px}
+.ck-fresh-ph img{width:56px;height:42px;object-fit:cover;border-radius:2px;opacity:.85}
+.ck-ph-new{color:var(--state-ink);border:1px dashed var(--state-line)}
+.ck-rm.new small{color:var(--hl-text)} .ck-rm.new small::before{background:var(--bronze);border:0}
+@media (max-width:760px){ .ck-new .btn{flex:1 1 100%} }
+.ck-up{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:.88rem;color:var(--muted)}
+.ck-upfail{color:var(--bad)}
+.ck-upfail .ck-link{min-height:44px}
+
+/* Submit: one tick for the estimate and photo statements, then the photo policy link (Dec 2026) */
+.sb-cons{display:grid;gap:8px;margin-top:4px}
+.sb-cons .rights.on-sheet{margin-top:0}
+.sb-cons .err:empty{display:none}
+.sb-lines{display:grid;gap:6px}
+.sb-policy{justify-self:start;min-height:0;margin-top:2px}

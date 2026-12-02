@@ -85,6 +85,39 @@
   /* The price for one house: the detailed report (business model v1.0). No founding or second-house price (user, Nov 27) */
   A.PRICE = RI.OFFERS.price;
   A.priceFor = function(h){ return {amount:RI.OFFERS.price, note:''}; };
+  /* ---------- Versions (business model 2B, line 66: "saved properties and analysis history") ----------
+     Each run of a house is a version. The house page keeps the current version's numbers in h.shown; when the house
+     is sent again (a correction), that snapshot moves to h.history before the version number goes up. Older demo
+     versions may carry f instead of numbers: their ranges are the current ones scaled by f. */
+  A.keepVersion = function(h){
+    var v = h.version || 1, snap = h.shown && h.shown.v === v ? h.shown : {v:v, at:(h.run || {}).start || h.created};
+    h.history = (h.history || []).filter(function(x){ return x.v !== v; }).concat([snap]);
+  };
+  /* Free corrections (business model 2, line 77; Sam, Nov 30: one per property). Each version after the first is one */
+  A.correctionsUsed = function(h){ return Math.max(0, (h.version || 1) - 1); };
+  function versionsHtml(h, cur){
+    var all = (h.history || []).filter(function(x){ return x.v < cur.v; }).concat([cur]).sort(function(a, b){ return b.v - a.v; });
+    var rg = function(x, k){ if(x[k]) return x[k]; if(x.f && cur[k]) return [Math.round(cur[k][0] * x.f / 10) * 10, Math.round(cur[k][1] * x.f / 10) * 10]; return null; };
+    var plural = function(n, w){ return n + ' ' + w + (n === 1 ? '' : 's'); };
+    function what(x, i){
+      var prev = all[i + 1];
+      if(x.note) return x.note;
+      if(!prev) return 'First estimate' + (x.photos != null ? ', from ' + plural(x.photos, 'photo') : '');
+      var bits = [], dp = (x.photos || 0) - (prev.photos || 0), ds = (x.sizes || 0) - (prev.sizes || 0);
+      if(dp > 0) bits.push(plural(dp, 'photo'));
+      if(ds > 0) bits.push(ds === 1 ? 'a room size' : ds + ' room sizes');
+      return bits.length ? 'Added ' + bits.join(' and ') : 'Ran again with your changes';
+    }
+    var used = A.correctionsUsed(h), free = RI.OFFERS.corrections || 1;
+    return '<p class="small muted">Every run of this house is kept. Opening an older version never uses a credit.</p><ol class="ver">' + all.map(function(x, i){
+      var s = rg(x, 'S'), isCur = x.v === cur.v;
+      return '<li' + (isCur ? ' class="cur"' : '') + '><span class="ver-n">v' + x.v + '</span><span class="ver-t"><b>' + (isCur ? 'Current, ' : '') + A.date(x.at) + '</b><small>' + RI.esc(what(x, i)) + '</small></span>' +
+        '<span class="ver-r range-txt">' + (s ? RI.range(s[0], s[1]) : '') + '<small>Standard</small></span>' +
+        (isCur ? '<span class="ver-cur">Open now</span>' : '<button type="button" class="btn btn-secondary btn-sm" data-ver="' + x.v + '">Open</button>') + '</li>';
+    }).join('') + '</ol>' +
+      '<p class="ver-free">' + RI.icon('refresh','i-sm') + '<span>' + (used < free ? 'One correction to this house is free: add photos or fix a size and it runs again.' : 'This house has used its free correction.') + '</span></p>';
+  }
+
   function ready(view, h){
     var est = A.estimate(h); RI.CURRENT = est; RI.track('price_viewed', {house:h.id});
     var T = {}; ['E','S','P'].forEach(function(k){ T[k] = RI.totals(k, {}); });
@@ -95,6 +128,9 @@
     /* The open room: the kitchen when the house has one (user, Nov 2026: it has the most to show), else the largest
        share of the Standard total */
     var open = est.rooms.filter(function(r){ return r.key === 'kitchen'; })[0] || est.rooms.slice().sort(function(a, b){ return RI.totals('S', {}, b.key).high - RI.totals('S', {}, a.key).high; })[0];
+    /* the numbers of the version on screen, kept so a later correction can file them under Versions */
+    var curV = {v:h.version || 1, at:(h.run || {}).start || h.created, photos:A.photoCount(h), sizes:Object.keys(h.sizes || {}).length, E:[T.E.low, T.E.high], S:[T.S.low, T.S.high], P:[T.P.low, T.P.high]};
+    if(!h.shown || h.shown.v !== curV.v || h.shown.S[0] !== curV.S[0] || h.shown.S[1] !== curV.S[1] || h.shown.photos !== curV.photos){ h.shown = curV; A.put(h); }
     var photoN = A.photoCount(h), zip = (h.addr && h.addr.zip) || (h.facts && h.facts.zip) || '';
     function roomPhoto(r){ var ps = []; Object.keys(h.photos || {}).forEach(function(k){ if(k === r.key || k.indexOf(r.key + '-') === 0) h.photos[k].forEach(function(p){ if(p.state === 'done') ps.push(p.src); }); }); return ps[0] || null; }
     /* ---------- What a goal does to this house, room by room (no room prices: those open with the presentation) ---------- */
@@ -291,12 +327,23 @@
           '<p class="xsmall muted">An estimate for planning.' + (pro ? '' : ' No subscription.') + '</p></aside></div>' +
       '<div class="tabs-s" role="tablist" aria-label="Details">' +
         '<button role="tab" aria-selected="true" data-tab="unk">What we could not confirm <span class="n">' + unk.length + '</span></button>' +
+        '<button role="tab" aria-selected="false" data-tab="asm">What this estimate assumes</button>' +
         '<button role="tab" aria-selected="false" data-tab="dec">What each goal does</button>' +
-        '<button role="tab" aria-selected="false" data-tab="ph">Photos <span class="n">' + photoN + '</span></button></div>' +
+        '<button role="tab" aria-selected="false" data-tab="ph">Photos <span class="n">' + photoN + '</span></button>' +
+        '<button role="tab" aria-selected="false" data-tab="ver">Versions <span class="n">' + (1 + (h.history || []).filter(function(x){ return x.v < curV.v; }).length) + '</span></button></div>' +
       '<div class="tab-p" id="tab-unk">' + (unk.length ? '<p class="small muted">These lines are left out of every total and never shown as zero. Each one says what would settle it.</p><ul class="unk">' + unk.map(function(x){
           var fixPhotos = x[1].state === 'unverified', link = '#/houses/' + h.id + '/intake/' + (fixPhotos ? 'photos' : 'measurements');
           return '<li><span class="state ' + (fixPhotos ? 'state-unverified' : 'state-measure') + '">' + (fixPhotos ? 'Unverified' : 'Needs measurement') + '</span><span><b>' + x[0].name + ', ' + x[1].name.toLowerCase() + '</b><span class="small muted">' + RI.esc(x[1].fix) + ' would settle it.</span></span><a class="btn btn-secondary btn-sm" href="' + link + '" data-fix>' + (fixPhotos ? 'Add the photo' : 'Add the size') + '</a></li>';
-        }).join('') + '</ul><p class="xsmall muted">Adding a photo or a size runs the house again. You get a new version; the old one is kept.' + (pro ? ' No credit used.' : '') + '</p>' : '<p class="muted">Every line is priced. Nothing is missing.</p>') + '</div>' +
+        }).join('') + '</ul><p class="xsmall muted">Adding a photo or a size runs the house again. You get a new version; the old one is kept under Versions. One correction to this house is free.</p>' : '<p class="muted">Every line is priced. Nothing is missing.</p>') + '</div>' +
+      /* What this estimate assumes (business model 2A, line 30, free: "major assumptions, exclusions, and areas
+         requiring verification"). The Not included list is the paid report's own, so the two never disagree */
+      '<div class="tab-p" id="tab-asm" hidden><p class="small muted">Free with every estimate. The full presentation adds the line by line detail.</p><div class="asm">' +
+        '<div><h3>What we assume</h3><ul>' + RI.ASSUMPTIONS.map(function(x){ return '<li>' + RI.esc(x) + '</li>'; }).join('') + '</ul></div>' +
+        '<div><h3>Not included</h3><ul>' + RI.NOT_INCLUDED.filter(function(x){ return x !== 'Items you turned off'; }).map(function(x){ return '<li>' + RI.esc(x) + '</li>'; }).join('') + '</ul></div>' +
+        '<div><h3>Needs checking</h3><ul>' + (unk.length ? '<li><b>' + unk.length + ' line' + (unk.length === 1 ? '' : 's') + '</b> we could not confirm, in ' + RI.esc(unk.map(function(x){ return x[0].name; }).filter(function(n, i, a){ return a.indexOf(n) === i; }).join(', ')) + '. A photo or a size settles each one.</li>' : '<li>Every line is priced. Nothing is missing.</li>') +
+          '<li>The roof, heating and cooling, water heater and electrical panel: guidance only. Have each one inspected.</li><li>Anything hidden behind walls or under floors.</li></ul></div>' +
+      '</div></div>' +
+      '<div class="tab-p" id="tab-ver" hidden>' + versionsHtml(h, curV) + '</div>' +
       '<div class="tab-p" id="tab-dec" hidden><p class="small muted">The same parts under three goals.</p><div class="scroll-x"><table class="dec"><thead><tr><th>Part</th>' + RI.PACKAGES.map(function(p){ return '<th>' + p.name + '</th>'; }).join('') + '</tr></thead><tbody>' +
         est.rooms.map(function(r){ return '<tr class="dec-room"><th colspan="4">' + r.name + '</th></tr>' + r.items.map(function(it){ return '<tr><td data-label="Part">' + RI.esc(it.name) + (RI.isHeld(it) ? ' <span class="state ' + (it.state === 'measure' ? 'state-measure' : 'state-unverified') + '">' + (it.state === 'measure' ? 'Needs measurement' : 'Unverified') + '</span>' : '') + '</td>' + ['E','S','P'].map(function(k){ var a = it.pk[k]; return '<td data-label="' + RI.PACKAGES.filter(function(p){ return p.key === k; })[0].name + '">' + (a ? RI.esc(a[0]) : '') + '</td>'; }).join('') + '</tr>'; }).join(''); }).join('') +
         '</tbody></table></div></div>' +
@@ -336,8 +383,16 @@
     var sm = view.querySelector('#px-sample'); if(sm) sm.addEventListener('click', function(){ RI.track('sample_opened_from_price', {house:h.id}); });
     var pay = view.querySelector('#pay');
     var tabs = view.querySelectorAll('.tabs-s [data-tab]');
-    tabs.forEach(function(t){ t.addEventListener('click', function(){ tabs.forEach(function(x){ x.setAttribute('aria-selected', x === t); }); ['unk','dec','ph'].forEach(function(k){ view.querySelector('#tab-' + k).hidden = k !== t.getAttribute('data-tab'); }); }); });
+    tabs.forEach(function(t){ t.addEventListener('click', function(){ tabs.forEach(function(x){ x.setAttribute('aria-selected', x === t); }); ['unk','asm','dec','ph','ver'].forEach(function(k){ view.querySelector('#tab-' + k).hidden = k !== t.getAttribute('data-tab'); }); }); });
     view.querySelector('.tabs-s').addEventListener('keydown', function(e){ if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; var arr = [].slice.call(tabs), i = arr.indexOf(doc.activeElement); if(i < 0) return; var n = arr[(i + (e.key === 'ArrowRight' ? 1 : arr.length - 1)) % arr.length]; n.focus(); n.click(); });
+    A.fitTabs(view.querySelector('.tabs-s'));
+    /* An older version: its date, what it was based on and its three goals, read only */
+    view.querySelector('#tab-ver').addEventListener('click', function(e){
+      var b = e.target.closest('[data-ver]'); if(!b) return;
+      var v = +b.getAttribute('data-ver'), x = (h.history || []).filter(function(y){ return y.v === v; })[0]; if(!x) return;
+      var rg = function(k){ if(x[k]) return x[k]; if(x.f) return [Math.round(curV[k][0] * x.f / 10) * 10, Math.round(curV[k][1] * x.f / 10) * 10]; return null; };
+      A.dialog('Version ' + v + ', ' + A.date(x.at), '<p class="small muted">Read only. This is how the house was priced then' + (x.photos != null ? ', from ' + x.photos + ' photos' : '') + '.</p><dl class="ver-dl">' + RI.PACKAGES.map(function(p){ var r = rg(p.key); return '<div><dt>' + p.name + '</dt><dd class="range-txt">' + (r ? RI.range(r[0], r[1]) : 'Not kept') + '</dd></div>'; }).join('') + '</dl><div class="cta-row" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" data-dlg-close>Close</button></div>');
+    });
     var pb = view.querySelector('#pro-buy'); if(pb) pb.addEventListener('click', function(){ A.proBuy(h); });
     var to = view.querySelector('#credit-open'); if(to) to.addEventListener('click', function(){ A.proSpend(h); RI.toast('Opened. ' + A.proLeftText() + '.'); A.go('#/houses/' + h.id + '/presentation'); });
     if(!A.hasCheckout){ if(pay){ pay.removeAttribute('href'); pay.setAttribute('aria-disabled', 'true'); pay.classList.add('is-off'); pay.textContent = 'The presentation arrives in milestone 4'; } }
