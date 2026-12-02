@@ -14,7 +14,7 @@
   /* demoFinds (Nov 30): the work and items each sample photo shows, with where in the photo (left, top, width, height
      in %) when we drew it, for the reading's Found line and Check what we found (findings.js) */
   var SAMPLE_BULK = [['kitchen-dated.jpg','kitchen',['sink','cabinets','stove'],[['k1',[8,44,70,33]],['k2',[9,39,70,9]],['k3',[25,33,22,12]],['k4',[17,24,63,17]],['k5',[0,62,70,38]]]],
-    ['cabinet-run.jpg','kitchen',['windows','cabinets'],[['k1'],['k2']]],
+    ['rooms/kitchen-fridge-wall.jpg','kitchen',['cabinets','countertop','refrigerator'],[['k1',[0,0,37,100]],['k2',[0,52,54,17]]]],
     ['kitchen-dated-wide.jpg','kitchen',['oven','cabinets','tile floor'],[['k6',[20,0,36,11]],['w1-kitchen',[36,2,38,52]]]],
     ['rooms/living-arches.jpg','living',['archway','wood floor'],[['l1'],['w1-living'],['w3-living']]],['rooms/living-stair-wall.jpg','hallway',['staircase','window','wood floor'],[['hw2'],['w2-hallway']]],
     ['rooms/bedroom-front.jpg','bedrooms',['ceiling light','window','wood floor'],[['b1'],['w1-bedrooms'],['w2-bedrooms'],['w3-bedrooms']]],['rooms/bedroom-closet.jpg','bedrooms',['closet door','window'],[['b2'],['b1'],['w1-bedrooms'],['w2-bedrooms'],['w3-bedrooms']]],['rooms/bedroom-back.jpg','bedrooms',['window','wood floor'],[['b1'],['w1-bedrooms'],['w2-bedrooms'],['w3-bedrooms']]],
