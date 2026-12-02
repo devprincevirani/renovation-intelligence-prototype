@@ -130,8 +130,34 @@
   /* ---------- Demo seeds ---------- */
   function ph(srcs){ return srcs.map(function(s, i){ return {id:A.uid('p'), name:s.replace(/\..*/, '') + '-' + (i + 1) + '.jpg', src:RI.img(s), state:'done'}; }); }
   function rep(src, n){ var a = []; for(var i = 0; i < n; i++) a.push(src[i % src.length]); return a; }
-  var K = ['kitchen-dated.jpg','kitchen-dated-wide.jpg','rooms/kitchen-fridge-wall.jpg'], /* one kitchen, three angles (Dec 2) */ FL = ['wood-floor.jpg','finishes/ct-quartz.jpg'];
-  function photosFull(ext){ return {kitchen:ph(rep(K, 6)), living:ph(rep(FL, 3)), hallway:ph(rep(['wood-floor.jpg'], 2)), bedrooms:ph(rep(['wood-floor.jpg'], 3)), hallbath:ph(rep(['finishes/bs-white.jpg','finishes/fx-black.jpg'], 3)), halfbath:ph(['finishes/fx-single.jpg']), basement:ph(rep(['finishes/lt-old.jpg'], 2)), exterior:ph(rep([ext], 4))}; }
+  /* Before and after (user, Dec 2): each room's first photo is the before photo its after pictures were made from
+     (assets/img/ba/demo, one after picture per package, RI.AFTER_PHOTOS in data.js), so the slider in the presentation
+     lines up. The kitchen is one kitchen from two angles, the oak kitchen. The exterior before is the brick ranch. */
+  function BD(room){ return 'ba/demo/' + room + '-before.jpg'; }
+  var K = [BD('kitchen'), 'rooms/kitchen-oak-corner.jpg'], HB = [BD('hallbath'), 'finishes/bs-white.jpg', 'finishes/fx-black.jpg'];
+  var FIRST = {living:['wood-floor.jpg','finishes/ct-quartz.jpg'], hallway:['wood-floor.jpg'], bedrooms:['wood-floor.jpg','wood-floor.jpg'], halfbath:['finishes/fx-single.jpg'], basement:['finishes/lt-old.jpg']};
+  function photosFull(ext){
+    var p = {kitchen:ph(rep(K, 6)), hallbath:ph(HB), exterior:ph(rep(ext === 'brick-ranch.jpg' ? [BD('exterior'), ext] : [ext], 4))};
+    Object.keys(FIRST).forEach(function(r){ p[r] = ph([BD(r)].concat(FIRST[r])); });
+    return p;
+  }
+  /* Demo houses seeded before this get the new photos once, so nobody has to reset the demo data. Only a room whose
+     photos all came from ph() above changes (same name pattern and the same file); a photo the person added never does. */
+  function refreshSeedPhotos(s){
+    var key = 'seedphotos.dec2b.' + s.email; if(RI.store.get(key)) return;
+    var list = A.all(), changed = false;
+    function seeded(ps){ return ps && ps.length && ps.every(function(p){ return /-\d+\.jpg$/.test(p.name || '') && p.src === RI.img(p.name.replace(/-\d+\.jpg$/, '.jpg')); }); }
+    function lead(h, r){ var ps = h.photos[r]; if(seeded(ps) && ps[0].src !== RI.img(BD(r))){ ps[0] = ph([BD(r)])[0]; changed = true; } }
+    list.forEach(function(h){
+      if(h.owner !== s.email || !h.photos) return;
+      var k = h.photos.kitchen;
+      if(seeded(k) && k[0].src !== RI.img(K[0])){ h.photos.kitchen = ph(rep(K, k.length)); changed = true; }
+      ['living','hallway','bedrooms','hallbath','halfbath','basement'].forEach(function(r){ lead(h, r); });
+      if(h.cover === 'brick-ranch.jpg') lead(h, 'exterior');
+    });
+    if(changed) A.saveAll(list);
+    RI.store.set(key, true);
+  }
   function house(o){
     var now = Date.now(), h = Object.assign({id:A.uid(), created:now - (o.ago || 0), updated:now - (o.ago || 0), status:'submitted', step:'review', rights:true, sizes:{}, pk:'S', off:{}, shares:[], version:1}, o);
     h.facts.stories = h.facts.stories || (h.type === 'brick-ranch' ? 1 : 2); h.facts.propertyType = 'single-family'; h.addr.state = h.addr.state || 'MI';
@@ -151,7 +177,7 @@
   }
   A.seed = function(){
     var s = A.me(); if(!s || !s.demo) return;
-    var key = 'seeded.' + s.email; if(RI.store.get(key)) return;
+    var key = 'seeded.' + s.email; if(RI.store.get(key)){ refreshSeedPhotos(s); return; }
     var day = 86400000, list = A.all().filter(function(h){ return h.owner !== s.email; }), mk = [];
     if(s.role === 'builder'){
       mk = [
@@ -172,7 +198,7 @@
         house({owner:s.email, title:'Bungalow, built 1941', addr:{street:'6820 Kendal St', city:'Dearborn', zip:'48126'}, cover:'livonia-street.jpg', type:'bungalow', status:'draft', step:'photos', facts:{type:'bungalow', year:1941, sqft:1180, beds:3, baths:1, halfBaths:0, basement:'unfinished'}, photos:{kitchen:ph(rep(K, 3)), exterior:ph(['livonia-street.jpg'])}, ago:day / 3})
       ];
     }
-    A.saveAll(mk.concat(list)); RI.store.set(key, true);
+    A.saveAll(mk.concat(list)); RI.store.set(key, true); RI.store.set('seedphotos.dec2b.' + s.email, true);
   };
   /* A plain title from the documented facts: stories and year (no house type is asked at intake) */
   A.titleFor = function(h){
