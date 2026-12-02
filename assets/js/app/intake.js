@@ -14,7 +14,7 @@
   /* demoFinds (Nov 30): the work and items each sample photo shows, with where in the photo (left, top, width, height
      in %) when we drew it, for the reading's Found line and Check what we found (findings.js) */
   var SAMPLE_BULK = [['kitchen-dated.jpg','kitchen',['sink','cabinets','stove'],[['k1',[8,44,70,33]],['k2',[9,39,70,9]],['k3',[25,33,22,12]],['k4',[17,24,63,17]],['k5',[0,62,70,38]]]],
-    ['cabinet-run.jpg','kitchen',['windows','cabinets'],[['k1'],['k2']]],
+    ['rooms/kitchen-fridge-wall.jpg','kitchen',['cabinets','countertop','refrigerator'],[['k1',[0,0,37,100]],['k2',[0,52,54,17]]]],
     ['kitchen-dated-wide.jpg','kitchen',['oven','cabinets','tile floor'],[['k6',[20,0,36,11]],['w1-kitchen',[36,2,38,52]]]],
     ['rooms/living-arches.jpg','living',['archway','wood floor'],[['l1'],['w1-living'],['w3-living']]],['rooms/living-stair-wall.jpg','hallway',['staircase','window','wood floor'],[['hw2'],['w2-hallway']]],
     ['rooms/bedroom-front.jpg','bedrooms',['ceiling light','window','wood floor'],[['b1'],['w1-bedrooms'],['w2-bedrooms'],['w3-bedrooms']]],['rooms/bedroom-closet.jpg','bedrooms',['closet door','window'],[['b2'],['b1'],['w1-bedrooms'],['w2-bedrooms'],['w3-bedrooms']]],['rooms/bedroom-back.jpg','bedrooms',['window','wood floor'],[['b1'],['w1-bedrooms'],['w2-bedrooms'],['w3-bedrooms']]],
@@ -965,7 +965,7 @@
     function ckC(k){ h.check = h.check || {}; return h.check[k] = h.check[k] || {}; }
     function ckName(r){ var c = h.check && h.check[r[0]]; return c && c.type && c.type !== A.Find.baseType(h, r) ? A.Find.typeName(c.type) : r[1]; }
     /* Every room is taken as we found it (user, Nov 30): no Confirm per room. The homeowner changes what is wrong,
-       answers what we were not sure of (all listed first), and submits; Submit reminds, never blocks. */
+       answers what we were not sure of in each room's list, and submits; Submit reminds, never blocks. */
     function ckCur(){ var rs = ckRooms(), k = h.checkAt; if(!rs.some(function(r){ return r[0] === k; })) k = (rs[0] || [])[0]; return k; }
     function ckNextKey(cur){ var rs = ckRooms(), i = rs.findIndex(function(r){ return r[0] === cur; }); return rs.length > 1 ? rs[(i + 1) % rs.length][0] : null; }
     function ckState(r){
@@ -974,22 +974,12 @@
       if(!A.photoCount(h, k)) return ['none', 'No photos'];
       var v = A.Find.view(h, k); return v && v.open ? ['ask', v.open + ' to answer'] : ['done', 'Ready'];
     }
-    /* The questions of every room, first: what the photos did not show, or what we are not sure of */
+    /* The questions of every room: what the photos did not show, or what we are not sure of. Each is answered in its
+       room's list; the bar and Submit count the open ones (the list of all of them first was removed, user, Dec 1) */
     function ckAllQs(rs){
       var out = [];
       rs.forEach(function(r){ var v = A.Find.view(h, r[0]); if(!v || !v.photos.length) return; v.items.forEach(function(it){ if(it.status !== 'seen') out.push({r:r, v:v, it:it}); }); });
       return out;
-    }
-    function ckQList(qs){
-      if(!qs.length) return '';
-      var n = qs.length, open = qs.filter(function(x){ return !x.it.a.ans; }).length, done = n - open, pl = function(k, w){ return k + ' ' + w + (k === 1 ? '' : 's'); };
-      var title = !open ? 'All ' + pl(n, 'question') + ' answered' : open === n ? pl(n, 'quick question') + ' before we price your house' : pl(open, 'question') + ' left';
-      var sub = !open ? 'Thank you. Everything else was read from your photos. Change an answer with Undo.'
-        : 'Everything else is ready. Your photos did not show ' + (n === 1 ? 'this' : 'these') + ' clearly, so we ask instead of guessing. Most take one tap.';
-      return '<section class="ck-qs' + (open ? '' : ' is-done') + '" id="ck-qs" aria-labelledby="ck-qs-h"><header class="ck-qh">' +
-        '<span class="ck-qn" aria-hidden="true">' + (open ? open : RI.icon('check')) + '</span><div class="ck-qt"><h2 id="ck-qs-h">' + title + '</h2><p>' + sub + '</p></div>' +
-        '<div class="ck-qp"><span>' + done + ' of ' + n + ' answered</span><span class="ck-qbar" aria-hidden="true"><i style="width:' + Math.round(done / n * 100) + '%"></i></span></div></header>' +
-        '<ul class="ck-list">' + qs.map(function(x){ return ckRow(x.v, x.it, true); }).join('') + '</ul></section>';
     }
     function ckA(w){ return (/s$/.test(w) ? '' : /^[aeiou]/i.test(w) ? 'an ' : 'a ') + w; }
     function ckThumb(v, it){
@@ -998,18 +988,18 @@
       if(p) return '<img class="ck-th" src="' + p.src + '" alt="">';
       return '<span class="ck-th none">' + RI.icon('camera','i-sm') + '</span>';
     }
-    function ckRow(v, it, top){
-      var a = it.a || {}, nm = RI.esc(it.n), id = RI.esc(it.id), kind = v.name.replace(/\s*\d+$/, ''), rk = ' data-ckkey="' + v.key + '"', rl = top ? '<small class="ck-rk">' + RI.esc(v.name) + '</small>' : '';
+    function ckRow(v, it){
+      var a = it.a || {}, nm = RI.esc(it.n), id = RI.esc(it.id), kind = v.name.replace(/\s*\d+$/, ''), rk = ' data-ckkey="' + v.key + '"';
       if(it.status !== 'seen' && !a.ans){
         var btns = it.status === 'usual'
           ? '<label class="btn btn-primary btn-sm file-btn">' + RI.icon('camera','i-sm') + 'Add a photo<input type="file" accept="' + ACCEPT + '" multiple data-room="' + v.key + '" data-ckfor="' + id + '" aria-label="Add a photo of the ' + nm.toLowerCase() + '"></label><button type="button" class="btn btn-secondary btn-sm" data-ck="no">Not in this room</button><button type="button" class="btn btn-secondary btn-sm" data-ck="unsure">Not sure</button>'
           : '<button type="button" class="btn btn-secondary btn-sm" data-ck="yes">Yes, it is there</button><button type="button" class="btn btn-secondary btn-sm" data-ck="no">No</button>';
         var why = it.status === 'usual' ? RI.esc(kind + (/s$/.test(kind) ? '' : 's')) + ' usually have ' + ckA(nm.toLowerCase()) + '. It is not in your photos.' : 'We think we saw ' + ckA(nm.toLowerCase()) + ', but we are not sure.';
-        return '<li class="ck-it q" data-ckit="' + id + '"' + rk + '>' + ckThumb(v, it) + '<span class="ck-nm">' + rl + '<b>' + nm + (it.status === 'unsure' ? '?' : '') + '</b><small>' + why + '</small></span><span class="ck-ans">' + btns + '</span></li>';
+        return '<li class="ck-it q" data-ckit="' + id + '"' + rk + '>' + ckThumb(v, it) + '<span class="ck-nm"><b>' + nm + (it.status === 'unsure' ? '?' : '') + '</b><small>' + why + '</small></span><span class="ck-ans">' + btns + '</span></li>';
       }
-      if(a.ans === 'no' || a.ans === 'unsure' || (top && (a.ans === 'yes' || a.ans === 'photo'))){
+      if(a.ans === 'no' || a.ans === 'unsure'){
         var okA = a.ans === 'yes' || a.ans === 'photo';
-        return '<li class="ck-it res' + (a.ans === 'no' ? ' gone' : '') + '" data-ckit="' + id + '"' + rk + '><span class="ck-th none">' + RI.icon(a.ans === 'no' ? 'x' : okA ? 'check' : 'info','i-sm') + '</span><span class="ck-nm">' + rl + '<b>' + nm + '</b><small>' +
+        return '<li class="ck-it res' + (a.ans === 'no' ? ' gone' : '') + '" data-ckit="' + id + '"' + rk + '><span class="ck-th none">' + RI.icon(a.ans === 'no' ? 'x' : okA ? 'check' : 'info','i-sm') + '</span><span class="ck-nm"><b>' + nm + '</b><small>' +
           ({no:'It leaves the price. Undo if it is there.', unsure:'"Not sure" is never counted as $0. It stays listed so a contractor checks it.', yes:'It is in the price.', photo:'It is in the price. Your photo is read with your new photos.'})[a.ans] + '</small></span>' +
           '<span class="ck-res"><span class="ck-st' + (okA ? ' ok' : '') + '">' + ({no:'Not in this room', unsure:'Needs checking, not in the total', yes:'Yes, it is there', photo:'Photo added'})[a.ans] + '</span><button type="button" class="ck-link" data-ck="undo">' + RI.icon('refresh','i-sm') + 'Undo</button></span></li>';
       }
@@ -1107,18 +1097,21 @@
       var nf = freshAll().length, inRooms = freshAll().filter(function(x){ return x[0] !== 'unsorted'; }).length;
       var banner = nf ? '<div class="ck-new" role="status"><span class="ck-new-ic">' + RI.icon('image') + '</span><span class="ck-new-t"><b>' + nf + ' new photo' + (nf === 1 ? '' : 's') + ', not read yet.</b> Add or change everything you want first; then we read ' + (nf === 1 ? 'it' : 'them together') + '. ' + (inRooms === nf ? 'You picked the room, so we only read the work and items.' : 'We sort the ones without a room.') + '</span><button type="button" class="btn btn-primary" data-ck-read>' + RI.icon('eye','i-sm') + 'Read ' + nf + ' new photo' + (nf === 1 ? '' : 's') + '</button></div>' : '';
       var nextL = nx ? '<p class="ck-nextroom"><button type="button" class="ck-link" data-ckroom="' + nx + '">Next room: ' + RI.esc(ckName(roomOf(nx))) + RI.icon('arrow','i-sm') + '</button></p>' : '';
-      el.innerHTML = banner + ckQList(qs) + pick + '<div class="ck-room">' + rail + '<div class="ck-main">' + ckCard(v) + ckWork(v) + nextL + '</div></div>';
+      el.innerHTML = banner + pick + '<div class="ck-room">' + rail + '<div class="ck-main">' + ckCard(v) + ckWork(v) + nextL + '</div></div>';
       RI.fillIcons(el);
       main.querySelector('#rp3-k').textContent = 'Screen 2 of 2 · Check what we found';
       if(keepQ){ var q = el.querySelector('#ck-q'); if(q) q.focus(); }
       if(keepM){ var m = el.querySelector('#ck-mn'); if(m) m.focus(); }
       ckBar(rs, openN);
     }
+    /* The bar's "questions left" and Submit's "Answer them now": the first room with a question open, at that question */
     function ckToQs(){
-      var q = main.querySelector('#ck-qs'); if(!q) return;
-      q.scrollIntoView({block:'start', behavior:A.reduce ? 'auto' : 'smooth'});
-      q.classList.remove('flash'); void q.offsetWidth; q.classList.add('flash'); A.later(function(){ q.classList.remove('flash'); }, 1600);
-      var f = q.querySelector('.ck-it.q input, .ck-it.q button'); if(f) A.later(function(){ f.focus({preventScroll:true}); }, A.reduce ? 0 : 350);
+      var x = ckAllQs(ckRooms()).filter(function(q){ return !q.it.a.ans; })[0]; if(!x) return;
+      if(ckCur() !== x.r[0]){ h.checkAt = x.r[0]; ckPh = 0; ckEd = null; ckMore = false; ckMoreN = ''; A.put(h); drawCheck(); }
+      var row = main.querySelector('#ck .ck-work [data-ckit="' + x.it.id + '"][data-ckkey="' + x.r[0] + '"]'); if(!row) return;
+      row.scrollIntoView({block:'center', behavior:A.reduce ? 'auto' : 'smooth'});
+      row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); A.later(function(){ row.classList.remove('flash'); }, 1600);
+      var f = row.querySelector('.ck-ans input, .ck-ans button'); if(f) A.later(function(){ f.focus({preventScroll:true}); }, A.reduce ? 0 : 350);
     }
     function ckTop(){ var el = main.querySelector('#ck'); if(el && el.getBoundingClientRect().top < 120) el.scrollIntoView({block:'start', behavior:A.reduce ? 'auto' : 'smooth'}); }
     function ckGo(k){ h.checkAt = k; ckPh = 0; ckEd = null; ckMore = false; ckMoreN = ''; A.put(h); drawCheck(); ckTop(); }
@@ -1149,11 +1142,9 @@
       else if(a === 'undo'){ delete ans.ans; back = 'edit'; }
       else if(a === 'no' || a === 'unsure' || a === 'yes') ans.ans = a;
       if(c.items[id] && !Object.keys(c.items[id]).length) delete c.items[id];
-      var inTop = !!btn.closest('#ck-qs');
       saved(h); drawCheck();
-      var nr = main.querySelector((inTop ? '#ck-qs' : '#ck .ck-work') + ' [data-ckit="' + id + '"][data-ckkey="' + k + '"]');
+      var nr = main.querySelector('#ck .ck-work [data-ckit="' + id + '"][data-ckkey="' + k + '"]');
       if(a === 'edit' && ckEd){ var qi = main.querySelector('#ck-q'); if(qi){ qi.focus(); qi.select(); } }
-      else if(inTop && !back && (a === 'no' || a === 'unsure' || a === 'yes')){ var nq = main.querySelector('#ck-qs .ck-it.q input, #ck-qs .ck-it.q button'); var fq = nq || (nr && nr.querySelector('[data-ck="undo"]')); if(fq) fq.focus(); }
       else if(nr){ var f = (back && nr.querySelector('[data-ck="' + back + '"]')) || nr.querySelector('[data-ck], input') || nr; f.focus(); }
     }
 

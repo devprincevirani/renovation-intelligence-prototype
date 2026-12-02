@@ -130,7 +130,7 @@
   /* ---------- Demo seeds ---------- */
   function ph(srcs){ return srcs.map(function(s, i){ return {id:A.uid('p'), name:s.replace(/\..*/, '') + '-' + (i + 1) + '.jpg', src:RI.img(s), state:'done'}; }); }
   function rep(src, n){ var a = []; for(var i = 0; i < n; i++) a.push(src[i % src.length]); return a; }
-  var K = ['kitchen-dated.jpg','kitchen-dated-wide.jpg','cabinet-run.jpg'], FL = ['wood-floor.jpg','finishes/ct-quartz.jpg'];
+  var K = ['kitchen-dated.jpg','kitchen-dated-wide.jpg','rooms/kitchen-fridge-wall.jpg'], /* one kitchen, three angles (Dec 2) */ FL = ['wood-floor.jpg','finishes/ct-quartz.jpg'];
   function photosFull(ext){ return {kitchen:ph(rep(K, 6)), living:ph(rep(FL, 3)), hallway:ph(rep(['wood-floor.jpg'], 2)), bedrooms:ph(rep(['wood-floor.jpg'], 3)), hallbath:ph(rep(['finishes/bs-white.jpg','finishes/fx-black.jpg'], 3)), halfbath:ph(['finishes/fx-single.jpg']), basement:ph(rep(['finishes/lt-old.jpg'], 2)), exterior:ph(rep([ext], 4))}; }
   function house(o){
     var now = Date.now(), h = Object.assign({id:A.uid(), created:now - (o.ago || 0), updated:now - (o.ago || 0), status:'submitted', step:'review', rights:true, sizes:{}, pk:'S', off:{}, shares:[], version:1}, o);

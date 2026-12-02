@@ -2499,31 +2499,9 @@ dialog.ed-dlg{border-radius:var(--r-lg)}
   .ck-rpick label{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--hl-text);font-weight:600}
 }
 /* the room card: photos; room type, size, move a photo */
-.ck-side,.ck-work,.ck-qs{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised)}
-/* every question from every room, first (user, Nov 30): rooms are taken as found; only these need an answer */
-.ck-qs{margin:0 0 16px;border-left:3px solid var(--hl);scroll-margin-top:calc(var(--head-h, 64px) + 16px)}
-.ck-qs.is-done{border-left-color:var(--ok)}
-.ck-qs.flash{animation:ck-qflash 1.5s var(--ease-out, ease-out)}
-@keyframes ck-qflash{0%,55%{box-shadow:0 0 0 3px var(--hl)}100%{box-shadow:0 0 0 0 transparent}}
-.ck-qh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--border-soft);background:var(--warn-bg)}
-.ck-qs.is-done .ck-qh{background:var(--raised)}
-.ck-qn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--warn);color:#fff;font-family:var(--display);font-size:1.2rem;font-weight:500}
-.ck-qs.is-done .ck-qn{background:var(--ok)}
-.ck-qt h2{margin:0;font-size:1.3rem;line-height:1.25}
-.ck-qt p{margin:3px 0 0;font-size:.9rem;color:var(--text)}
-.ck-qp{display:grid;gap:6px;justify-items:end;font-size:.82rem;font-weight:600;color:var(--warn);white-space:nowrap}
-.ck-qs.is-done .ck-qp{color:var(--ok)}
-.ck-qbar{display:block;width:140px;height:6px;border-radius:2px;background:var(--raised);border:1px solid var(--border-soft);overflow:hidden}
-.ck-qbar i{display:block;height:100%;background:var(--warn);transition:width var(--fast)}
-.ck-qs.is-done .ck-qbar i{background:var(--ok)}
-@media (max-width:640px){ .ck-qh{grid-template-columns:auto minmax(0,1fr);align-items:start;padding:14px 12px} .ck-qn{width:34px;height:34px;font-size:1.05rem} .ck-qp{grid-column:1 / -1;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:stretch} .ck-qbar{width:auto} .ck-qt h2{font-size:1.15rem} }
+.ck-side,.ck-work{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised)}
 .sb-q{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-12px 0;padding:0;border:0;background:none;font:inherit;color:var(--warn);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .sb-q:hover{color:var(--text)}
-.ck-qs .ck-list{display:grid;gap:6px;padding:10px}
-.ck-qs .ck-it.q,.ck-qs .ck-it.res{margin:0;padding:10px}
-.ck-qs .ck-it.res{border:1px solid var(--border-soft);background:var(--raised)}
-.ck-qs .ck-it.q .ck-nm b::after{content:none}
-.ck-rk{display:block;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--hl-text)}
 .ck-st.ok{border-style:solid;border-color:var(--ok-bg);background:var(--ok-bg);color:var(--ok)}
 .ck-nextroom{display:flex;justify-content:flex-end;margin:10px 2px 0}
 /* Submit: the warning lists what is not answered; the reminder never blocks */
@@ -2669,7 +2647,7 @@ dialog.ed-dlg{border-radius:var(--r-lg)}
   .ck-fl,.ck-fl .input,.ck-fl .ck-sel{min-width:0;width:100%}
   .ck-more-f .row>*{flex:1 1 100%}
 }
-@media (prefers-reduced-motion:reduce){ .ck-box,.ck-it,.ck-chg,.ck-rm,.ck-qbar i{transition:none} .ck-it.flash,.ck-qs.flash{animation:none} }
+@media (prefers-reduced-motion:reduce){ .ck-box,.ck-it,.ck-chg,.ck-rm{transition:none} .ck-it.flash{animation:none} }
 /* A narrow phone (320): "Save & exit" shows only its icon, so the header fits (it has its own label) */
 @media (max-width:360px){ .exit-btn .eb-s{display:none} .exit-btn{padding:0 10px} }
 /* New photos after the first reading (user, Nov 30): they wait, not read yet, until Read new photos */
