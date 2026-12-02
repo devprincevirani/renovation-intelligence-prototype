@@ -468,7 +468,8 @@
       drawSort(k); drawSize(k);
     }
     /* ---------- Suggested room size (Sam's meeting, Nov 2026): once a room has photos, a size is measured from
-       them and shown as an estimate with "Roughly right? Yes / Edit". A size you type is never overwritten,
+       them and shown as an estimate with Edit. No "Roughly right? Yes" (user, Dec 2: we trust the reading; the
+       homeowner only corrects what is wrong). A size you type is never overwritten,
        and a size you clear is not suggested again. The measuring itself is pretend (fakeai.js). ---------- */
     var measuring = {};
     function drawSize(k){
@@ -477,7 +478,7 @@
       if(measuring[k]){ cls += ' is-wait'; html = RI.icon('ruler','i-sm') + '<span>Measuring the ' + nm.toLowerCase() + ' from your photos…</span>'; }
       else if(s && s.src === 'photo' && !s.ok){
         html = '<span class="sz-v">' + RI.icon('ruler','i-sm') + '<span><span class="sz-top"><b>About ' + s.l + ' × ' + s.w + ' ft</b><span class="state state-sample">Sample</span></span><span class="sz-from">Measured from your photos</span></span></span>' +
-          '<span class="sz-ask"><span class="sz-q">Roughly right?</span><button type="button" class="btn btn-secondary btn-sm" data-szok="' + k + '" aria-label="Yes, ' + nm + ' is about ' + s.l + ' by ' + s.w + ' feet">' + RI.icon('check','i-sm') + 'Yes</button><button type="button" class="btn btn-secondary btn-sm" data-szedit="' + k + '" aria-label="Edit the size of ' + nm + '">' + RI.icon('pencil','i-sm') + 'Edit</button></span>';
+          '<span class="sz-ask"><button type="button" class="btn btn-secondary btn-sm" data-szedit="' + k + '" aria-label="Edit the size of ' + nm + '">' + RI.icon('pencil','i-sm') + 'Edit</button></span>';
       }
       else if(s && s.l){ cls += ' is-ok'; html = '<span class="sz-v">' + RI.icon('ruler','i-sm') + '<span><b>' + s.l + ' × ' + s.w + ' ft</b><span class="sz-from">' + (s.src === 'user' ? 'Your size' : 'Confirmed') + '</span></span></span>'; }
       else if(!s && h.measured[k] === 'none' && A.photoCount(h, k)){ cls += ' is-none'; html = RI.icon('ruler','i-sm') + '<span>We could not size this room from the photos. Add a wider photo, or <button type="button" class="linkbtn" data-szedit="' + k + '">type the size</button>.</span>'; }
@@ -937,6 +938,9 @@
        the photos, or not sure it is there); and Something else we missed. Items are accepted when the room is
        confirmed (no press per item). How each item looks is never shown here. findings.js prices the answers. ---------- */
     var ckPh = 0, ckEd = null, ckDraft = '', ckMore = false, ckMoreN = '', ckV = null, againMsg = '';
+    /* Which component rows are open, by 'room|component' (user, Dec 2): a row with a question starts open, the rest
+       closed; after that the homeowner's own clicks count, so a row never closes when its question is answered */
+    var ckOpen = {};
     /* ---- New photos after the first reading (user, Nov 30): they wait, marked "not read yet", while the homeowner adds
        and changes what they want; "Read new photos" opens the board again for them only. A photo put in a room by the
        homeowner keeps its room (no detecting); one added without a room is sorted then. Rooms that got new photos are
@@ -1022,7 +1026,8 @@
       if(s && s.l){
         var est = s.src === 'photo' && !s.ok;
         return head + '<div class="ck-size"><span>' + (est ? 'About ' : '') + s.l + ' × ' + s.w + ' ft</span><small>' + Math.round(s.l * s.w).toLocaleString('en-US') + ' sq ft · ' + (est ? 'measured from your photos' : s.src === 'user' ? 'your size' : 'confirmed') + '</small></div>' +
-          (est ? '<div class="ck-2b"><button type="button" class="btn btn-primary btn-sm" data-szok="' + k + '">' + RI.icon('check','i-sm') + 'Size looks right</button><button type="button" class="btn btn-secondary btn-sm" data-szedit="' + k + '">' + RI.icon('pencil','i-sm') + 'Edit size</button></div>'
+          /* No "Size looks right" (user, Dec 2): the measured size stands; Edit size only when it is wrong */
+          (est ? '<div class="ck-2b"><button type="button" class="btn btn-secondary btn-sm" data-szedit="' + k + '">' + RI.icon('pencil','i-sm') + 'Edit size</button></div>'
             : '<div class="ck-ok">' + RI.icon('check','i-sm') + (s.src === 'user' ? 'Your size' : 'Size confirmed') + '<button type="button" class="ck-link" data-szedit="' + k + '">Edit</button></div>');
       }
       return head + '<p class="ck-szm">' + RI.icon('ruler','i-sm') + '<span>' + (h.measured[k] === 'none' ? 'We could not size this room from the photos.' : 'No size yet.') + ' <button type="button" class="ck-link" data-szedit="' + k + '">Add the size</button></span></p>';
@@ -1059,7 +1064,12 @@
       var order = A.Find.COMP.filter(function(c){ return v.items.some(function(it){ return it.comp === c.k; }); });
       var html = order.map(function(c){
         var its = v.items.filter(function(it){ return it.comp === c.k; }), n = its.filter(function(it){ return (it.status === 'seen' || it.a.ans === 'yes' || it.a.ans === 'photo') && it.a.ans !== 'no'; }).length;
-        return '<section class="ck-comp" aria-label="' + c.t + '"><header class="ck-ch"><span class="ck-ci">' + A.Find.icon(c.k) + '</span><h3>' + c.t + (c.sub ? '<small>' + c.sub + '</small>' : '') + '</h3><span class="n">' + n + ' item' + (n === 1 ? '' : 's') + '</span></header><ul class="ck-list">' + its.map(function(it){ return ckRow(v, it); }).join('') + '</ul></section>';
+        /* A collapsible row per component (user, Dec 2): open or closed with the arrow on the right; a closed row still
+           says when a question in it is open */
+        var q = its.filter(function(it){ return it.status !== 'seen' && !(it.a && it.a.ans); }).length, ok = v.key + '|' + c.k;
+        if(!(ok in ckOpen)) ckOpen[ok] = q > 0;
+        return '<details class="ck-comp" data-ckcomp="' + RI.esc(ok) + '"' + (ckOpen[ok] ? ' open' : '') + '><summary class="ck-ch"><span class="ck-ci">' + A.Find.icon(c.k) + '</span><h3>' + c.t + (c.sub ? '<small>' + c.sub + '</small>' : '') + '</h3>' +
+          (q ? '<span class="ck-cq">' + q + ' to answer</span>' : '') + '<span class="n">' + n + ' item' + (n === 1 ? '' : 's') + '</span>' + RI.icon('chev', 'i-sm ck-chev') + '</summary><ul class="ck-list">' + its.map(function(it){ return ckRow(v, it); }).join('') + '</ul></details>';
       }).join('');
       var more = ckMore ? '<div class="ck-more-f"><p class="small">Add a photo of it if you can, and say what it is. We read only the new photo.</p><div class="row"><label class="ck-mini file-btn">' + RI.icon('camera','i-sm') + 'Add a photo <span class="opt">(optional)</span><input type="file" accept="' + ACCEPT + '" data-room="' + v.key + '" aria-label="Add a photo of it"></label>' +
           '<label class="ck-fl">What is it?<input class="input" id="ck-mn" maxlength="60" placeholder="For example, open shelves" value="' + RI.esc(ckMoreN) + '" aria-describedby="ck-merr"></label><label class="ck-fl">Which work?<select class="ck-sel" id="ck-mc">' + A.Find.COMP.map(function(c){ return '<option value="' + c.k + '">' + c.t + '</option>'; }).join('') + '</select></label></div>' +
@@ -1109,6 +1119,7 @@
       var x = ckAllQs(ckRooms()).filter(function(q){ return !q.it.a.ans; })[0]; if(!x) return;
       if(ckCur() !== x.r[0]){ h.checkAt = x.r[0]; ckPh = 0; ckEd = null; ckMore = false; ckMoreN = ''; A.put(h); drawCheck(); }
       var row = main.querySelector('#ck .ck-work [data-ckit="' + x.it.id + '"][data-ckkey="' + x.r[0] + '"]'); if(!row) return;
+      var cd = row.closest('details.ck-comp'); if(cd && !cd.open){ cd.open = true; ckOpen[cd.getAttribute('data-ckcomp')] = true; }   /* a closed row opens first */
       row.scrollIntoView({block:'center', behavior:A.reduce ? 'auto' : 'smooth'});
       row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); A.later(function(){ row.classList.remove('flash'); }, 1600);
       var f = row.querySelector('.ck-ans input, .ck-ans button'); if(f) A.later(function(){ f.focus({preventScroll:true}); }, A.reduce ? 0 : 350);
@@ -1287,12 +1298,12 @@
           '<label class="ed-add-cam">' + RI.icon('camera','i-sm') + 'Camera<input type="file" accept="image/*" capture="environment" data-edroom="' + key + '" aria-label="Take a photo"></label></li></ul>';
       RI.fillIcons(grid);
       if(had){ var fi = grid.querySelector('.ed-add-up input'); if(fi) fi.focus(); }
-      /* Size: what it is now, and whether Looks right is still a question */
+      /* Size: what it is now (no Looks right button, user Dec 2: change it only if it is off) */
       var li = d.querySelector('#ed-l'), wi = d.querySelector('#ed-w'), l = li ? parseFloat(li.value) || 0 : 0, w = wi ? parseFloat(wi.value) || 0 : 0;
       if(li){
         var st = sizeState(key, l, w, ed.szOk), sb = d.querySelector('#ed-stat');
         sb.className = 'ed-stat is-' + st[0];
-        sb.innerHTML = st[0] === 'est' ? RI.icon('ruler','i-sm') + '<span><b>Our estimate</b> from your photos. Change it if it is off.</span><button type="button" class="btn btn-secondary btn-sm" id="ed-szok">' + RI.icon('check','i-sm') + 'Looks right</button>'
+        sb.innerHTML = st[0] === 'est' ? RI.icon('ruler','i-sm') + '<span><b>Our estimate</b> from your photos. Change it if it is off.</span>'
           : st[0] === 'ok' ? RI.icon('check','i-sm') + '<span><b>' + st[1] + '</b>' + (st[1] === 'Confirmed' ? ', you said it looks right.' : ', as you typed it.') + '</span>'
           : st[0] === 'off' ? RI.icon('info','i-sm') + '<span>The size will be cleared when you save.</span>'
           : RI.icon('ruler','i-sm') + '<span>No size yet. Add it if you know it.</span>';
@@ -1451,6 +1462,8 @@
     });
     main.addEventListener('mouseover', function(e){ if(!ckV || !e.target.closest) return; var r = e.target.closest('#ck .ck-work [data-ckit]'); ckMark(r ? r.getAttribute('data-ckit') : null); });
     main.addEventListener('focusin', function(e){ if(!ckV || !e.target.closest) return; var r = e.target.closest('#ck .ck-work [data-ckit]'); if(r) ckMark(r.getAttribute('data-ckit')); });
+    /* A component row opened or closed by the homeowner is kept that way through every redraw (toggle does not bubble) */
+    main.addEventListener('toggle', function(e){ var d = e.target; if(d && d.matches && d.matches('details.ck-comp[data-ckcomp]')) ckOpen[d.getAttribute('data-ckcomp')] = d.open; }, true);
     /* Drag and drop: files from the computer onto the tray or a room; sorted photos from the tray onto a room */
     main.addEventListener('dragstart', function(e){ var th = e.target.closest('[data-drag]'); if(th){ e.dataTransfer.setData('text/plain', 'ri:' + th.getAttribute('data-drag')); e.dataTransfer.effectAllowed = 'move'; } });
     function dropTarget(e){ return e.target.closest('.rc2') || e.target.closest('#bk-drop, .bk-stage, .bk-need, .bk-prog, .bk-more'); }

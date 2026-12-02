@@ -318,6 +318,7 @@
     var q = C.queued().filter(C.mine).length, seeQ = C.can(['rulebook.edit', 'pricing.edit', 'content.edit']);
     if(bare){ side.innerHTML = ''; side.hidden = true; top.innerHTML = '<div class="ct-in"><a class="c-brand" href="' + RI.url('') + '">' + RI.LOGO + '<span><b>Renovation Intelligence</b><small>Console</small></span></a></div>'; return; }
     side.hidden = false;
+    var was = side.querySelector('.cs-nav'), navY = was ? was.scrollTop : 0;
     var groupOf = '', nameOf = '', listOf = '#/houses';
     side.innerHTML = '<div class="cs-in"><a class="c-brand" href="#/overview" aria-label="Console home, the overview">' + RI.LOGO + '<span><b>Renovation Intelligence</b><small>Console</small></span></a>' +
       '<nav class="cs-nav" aria-label="Console">' + C.SCREENS.map(function(g){
@@ -339,6 +340,11 @@
       '<span class="ct-sep" aria-hidden="true"></span>' +
       (seeQ ? '<a class="ct-queue' + (q ? ' has' : '') + '" href="#/publish" aria-label="Publish queue, ' + q + ' waiting">' + RI.icon('refresh','i-sm') + '<span>Publish queue</span><em>' + q + '</em></a>' : '') + '</div>';
     RI.fillIcons(side); RI.fillIcons(top);
+    /* The menu is drawn again for every screen: it keeps the place it was scrolled to (user, Dec 2: a click low in the
+       menu sent it back to the top), and scrolls only when the open screen's item would be out of sight */
+    var nav = side.querySelector('.cs-nav'), cur = nav.querySelector('[aria-current]');
+    nav.scrollTop = navY;
+    if(cur){ var nr = nav.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if(cr.top < nr.top || cr.bottom > nr.bottom) nav.scrollTop += cr.top - nr.top - (nr.height - cr.height) / 2; }
     var mb = doc.getElementById('cs-me'), mn = doc.getElementById('cs-menu');
     mb.addEventListener('click', function(e){ e.stopPropagation(); var o = mn.hidden; mn.hidden = !o; mb.setAttribute('aria-expanded', o); });
     doc.addEventListener('click', function(){ mn.hidden = true; mb.setAttribute('aria-expanded', 'false'); }, {once:true});
