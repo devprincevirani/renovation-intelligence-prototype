@@ -735,7 +735,7 @@ img.plan-view{min-height:0}
 .pr-head{align-items:center}
 .pr-photo{width:132px;height:96px;object-fit:cover;border-radius:var(--r-lg);border:1px solid var(--border);flex:none}
 .pr-ht{flex:1;min-width:240px}
-.room-photos{display:flex;gap:6px;overflow-x:auto;padding:12px 20px;border-top:1px solid var(--border-soft);background:#FBFAF7;scrollbar-width:thin}
+.room-photos{display:flex;gap:6px;overflow-x:auto;padding:12px 20px;border-top:1px solid var(--border-soft);background:#FBFAF7}
 /* Scoped to the photo strip: the console's role list is also class "rp" and loads this file */
 .room-photos .rp{flex:none;border:0;padding:0;background:none;cursor:zoom-in;border-radius:var(--r-md);overflow:hidden}
 .room-photos .rp img{width:88px;height:66px;object-fit:cover;display:block;transition:transform var(--base) var(--ease-out)}
@@ -1419,7 +1419,6 @@ dialog.ed-dlg.over{box-shadow:var(--shadow-float),inset 0 0 0 3px var(--deep-for
 .us-bulk-r{display:grid;gap:8px}
 .us-bulk-r .btn{width:100%;gap:6px}
 @media (max-width:1279px){ .us-bulk-r{grid-template-columns:minmax(0,1fr) auto} .us-bulk-r .btn{width:auto} }
-.rp2-tray{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
 /* A dialog keeps the page behind it still */
 html.dlg-lock{overflow:hidden}
 html.dlg-lock body{padding-right:var(--sbw,0px)}
@@ -1771,10 +1770,7 @@ button.tz-more{background:none;border:0;padding:0;font:inherit;cursor:pointer}
   #pv-card .rc-photo,#px-open .rc-photo{min-height:0;height:100%}
   #pv-card .rc-body,#px-open .rc-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
   #pv-card .rc-body>*,#px-open .rc-body>*{flex:none}
-  #pv-card .rc-body>.wb,#px-open .rc-body>.wb{--sp:clamp(16px,2.2vw,24px);flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start;margin:0 calc(4px - var(--sp)) calc(0px - var(--sp)) 0;padding:14px calc(var(--sp) - 4px) var(--sp) 0;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
-  #pv-card .wb::-webkit-scrollbar,#px-open .wb::-webkit-scrollbar{width:8px}
-  #pv-card .wb::-webkit-scrollbar-thumb,#px-open .wb::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:var(--r-md);border:2px solid var(--raised)}
-  #pv-card .wb::-webkit-scrollbar-track,#px-open .wb::-webkit-scrollbar-track{background:transparent}
+  #pv-card .rc-body>.wb,#px-open .rc-body>.wb{--sp:clamp(16px,2.2vw,24px);flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start;margin:0 calc(4px - var(--sp)) calc(0px - var(--sp)) 0;padding:14px calc(var(--sp) - 4px) var(--sp) 0}
   #pv-card .rc-body>.wb,#px-open .rc-body>.wb{border-top:0}
   #pv-card .wb-hd,#px-open .wb-hd{position:sticky;top:-14px;z-index:2;margin-top:-14px;padding:14px 0 8px;background:var(--raised);border-top:1px solid var(--border-soft);border-bottom:1px solid transparent;transition:border-color var(--fast)}
   #pv-card .wb.is-scrolled .wb-hd,#px-open .wb.is-scrolled .wb-hd{border-bottom-color:var(--border-soft)}

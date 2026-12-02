@@ -11,104 +11,21 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Jost:wght@400;500&display=swap">
 <link rel="stylesheet" href="../assets/css/styles.css?v=70">
-<script defer src="../assets/js/data.js?v=152"></script>
+<link rel="stylesheet" href="../assets/css/app.css?v=188">
+<!-- The sample is the app's own presentation screen (app/presentation.js) on the sample house: see sample.js -->
+<script defer src="../assets/js/data.js?v=156"></script>
 <script defer src="../assets/js/site.js?v=165"></script>
 <script defer src="../assets/js/plan.js?v=142"></script>
-<script defer src="../assets/js/roomcard.js?v=151"></script>
+<script defer src="../assets/js/roomcard.js?v=155"></script>
 <script defer src="../assets/js/report-extras.js?v=10"></script>
-<script defer src="../assets/js/sample.js?v=4"></script>
+<script defer src="../assets/js/app/core.js?v=152"></script>
+<script defer src="../assets/js/app/presentation.js?v=164"></script>
+<script defer src="../assets/js/ba-slider.js?v=1"></script>
+<script defer src="../assets/js/sample.js?v=5"></script>
 </head>
 <body>
 <div id="site-head"></div>
-<main id="main">
-  <div class="pres-head">
-    <div class="wrap pres-hero">
-      <div class="ph"><img src="../assets/img/brick-ranch.jpg" alt="Single-story brick ranch house with an attached garage and a lawn in front" width="1280" height="851"></div>
-      <div class="stack" style="gap:16px">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span>Sample estimate</span></nav>
-        <div class="cta-row" style="gap:8px"><span class="state state-sample">Sample house</span><span class="state state-partial">Partial</span></div>
-        <h1 style="font-size:clamp(2rem,1.5rem + 2vw,3rem)">Brick ranch, built 1986</h1>
-        <p class="lede">This is what the full presentation holds. Switch the goal and the products change with it.</p>
-        <dl class="house-facts" id="facts"></dl>
-      </div>
-    </div>
-  </div>
-
-  <div class="pres-bar" id="pres-bar">
-    <div class="wrap">
-      <div class="pkg-wrap">
-        <div class="seg" role="tablist" aria-label="Package" id="pk-seg"><span class="seg-thumb"></span>
-          <button type="button" role="tab" data-pk="E" aria-selected="false">Essential</button>
-          <button type="button" role="tab" data-pk="S" aria-selected="true">Standard</button>
-          <button type="button" role="tab" data-pk="P" aria-selected="false">Premium</button>
-        </div>
-      </div>
-      <span class="small muted" id="pk-goal"></span>
-      <div class="pres-total" aria-live="polite">
-        <span class="lbl"><span id="tot-label">Selected items</span><span class="state state-partial">Partial</span></span>
-        <span class="range-txt" id="tot"></span>
-        <div data-scale="0,125000"><div class="rl partial" id="tot-rl" data-low="0" data-high="0"></div></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="wrap pres-layout">
-    <div class="stack" style="gap:40px;min-width:0">
-      <!-- Where to start (business model 2A, line 42: renovation priorities and improvement recommendations) -->
-      <section style="padding:0" aria-labelledby="h-where">
-        <div class="stack" style="gap:6px;margin-bottom:16px"><h2 id="h-where" style="font-size:1.6rem">Where to start</h2><p class="small muted">The order we suggest. Fix what is failing first, then the changes that do the most for the money, then what can wait. Prices follow the goal you pick. <span class="state state-sample">Sample order</span></p></div>
-        <div id="where"></div>
-      </section>
-
-      <section style="padding:0" aria-labelledby="h-glance">
-        <div class="stack" style="gap:6px;margin-bottom:16px"><h2 id="h-glance" style="font-size:1.6rem">The house at a glance</h2><p class="small muted">Darker rooms need more work under the selected goal. Select a room to open it below.</p></div>
-        <div class="explorer-plan card" id="plan" style="border-radius:var(--r-lg)"></div>
-      </section>
-
-      <section style="padding:0" aria-labelledby="h-rooms">
-        <div class="stack" style="gap:6px;margin-bottom:16px"><h2 id="h-rooms" style="font-size:1.6rem">Room by room</h2><p class="small muted">Pick a room to see what the money gets. Select a product to find it on the photo.</p></div>
-        <div id="rooms"></div>
-        <div class="cta-row" style="margin-top:12px"><button type="button" class="btn btn-secondary btn-sm" id="reset">Turn all items on</button></div>
-      </section>
-
-      <section style="padding:0" aria-labelledby="h-compare">
-        <div class="cta-row" style="justify-content:space-between;margin-bottom:16px">
-          <div class="stack" style="gap:6px"><h2 id="h-compare" style="font-size:1.6rem">The three goals side by side</h2><p class="small muted">Read across each row to see what every goal does with that part. Tap a goal to use it.</p></div>
-        </div>
-        <div class="g3-wrap" id="three"></div>
-      </section>
-
-      <section style="padding:0" aria-labelledby="h-unk">
-        <div class="stack" style="gap:6px;margin-bottom:16px"><h2 id="h-unk" style="font-size:1.6rem">What we could not confirm</h2><p class="small muted">These lines are not in any total. Each one says what would settle it.</p></div>
-        <div class="unk-list" id="unknowns"></div>
-      </section>
-
-      <section style="padding:0" aria-labelledby="h-mech">
-        <div class="stack" style="gap:6px;margin-bottom:16px"><h2 id="h-mech" style="font-size:1.6rem">Guidance on the house systems</h2><p class="small muted">The roof, heating and cooling, water heater and electrical panel are never scored and never part of any total. Each shows a typical range for planning only. Sample guidance; the final text comes from Sam.</p></div>
-        <div class="mech" id="mech"></div>
-      </section>
-
-      <div class="notice notice-quiet"><i data-i="info"></i><span>This is an estimate for planning, not a contractor's bid or a fixed price. A contractor still needs to see the house. Anything hidden in walls, floors or systems stays unknown until someone opens them.</span></div>
-    </div>
-
-    <aside class="pres-side" aria-label="Summary">
-      <div class="side-box"><h3>By trade</h3><div id="trades"></div></div>
-      <div class="side-box">
-        <h3>Share and keep</h3>
-        <p class="small muted">In a paid presentation you can share a read-only link or save a PDF.</p>
-        <div class="stack" style="gap:8px">
-          <button type="button" class="btn btn-secondary btn-sm btn-block" id="share">Copy a share link</button>
-          <button type="button" class="btn btn-secondary btn-sm btn-block" id="pdf">Save as PDF</button>
-        </div>
-      </div>
-      <div class="side-box">
-        <h3>Your own house</h3>
-        <p class="small muted">The price by package is free. The full presentation is one payment per house.</p>
-        <a class="btn btn-primary btn-sm btn-block" data-cta href="../waitlist/">Join the waitlist</a>
-      </div>
-    </aside>
-  </div>
-</main>
+<main id="main"><div id="view"></div></main>
 <div id="site-foot"></div>
 </body>
 </html>

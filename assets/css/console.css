@@ -441,7 +441,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.78rem}
 .cd-li small{font-size:.74rem;color:var(--muted)}
 .cd-li small em{font-style:normal;font-weight:600;color:var(--text)}
 @media (max-width:899px){
-  .cd-list{display:flex;gap:6px;max-height:none;overflow-x:auto;padding:8px;scroll-snap-type:x proximity;scrollbar-width:thin}
+  .cd-list{display:flex;gap:6px;max-height:none;overflow-x:auto;padding:8px;scroll-snap-type:x proximity}
   .cd-list .c-list-g{display:none}
   .cd-li{flex:0 0 176px;scroll-snap-align:start;border-color:var(--border-soft)}
 }
@@ -890,7 +890,6 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.78rem}
 .con-side .c-brand{color:var(--on-inverse);border-bottom:1px solid var(--inverse-line)}
 .con-side .c-brand small{color:var(--hl-dark)}
 .con-side .c-brand svg{color:var(--on-inverse)}
-.con-side .cs-nav{scrollbar-width:thin;scrollbar-color:var(--inverse-line) transparent}
 .con-side .cs-gt{color:var(--on-inverse-faint)}
 .con-side .cs-nav a{color:var(--on-inverse-muted)}
 .con-side .cs-nav a .i{color:var(--on-inverse-faint)}

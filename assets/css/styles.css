@@ -45,6 +45,20 @@ a{color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1px;tr
 a:hover{text-decoration-thickness:2px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--r-sm)}
 .inverse :focus-visible,.band :focus-visible,.site-head :focus-visible,.site-foot :focus-visible{outline-color:var(--soft-ivory)}
+/* Scrollbars in the product's colours, not the browser's grey (user, Dec 2, 2026). One style for every scrollbar on
+   every page (site, app, console): a thin warm stone thumb on a clear track, so the page or card shows under it, and
+   darker while pointed at or dragged. Dark panels (the phone menu, the console side bar) get a light thumb. Strips
+   that hide their scrollbar on purpose (tabs, chips) keep their scrollbar-width:none. Chrome, Edge and Safari draw it
+   from the ::-webkit-scrollbar rules (exact size and shape); Firefox, which has no such rules, from scrollbar-color.
+   No element sets scrollbar-width:thin or scrollbar-color, because in Chrome that replaces these rules. */
+:root{--sb-size:10px;--sb-thumb:var(--border);--sb-thumb-hover:var(--border-strong)}
+.inverse,.drawer-panel,.con-side{--sb-thumb:var(--inverse-line);--sb-thumb-hover:var(--on-inverse-muted)}
+::-webkit-scrollbar{width:var(--sb-size);height:var(--sb-size);background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--sb-thumb);background-clip:padding-box;border:2px solid transparent;border-radius:var(--r-lg);min-height:40px;min-width:40px}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:var(--sb-thumb-hover)}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+@supports not selector(::-webkit-scrollbar){ *{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent} }
 h1,h2,h3,h4{font-family:var(--display);font-weight:500;color:var(--text);margin:0;text-wrap:balance;letter-spacing:-.01em}
 h1{font-size:clamp(2.2rem,1.55rem + 2.7vw,3.7rem);line-height:1.05}
 h2{font-size:clamp(1.7rem,1.35rem + 1.4vw,2.45rem);line-height:1.12}
@@ -951,7 +965,7 @@ html.hx-js .seq-pre .read-dims .t,html.hx-js .seq-pre .dim-label,html.hx-js .seq
 
 /* ---------- v2 responsive ---------- */
 @media (max-width:1080px){
-  .boards{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(300px,46%);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--gut));padding:4px var(--gut) 12px;scrollbar-width:thin}
+  .boards{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(300px,46%);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--gut));padding:4px var(--gut) 12px}
   .board{scroll-snap-align:start}
 }
 @media (max-width:900px){
