@@ -108,3 +108,7 @@ Generic stand-ins for the sample products in the console library. Each is croppe
 ## Map
 
 `assets/js/console/usmap.js` holds the US state outlines for the console Regions map. They are built from [us-atlas](https://github.com/topojson/us-atlas) 3.0.1 by Mike Bostock (ISC license), which is made from the US Census Bureau cartographic boundary files (public domain). Coordinates are rounded to whole pixels.
+
+## Platform marks
+
+`assets/js/console/aimodel.js` draws the Anthropic, OpenAI and Google Gemini marks on the console's AI model screen, in one colour. The shapes come from [Simple Icons](https://simpleicons.org) 15.4.0 (CC0). The marks are trademarks of their companies and are shown only to name each platform.
