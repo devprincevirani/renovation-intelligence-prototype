@@ -2744,23 +2744,23 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
 /* A room with a slider (user, Dec 2: "we have to scroll down to see products"): the slider, the room's heading and its
    two ends on the left (.rc-side), the products on the right (.rc-body), side by side when the card is 780px wide or
    more; one column on a narrower card. The slider keeps the photos' 3:2, so the whole room shows. */
-#pv-card{container-type:inline-size}
+#pv-card,#px-open{container-type:inline-size}
 .rc.rc-has-ba{grid-template-columns:1fr}
 .rc-side{display:flex;flex-direction:column;min-width:0}
 .rc-photo.rc-ba,.rc-side>.rc-photo{flex:none;min-height:0;width:100%;height:auto;aspect-ratio:3/2}
 .rc-sidebody{padding:clamp(16px,2.2vw,24px);display:grid;gap:14px;align-content:start}
 @media (min-width:821px){
-  #pv-card .rc.rc-has-ba{height:auto}
-  #pv-card .rc-has-ba .rc-photo.rc-ba,#pv-card .rc-has-ba .rc-side>.rc-photo{height:auto}
-  #pv-card .rc-has-ba .rc-body>.wb{max-height:440px}
+  #pv-card .rc.rc-has-ba,#px-open .rc.rc-has-ba{height:auto}
+  #pv-card .rc-has-ba .rc-photo.rc-ba,#pv-card .rc-has-ba .rc-side>.rc-photo,#px-open .rc-has-ba .rc-photo.rc-ba,#px-open .rc-has-ba .rc-side>.rc-photo{height:auto}
+  #pv-card .rc-has-ba .rc-body>.wb,#px-open .rc-has-ba .rc-body>.wb{max-height:440px}
 }
 @container (min-width:780px){
   .rc.rc-has-ba{grid-template-columns:minmax(0,11fr) minmax(0,9fr)}
   .rc-has-ba .rc-side{border-right:1px solid var(--border)}
   /* The products add nothing to the card's height: the left column sets it and the list scrolls inside */
-  #pv-card .rc-has-ba .rc-body{height:0;min-height:100%}
-  #pv-card .rc-has-ba .rc-body>.wb{max-height:none}
-  #pv-card .rc-has-ba .wb-hd{border-top-color:transparent}
+  #pv-card .rc-has-ba .rc-body,#px-open .rc-has-ba .rc-body{height:0;min-height:100%}
+  #pv-card .rc-has-ba .rc-body>.wb,#px-open .rc-has-ba .rc-body>.wb{max-height:none}
+  #pv-card .rc-has-ba .wb-hd,#px-open .rc-has-ba .wb-hd{border-top-color:transparent}
 }
 .rc-ba .cmp-tag,.rc-ba-note{transition:opacity var(--fast) var(--ease-out)}
 .rc-ba .cmp.ba-b .cmp-tag-a,.rc-ba .cmp.ba-b .rc-ba-note,.rc-ba .cmp.ba-a .cmp-tag-b{opacity:0}

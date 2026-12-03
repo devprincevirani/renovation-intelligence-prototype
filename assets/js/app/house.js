@@ -133,6 +133,11 @@
     if(!h.shown || h.shown.v !== curV.v || h.shown.S[0] !== curV.S[0] || h.shown.S[1] !== curV.S[1] || h.shown.photos !== curV.photos){ h.shown = curV; A.put(h); }
     var photoN = A.photoCount(h), zip = (h.addr && h.addr.zip) || (h.facts && h.facts.zip) || '';
     function roomPhoto(r){ var ps = []; Object.keys(h.photos || {}).forEach(function(k){ if(k === r.key || k.indexOf(r.key + '-') === 0) h.photos[k].forEach(function(p){ if(p.state === 'done') ps.push(p.src); }); }); return ps[0] || null; }
+    /* Every photo of the room, as in the presentation (user, Dec 3): a strip under the photo, previous and next, full
+       size. ph is 'key|index' for the full size dialog; shot keeps the photo on show in each room */
+    function roomPhotos(r){ var ps = []; Object.keys(h.photos || {}).forEach(function(k){ if(k !== r.key && k.indexOf(r.key + '-') !== 0) return; h.photos[k].filter(function(p){ return p.state === 'done'; }).forEach(function(p, i){ ps.push({src:p.src, ph:k + '|' + i}); }); }); return ps; }
+    var shot = {};
+    function shotOpts(r, o){ var ps = roomPhotos(r), i = Math.max(0, Math.min(shot[r.key] || 0, ps.length - 1)); o.photos = ps; o.shot = i; o.photo = ps[i] ? ps[i].src : null; return o; }
     /* ---------- What a goal does to this house, room by room (no room prices: those open with the presentation) ---------- */
     var ROOMMAX = 1; ['E','S','P'].forEach(function(k){ est.rooms.forEach(function(r){ ROOMMAX = Math.max(ROOMMAX, RI.totals(k, {}, r.key).high); }); });
     var LEVELS = ['Kept as is', 'Light refresh', 'Update', 'Major update'];
@@ -282,11 +287,11 @@
       if(r.items.every(RI.isHeld)) return '<article class="rc px-lockrc" data-room="' + r.key + '">' + photo + '<div class="rc-body">' + head + '</header>' +
         '<p class="rc-change">' + RI.esc(mainChange(r, sel)) + '.</p><a class="btn btn-secondary px-cta" href="#/houses/' + h.id + '/intake/photos">' + RI.icon('camera','i-sm') + 'Add photos of this room</a></div></article>';
       var priced = r.items.some(function(it){ return !RI.isHeld(it) && it.pk[sel] && it.pk[sel][1] != null; });
-      return RI.RoomCard.html(r, sel, {photo:roomPhoto(r), range:priced ? LOCKP.replace('$•,••• to $•,•••', '$••,••• to $••,•••') : '', buysHtml:lockedBuys(r)});
+      return RI.RoomCard.html(r, sel, shotOpts(r, {range:priced ? LOCKP.replace('$•,••• to $•,•••', '$••,••• to $••,•••') : '', buysHtml:lockedBuys(r)}));
     }
     function roomView(){
       var r = est.rooms.filter(function(x){ return x.key === pick; })[0] || open, t = RI.totals(sel, {}, r.key);
-      if(paid || r === open) return RI.RoomCard.html(r, sel, {photo:roomPhoto(r), range:t.high ? RI.range(t.low, t.high) : '<span class="muted">No cost</span>', buysHtml:freeBuys(r), ends:t.high ? RI.RoomCard.endsSwitch(end, t.low, t.high) : ''});
+      if(paid || r === open) return RI.RoomCard.html(r, sel, shotOpts(r, {range:t.high ? RI.range(t.low, t.high) : '<span class="muted">No cost</span>', buysHtml:freeBuys(r), ends:t.high ? RI.RoomCard.endsSwitch(end, t.low, t.high) : ''}));
       return lockedRoom(r);
     }
     /* how: 'room' another room (a skeleton for a beat, then the card fades in); otherwise new numbers fade in and the
@@ -295,6 +300,23 @@
       var box = view.querySelector('#px-open');
       view.querySelectorAll('#px-pick [data-pick]').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-pick') === pick); });
       RI.RoomCard.swap(box, function(){ var o = box.querySelector('.wb'), y = o && how !== 'room' ? o.scrollTop : 0; box.innerHTML = roomView(); var n = box.querySelector('.wb'); if(n && y) n.scrollTop = y; }, {sk:how === 'room' ? 'room' : null, keep:'.rc-photo img'});
+    }
+    /* Another photo of the room: only the big photo and the strip change; the list and its scroll stay */
+    function showShot(i, focusIt, keepSel){
+      var r = est.rooms.filter(function(x){ return x.key === pick; })[0] || open, box = view.querySelector('#px-open'), ps = roomPhotos(r), n = ps.length;
+      if(!box || n < 2) return;
+      i = (i + n) % n; shot[r.key] = i;
+      var old = box.querySelector('.rc-photo'), strip = box.querySelector('.rc-shots');
+      if(!old || !strip){ drawRoom(); return; }
+      var tmp = doc.createElement('div'); tmp.innerHTML = RI.RoomCard.photo(r, shotOpts(r, {})); var nu = tmp.firstElementChild;
+      old.replaceWith(nu); RI.fillIcons(nu);
+      if(keepSel){ var kb = nu.querySelector(keepSel); if(kb) kb.focus({preventScroll:true}); }
+      if(!A.reduce) nu.querySelectorAll('img').forEach(function(img){ img.animate([{opacity:0}, {opacity:1}], {duration:220, easing:'ease-out'}); });
+      strip.querySelectorAll('[data-shot]').forEach(function(b){ b.setAttribute('aria-pressed', +b.getAttribute('data-shot') === i); });
+      strip.querySelector('.rc-shots-l span').textContent = '· ' + (i + 1) + ' of ' + n;
+      var on = strip.querySelector('[data-shot="' + i + '"]'), row = strip.querySelector('.rc-shots-row');
+      if(on && row){ var l = on.offsetLeft - row.offsetLeft; if(l < row.scrollLeft || l + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = l - (row.clientWidth - on.offsetWidth) / 2; }
+      if(focusIt && on) on.focus({preventScroll:true});
     }
     /* Low end or High end in the free room: the buttons switch at once, the list fades in with that end's products */
     function drawEnd(){
@@ -375,6 +397,16 @@
     /* The room buttons; a locked room's button opens with a credit when there is one, as the main button does */
     view.querySelector('#px-open').addEventListener('click', function(e){ var en = e.target.closest('[data-end]'); if(!en || en.getAttribute('data-end') === end) return; end = en.getAttribute('data-end'); drawEnd(); });
     view.querySelector('#px-pick').addEventListener('click', function(e){ var b = e.target.closest('[data-pick]'); if(b && b.getAttribute('data-pick') !== pick){ pick = b.getAttribute('data-pick'); drawRoom('room'); } });
+    /* The room's photos: the strip, previous and next, the arrow keys on the strip, and full size */
+    view.querySelector('#px-open').addEventListener('click', function(e){
+      var sh = e.target.closest('[data-shot],[data-shot-step]'), r = est.rooms.filter(function(x){ return x.key === pick; })[0] || open;
+      if(sh){ showShot(sh.hasAttribute('data-shot') ? +sh.getAttribute('data-shot') : (shot[r.key] || 0) + +sh.getAttribute('data-shot-step'), false, sh.classList.contains('rc-next') ? '.rc-next' : sh.classList.contains('rc-prev') ? '.rc-prev' : null); return; }
+      var ph = e.target.closest('[data-ph]'); if(ph){ var kk = ph.getAttribute('data-ph').split('|'), pp = (h.photos[kk[0]] || []).filter(function(x){ return x.state === 'done'; })[+kk[1]]; if(pp) A.dialog(RI.esc(r.name), '<img class="plan-view" src="' + pp.src + '" alt="' + RI.esc(pp.name || r.name) + '">', {wide:true}); }
+    });
+    view.querySelector('#px-open').addEventListener('keydown', function(e){
+      var b = e.target.closest && e.target.closest('.rc-shot'); if(!b || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault(); showShot(+b.getAttribute('data-shot') + (e.key === 'ArrowRight' ? 1 : -1), true);
+    });
     view.querySelector('#px-open').addEventListener('click', function(e){ if(e.target.closest('[data-credit],[data-probuy]')){ var b = view.querySelector('#credit-open') || view.querySelector('#pro-buy'); if(b) b.click(); } });
     view.querySelector('.pk-cards').addEventListener('click', function(e){ var c = e.target.closest('[data-goal]'); if(c) setGoal(c.getAttribute('data-goal')); });
     view.querySelector('.pk-seg-m').addEventListener('click', function(e){ var c = e.target.closest('[data-goal]'); if(c) setGoal(c.getAttribute('data-goal')); });
