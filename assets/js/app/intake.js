@@ -1572,8 +1572,10 @@
       if(n){
         title = 'Submit with ' + n + ' question' + (n === 1 ? '' : 's') + ' open?';
         body = '<div class="ck-dw"><span class="ck-dw-ic">' + RI.icon('warn') + '</span><p><b>Your total leaves ' + (n === 1 ? 'it' : 'them') + ' out.</b> ' + (n === 1 ? 'It is' : 'They are') + ' marked "needs checking" until a contractor looks, so your estimate may come in lower than the real cost.</p></div>' +
-          '<ul class="ck-dl">' + open.slice(0, 4).map(function(x){ return '<li>' + ckThumb(x.v, x.it) + '<span><small>' + RI.esc(x.v.name) + '</small><b>' + RI.esc(x.it.n) + (x.it.status === 'unsure' ? '?' : '') + '</b></span></li>'; }).join('') + (n > 4 ? '<li class="more">and ' + (n - 4) + ' more</li>' : '') + '</ul>' +
-          '<p class="ck-dnote">' + RI.icon('clock','i-sm') + '<span>Most take one tap.</span></p>' + cons +
+          /* Every open question, one compact line each; more than four scroll in their own box, so the window fits
+             on one screen without scrolling (user, Dec 3) */
+          '<div class="ck-dq"><p class="ck-dlh"><b>' + n + ' open</b><span aria-hidden="true">·</span>' + RI.icon('clock','i-sm') + 'Most take one tap</p>' +
+          '<ul class="ck-dl' + (n > 4 ? ' ck-dl-scroll" tabindex="0' : '') + '" aria-label="Open questions">' + open.map(function(x){ return '<li>' + ckThumb(x.v, x.it) + '<span><small>' + RI.esc(x.v.name) + '</small><b>' + RI.esc(x.it.n) + (x.it.status === 'unsure' ? '?' : '') + '</b></span></li>'; }).join('') + '</ul></div>' + cons +
           '<div class="cta-row ck-dlb"><button type="button" class="btn btn-secondary" id="c-ok">Submit anyway</button><button type="button" class="btn btn-primary" id="c-alt">Answer ' + (n === 1 ? 'it' : 'them') + ' now</button></div>';
       } else {
         var items = rs.reduce(function(t, r){ var v = A.Find.view(h, r[0]); return t + (v && v.photos.length ? v.found : 0); }, 0), np = A.photoCount(h);
@@ -1588,6 +1590,7 @@
           '<div class="cta-row ck-dlb"><button type="button" class="btn btn-secondary" data-dlg-close>Check again</button><button type="button" class="btn btn-primary" id="c-ok">Submit my house</button></div>';
       }
       var d = A.dialog(title, body);
+      d.classList.add('ck-sub');   /* both Submit windows fit on one screen (user, Dec 3) */
       var alt = d.querySelector('#c-alt'); if(alt) alt.addEventListener('click', function(){ d.close(); ckToQs(); });
       d.querySelector('#c-ok').addEventListener('click', function(){
         if(!consentsOk(d)) return;
