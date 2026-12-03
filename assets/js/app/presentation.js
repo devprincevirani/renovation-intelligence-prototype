@@ -150,11 +150,23 @@
     var selRoom = est.rooms[0].key;
     function roomRange(r){ var t = RI.totals(h.pk, h.off, r.key), hh = r.items.some(RI.isHeld); return (t.high ? RI.range(t.low, t.high) : '<span class="muted">No cost</span>') + (hh ? ' <span class="state state-partial">Partial</span>' : ''); }
     function roomPhoto(key){ var ps = []; Object.keys(h.photos || {}).forEach(function(k){ if(k === key || k.indexOf(key + '-') === 0) h.photos[k].forEach(function(p){ if(p.state === 'done') ps.push(p.src); }); }); return ps[0] || null; }
+    /* Before and after on the room's own photo (user, Dec 2): the left of the slider is the room's cover photo, the
+       right the same room after the work in the chosen package, with that package's products. In the product an image
+       AI draws the after picture from the homeowner's photo; here RI.AFTER_PHOTOS (data.js) holds one per package for
+       the demo photos. A photo or package without one shows the photo as it is. */
+    function afterFor(src){
+      var m = RI.AFTER_PHOTOS || {}, k = src && Object.keys(m).filter(function(x){ return src === RI.img(x); })[0];
+      return k ? m[k] : null;
+    }
+    function cardOpts(r){
+      var o = {photo:roomPhoto(r.key), range:roomRange(r), buysHtml:buysHtml(r), ends:endsFor(r)}, p = afterFor(o.photo), a = p && p[h.pk];
+      if(a){ var pk = RI.PACKAGES.filter(function(x){ return x.key === h.pk; })[0]; o.after = RI.img(a); o.afterLabel = 'After, ' + (pk ? pk.name : 'your package'); o.afterAlt = 'The same ' + p.what + ' after the ' + (pk ? pk.name : '') + ' work, an illustration'; }
+      return o;
+    }
     function viewRooms(){
       var r = est.rooms.filter(function(x){ return x.key === selRoom; })[0] || est.rooms[0];
       pv.innerHTML = '<div class="rc-picker" role="group" aria-label="Rooms">' + est.rooms.map(function(x){ return '<button type="button" class="rc-chip" data-pick="' + x.key + '" aria-pressed="' + (x.key === r.key) + '">' + x.name + '</button>'; }).join('') + '</div>' +
-        '<div id="pv-card">' + RI.RoomCard.html(r, h.pk, {photo:roomPhoto(r.key), range:roomRange(r), buysHtml:buysHtml(r), ends:endsFor(r)}) + '</div>' +
-        '<div id="pv-ba">' + RI.Report.ba(r.key) + '</div>' +
+        '<div id="pv-card">' + RI.RoomCard.html(r, h.pk, cardOpts(r)) + '</div>' +
         '<div class="pr-rooms" style="margin-top:20px"><div class="pr-plan card" id="pr-plan"></div></div>';
       RI.RoomCard.wire(pv);
       plan = RI.Plan.mount(pv.querySelector('#pr-plan'), {onSelect:function(k){ if(k !== selRoom){ selRoom = k; drawCard('room'); } }});
@@ -169,8 +181,7 @@
       pv.querySelectorAll('.rc-picker [data-pick]').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-pick') === r.key); });
       if(plan) plan.update(h.pk, h.off, r.key);
       /* before and after follows the room: a pair only for rooms that have one */
-      var bx = pv.querySelector('#pv-ba'); if(bx && how === 'room') bx.innerHTML = RI.Report.ba(r.key);
-      RI.RoomCard.swap(box, function(){ var o = box.querySelector('.wb'), y = o && how !== 'room' ? o.scrollTop : 0; box.innerHTML = RI.RoomCard.html(r, h.pk, {photo:roomPhoto(r.key), range:roomRange(r), buysHtml:buysHtml(r), ends:endsFor(r)}); RI.fillIcons(box); var n = box.querySelector('.wb'); if(n && y) n.scrollTop = y; }, {sk:how === 'room' ? 'room' : null, keep:'.rc-photo img'});
+      RI.RoomCard.swap(box, function(){ var o = box.querySelector('.wb'), y = o && how !== 'room' ? o.scrollTop : 0; box.innerHTML = RI.RoomCard.html(r, h.pk, cardOpts(r)); RI.fillIcons(box); var n = box.querySelector('.wb'); if(n && y) n.scrollTop = y; }, {sk:how === 'room' ? 'room' : null, keep:'.rc-photo img'});
     }
     /* Low end or High end: the two buttons switch at once, the list under them fades in with that end's products */
     function drawEnd(){

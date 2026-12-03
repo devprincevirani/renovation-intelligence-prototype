@@ -191,6 +191,20 @@
      Prototype: the site's licensed before and after photos (see CREDITS.md). In the product these are Sam's own
      jobs (DESIGN.md 12), never generated pictures */
   RI.BEFORE_AFTER = {kitchen:{b:'ba/kitchen-before.jpg', a:'ba/kitchen-after.jpg', what:'kitchen'}, hallbath:{b:'ba/bath-before.jpg', a:'ba/bath-after.jpg', what:'bathroom'}};
+  /* The after pictures for a room's cover photo, one per package, for the before and after slider in the presentation
+     (presentation.js afterFor). The prototype's stand-in for the picture an image AI draws from the homeowner's photo
+     with that package's products (made by the team from the before photo, Dec 2, 2026). A package with no picture
+     shows the photo as it is. */
+  RI.AFTER_PHOTOS = {
+    'ba/demo/kitchen-before.jpg':{what:'kitchen', E:'ba/demo/kitchen-essential.jpg', S:'ba/demo/kitchen-standard.jpg', P:'ba/demo/kitchen-premium.jpg'},
+    'ba/demo/living-before.jpg':{what:'living room', E:'ba/demo/living-essential.jpg', S:'ba/demo/living-standard.jpg', P:'ba/demo/living-premium.jpg'},
+    'ba/demo/hallway-before.jpg':{what:'hallway', E:'ba/demo/hallway-essential.jpg', S:'ba/demo/hallway-standard.jpg', P:'ba/demo/hallway-premium.jpg'},
+    'ba/demo/bedrooms-before.jpg':{what:'bedroom', E:'ba/demo/bedrooms-essential.jpg', S:'ba/demo/bedrooms-standard.jpg', P:'ba/demo/bedrooms-premium.jpg'},
+    'ba/demo/hallbath-before.jpg':{what:'bathroom', E:'ba/demo/hallbath-essential.jpg', S:'ba/demo/hallbath-standard.jpg', P:'ba/demo/hallbath-premium.jpg'},
+    'ba/demo/halfbath-before.jpg':{what:'bathroom', E:'ba/demo/halfbath-essential.jpg', S:'ba/demo/halfbath-standard.jpg', P:'ba/demo/halfbath-premium.jpg'},
+    'ba/demo/basement-before.jpg':{what:'basement', E:'ba/demo/basement-premium.jpg', S:'ba/demo/basement-premium.jpg', P:'ba/demo/basement-premium.jpg'}   /* one picture for all three (user, Dec 2) */,
+    'ba/demo/exterior-before.jpg':{what:'house', E:'ba/demo/exterior-essential.jpg', S:'ba/demo/exterior-standard.jpg', P:'ba/demo/exterior-premium.jpg'}
+  };
   /* Photos for product cards, by sample item and package (finish photos from Wikimedia, see credits) */
   RI.PRODUCT_IMG = {
     k1:{S:'finishes/cab-painted.jpg', P:'finishes/cab-shaker.jpg'},

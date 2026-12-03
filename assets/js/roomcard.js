@@ -44,6 +44,20 @@
   function photoHtml(room, opts){
     var src = opts.photo || (PHOTOS[room.key] && RI.img(PHOTOS[room.key]));
     if(!src) return '<div class="rc-photo rc-nophoto" aria-hidden="true">' + RI.icon('camera', 'i-lg') + '<span>' + RI.esc(room.name) + '</span></div>';
+    /* Before and after on one photo (user, Dec 2): left of the handle is the person's own photo, right of it the same
+       room after the work, as an illustration. Dragging is in ba-slider.js; the handle keeps its place when the
+       package changes. */
+    if(opts.after){
+      var pos = RI.RoomCard && RI.RoomCard.baPos != null ? RI.RoomCard.baPos : 50, nm = RI.esc(room.name.toLowerCase());
+      return '<div class="rc-photo rc-ba"><figure class="cmp cmp-ba' + (pos > 75 ? ' ba-b' : pos < 25 ? ' ba-a' : '') + '" style="--pos:' + pos + '%">' +
+        '<img class="cmp-img" src="' + src + '" alt="Your photo of the ' + nm + '" decoding="async">' +
+        '<div class="cmp-after"><img class="cmp-img" src="' + opts.after + '" alt="' + RI.esc(opts.afterAlt || 'The ' + nm + ' after the work') + '" decoding="async"></div>' +
+        '<span class="cmp-tag cmp-tag-b">Your photo</span><span class="cmp-tag cmp-tag-a">' + RI.esc(opts.afterLabel || 'After') + '</span>' +
+        '<span class="cmp-line" aria-hidden="true"></span>' +
+        '<span class="cmp-knob" role="slider" tabindex="0" aria-label="Compare your photo of the ' + nm + ' with the room after the work" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pos) + '">' + RI.icon('arrow','i-sm cmp-l') + RI.icon('arrow','i-sm') + '</span>' +
+        '<span class="rc-ba-note">Illustration<span class="rc-ba-more">. The finished ' + (room.key === 'exterior' ? 'house' : 'room') + ' will differ.</span></span>' +
+      '</figure></div>';
+    }
     var pins = '';
     if(room.key === 'kitchen' && !opts.photo){
       var n = 0; room.items.forEach(function(it){ if(PINS[it.id] && !RI.isHeld(it)){ n++; pins += '<span class="rc-pin" data-pin="' + it.id + '" style="left:' + PINS[it.id][0] + '%;top:' + PINS[it.id][1] + '%">' + n + '</span>'; } });
@@ -55,6 +69,15 @@
   function html(room, pk, opts){
     opts = opts || {};
     var t = tiles(room, pk), pkd = RI.PACKAGES.filter(function(p){ return p.key === pk; })[0], ends = opts.ends || '';
+    /* A room with a before and after slider (user, Dec 2: "we have to scroll down to see products"): the room's heading
+       and its two ends, then the slider under them (user, Dec 2: "put above image") on the left, the products on the
+       right, side by side on a wide card (app.css) */
+    if(opts.after && opts.buysHtml){
+      return '<article class="rc rc-has-ba" data-room="' + room.key + '"><div class="rc-side">' +
+        '<div class="rc-sidebody"><header class="rc-head"><div><h3>' + RI.esc(room.name) + '</h3>' + (ends ? '<p class="rc-sub">' + RI.esc(roomSub(room, pk)) + '</p>' : '') + '</div>' +
+          (!ends && opts.range ? '<span class="range-txt rc-range">' + opts.range + '</span>' : '') + '</header>' + ends + '</div>' + photoHtml(room, opts) + '</div>' +
+        '<div class="rc-body">' + opts.buysHtml + '</div></article>';
+    }
     return '<article class="rc" data-room="' + room.key + '">' + photoHtml(room, opts) +
       '<div class="rc-body"><header class="rc-head"><div><h3>' + RI.esc(room.name) + '</h3>' + (ends ? '<p class="rc-sub">' + RI.esc(roomSub(room, pk)) + '</p>' : '<p class="xsmall muted">' + RI.esc(pkd.name) + ': ' + RI.esc(pkd.goal) + '</p>') + '</div>' +
         (!ends && opts.range ? '<span class="range-txt rc-range">' + opts.range + '</span>' : '') + '</header>' +
