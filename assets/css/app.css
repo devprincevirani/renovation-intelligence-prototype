@@ -1703,6 +1703,9 @@ button.tz-more{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 .sk-ends{height:64px;border-radius:var(--r-lg)}
 .sk-row{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--border-soft)}
 .sk-th{width:56px;height:56px}
+/* the presentation's card skeleton (user, Dec 3): the photo strip under the 3:2 photo */
+.sk-shot{flex:none;width:64px;height:48px}
+.sk-rc .rc-shots .sk-l{width:120px}
 .sk-lines{display:grid;gap:8px;padding-top:4px}
 .sk-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .sk-chips .sk-b{width:92px;height:40px;border-radius:999px}
@@ -2526,6 +2529,55 @@ dialog.ed-dlg{border-radius:var(--r-lg)}
 .ck-allok{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:var(--r-md);background:var(--ok-bg);color:var(--ok);font-weight:600;font-size:.92rem}
 .ck-dl li.more{border:0;background:none;padding:2px 12px;color:var(--muted);font-size:.88rem}
 .ck-dlb{justify-content:flex-end;margin-top:14px}
+/* Submit with open questions (user, Dec 3): one screen, no scrolling. A little wider, tighter spacing, and every open
+   question on one compact line; more than four scroll inside their own box (four show at a time) */
+dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
+.ck-sub .dlg-body{gap:14px;padding:16px 20px 18px}
+.ck-sub .ck-dw{margin:0;padding:10px 12px;font-size:.92rem;line-height:1.45}
+.ck-dq{display:grid;gap:6px}
+.ck-dlh{display:flex;align-items:center;gap:6px;margin:0;font-size:.84rem;color:var(--muted)}
+.ck-dlh b{color:var(--text);font-weight:600}
+.ck-sub .ck-dl{margin:0;gap:4px}
+.ck-sub .ck-dl li{grid-template-columns:32px minmax(0,1fr);gap:10px;padding:4px 10px 4px 4px}
+.ck-sub .ck-dl .ck-th{width:32px;height:32px}
+.ck-sub .ck-dl li>span{display:flex;align-items:baseline;gap:8px;min-width:0}
+.ck-sub .ck-dl small{flex:none}
+.ck-sub .ck-dl b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck-dl.ck-dl-scroll{max-height:180px;overflow-y:auto;padding-right:6px;overscroll-behavior:contain}
+.ck-dl.ck-dl-scroll:focus-visible{outline:2px solid var(--deep-forest);outline-offset:2px}
+.ck-sub .sb-cons{gap:6px;margin-top:0}
+.ck-sub .rights.on-sheet{padding:12px 14px;gap:10px;font-size:.92rem;line-height:1.45}
+.ck-sub .sb-lines{gap:4px}
+.ck-sub .ck-dlb{margin-top:0}
+/* the Submit window with nothing open: the same tighter spacing, the three numbers in a slimmer row */
+.ck-sub .dlg-body>p{margin:0;font-size:.95rem;line-height:1.5}
+.ck-sub .ck-rc{margin:0}
+.ck-sub .ck-rc>div{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:8px 6px}
+.ck-sub .ck-rc b{font-size:1.25rem}
+.ck-sub .ck-look{margin:0;padding:10px 12px}
+.ck-sub .ck-look ul{gap:6px}
+.ck-sub .ck-look li{font-size:.9rem;line-height:1.45}
+.ck-sub .ck-allok{margin:0}
+@media (max-width:420px){ .ck-sub .ck-rc>div{flex-direction:column;align-items:center;gap:0} }
+/* phones: a little wider, a smaller title and text, and the two buttons side by side, so it still fits one screen */
+@media (max-width:520px){
+  dialog.dlg.ck-sub{width:calc(100vw - 16px);max-height:calc(100dvh - 24px)}
+  .ck-sub .dlg-head{padding:14px 16px 12px}
+  .ck-sub .dlg-head h2{font-size:1.12rem}
+  .ck-sub .dlg-body{padding:14px 16px 16px;gap:12px}
+  .ck-sub .ck-dw,.ck-sub .rights.on-sheet,.ck-sub .dlg-body>p,.ck-sub .ck-look li{font-size:.86rem}
+  .ck-sub .rights.on-sheet{padding:10px 12px}
+  .ck-sub .ck-dlb{flex-direction:row;align-items:stretch;gap:8px}
+  .ck-sub .ck-dlb .btn{flex:1 1 0;width:auto;min-width:0;padding-left:10px;padding-right:10px}
+}
+/* short screens (small phones): three questions show at a time and the gaps are tighter */
+@media (max-height:700px){
+  .ck-dl.ck-dl-scroll{max-height:134px}
+  .ck-sub .dlg-body{gap:10px}
+  .ck-sub .ck-dw{padding:8px 10px}
+  /* if it still does not fit, the two buttons stay in view at the bottom and only the rest scrolls */
+  .ck-sub .ck-dlb{position:sticky;bottom:-16px;z-index:2;margin:0 -16px -16px;padding:10px 16px 16px;background:var(--raised);border-top:1px solid var(--border-soft)}
+}
 @media (max-width:520px){ .ck-dlb{flex-direction:column-reverse;align-items:stretch} .ck-dlb .btn{width:100%} }
 .ck-side{padding:14px;display:grid;gap:14px}
 @media (min-width:980px){ .ck-side{grid-template-columns:minmax(220px,280px) minmax(0,1fr);align-items:start;gap:20px} }
@@ -2692,24 +2744,53 @@ dialog.ed-dlg{border-radius:var(--r-lg)}
 /* A room with a slider (user, Dec 2: "we have to scroll down to see products"): the slider, the room's heading and its
    two ends on the left (.rc-side), the products on the right (.rc-body), side by side when the card is 780px wide or
    more; one column on a narrower card. The slider keeps the photos' 3:2, so the whole room shows. */
-#pv-card{container-type:inline-size}
+#pv-card,#px-open{container-type:inline-size}
 .rc.rc-has-ba{grid-template-columns:1fr}
 .rc-side{display:flex;flex-direction:column;min-width:0}
-.rc-photo.rc-ba{flex:none;min-height:0;width:100%;height:auto;aspect-ratio:3/2}
+.rc-photo.rc-ba,.rc-side>.rc-photo{flex:none;min-height:0;width:100%;height:auto;aspect-ratio:3/2}
 .rc-sidebody{padding:clamp(16px,2.2vw,24px);display:grid;gap:14px;align-content:start}
 @media (min-width:821px){
-  #pv-card .rc.rc-has-ba{height:auto}
-  #pv-card .rc-has-ba .rc-photo.rc-ba{height:auto}
-  #pv-card .rc-has-ba .rc-body>.wb{max-height:440px}
+  #pv-card .rc.rc-has-ba,#px-open .rc.rc-has-ba{height:auto}
+  #pv-card .rc-has-ba .rc-photo.rc-ba,#pv-card .rc-has-ba .rc-side>.rc-photo,#px-open .rc-has-ba .rc-photo.rc-ba,#px-open .rc-has-ba .rc-side>.rc-photo{height:auto}
+  #pv-card .rc-has-ba .rc-body>.wb,#px-open .rc-has-ba .rc-body>.wb{max-height:440px}
 }
 @container (min-width:780px){
   .rc.rc-has-ba{grid-template-columns:minmax(0,11fr) minmax(0,9fr)}
   .rc-has-ba .rc-side{border-right:1px solid var(--border)}
   /* The products add nothing to the card's height: the left column sets it and the list scrolls inside */
-  #pv-card .rc-has-ba .rc-body{height:0;min-height:100%}
-  #pv-card .rc-has-ba .rc-body>.wb{max-height:none}
-  #pv-card .rc-has-ba .wb-hd{border-top-color:transparent}
+  #pv-card .rc-has-ba .rc-body,#px-open .rc-has-ba .rc-body{height:0;min-height:100%}
+  #pv-card .rc-has-ba .rc-body>.wb,#px-open .rc-has-ba .rc-body>.wb{max-height:none}
+  #pv-card .rc-has-ba .wb-hd,#px-open .rc-has-ba .wb-hd{border-top-color:transparent}
 }
 .rc-ba .cmp-tag,.rc-ba-note{transition:opacity var(--fast) var(--ease-out)}
 .rc-ba .cmp.ba-b .cmp-tag-a,.rc-ba .cmp.ba-b .rc-ba-note,.rc-ba .cmp.ba-a .cmp-tag-b{opacity:0}
 @media (max-width:640px){ .rc-ba-more{display:none} }
+
+/* Every photo of the room in the presentation (user, Dec 3, 2026; roomcard.js, presentation.js): the one on show is big
+   (the slider when it has an after picture, else the photo in the same 3:2 box), with previous, next and full size on
+   it, and a strip of all the room's photos under it. Only the floating buttons get a shadow (DESIGN.md). */
+.rc-plain .rc-own{position:absolute;left:10px;top:10px;z-index:2;padding:4px 9px;border-radius:var(--r-sm);background:rgba(30,30,30,.72);color:#fff;font-size:.78rem;font-weight:600;pointer-events:none}
+/* previous, next and full size (user, Dec 3: smaller, same colours): 32px, white with a dark icon; each keeps a 44px tap
+   area round it (::before) */
+.rc-nav,.rc-full{position:absolute;z-index:4;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;background:rgba(255,255,255,.94);color:var(--text);box-shadow:var(--shadow-float);cursor:pointer;transition:background var(--fast) var(--ease-out),transform var(--fast) var(--ease-out)}
+.rc-nav::before,.rc-full::before{content:"";position:absolute;inset:-6px}
+.rc-nav svg,.rc-full svg{width:14px;height:14px}
+.rc-nav{top:50%;margin-top:-16px;border-radius:50%}
+.rc-prev{left:8px}
+.rc-next{right:8px}
+.rc-prev svg{transform:rotate(180deg)}
+.rc-full{left:8px;bottom:8px;border-radius:var(--r-sm)}
+.rc-nav:hover,.rc-full:hover{background:#fff}
+.rc-nav:active,.rc-full:active{transform:scale(.92)}
+.rc-nav:focus-visible,.rc-full:focus-visible{outline:2px solid var(--deep-forest);outline-offset:2px}
+.rc-shots{display:grid;gap:8px;padding:12px clamp(16px,2.2vw,24px) 16px;border-top:1px solid var(--border-soft)}
+.rc-shots-l{margin:0;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rc-shots-l span{letter-spacing:0;text-transform:none;font-weight:500;font-variant-numeric:tabular-nums}
+.rc-shots-row{display:flex;gap:8px;overflow-x:auto;padding:3px;margin:-3px}
+.rc-shot{flex:none;width:64px;height:48px;padding:0;border:0;border-radius:var(--r-md);overflow:hidden;background:var(--sunken);cursor:pointer;opacity:.7;outline:2px solid transparent;outline-offset:1px;transition:opacity var(--fast) var(--ease-out),outline-color var(--fast) var(--ease-out)}
+.rc-shot img{display:block;width:100%;height:100%;object-fit:cover}
+.rc-shot:hover{opacity:1}
+.rc-shot[aria-pressed="true"]{opacity:1;outline-color:var(--deep-forest)}
+.rc-shot:focus-visible{opacity:1;outline-color:var(--deep-forest);box-shadow:0 0 0 4px rgba(32,59,56,.18)}
+@media print{ .rc-nav,.rc-full{display:none} .rc-shot{opacity:1} .rc-shots-row{flex-wrap:wrap;overflow:visible} }
+@media (prefers-reduced-motion:reduce){ .rc-nav,.rc-full,.rc-shot{transition:none} }

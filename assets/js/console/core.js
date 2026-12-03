@@ -270,7 +270,7 @@
     var ht = h1 && h1.cloneNode(true); if(ht) ht.querySelectorAll('.h-aside').forEach(function(x){ x.remove(); });
     doc.title = (ht ? ht.textContent.trim() + ' | ' : '') + 'Console | Renovation Intelligence';
   };
-  function permName(p){ if(Array.isArray(p)) return p.map(permName).join(', or '); var x = C.PERMS.filter(function(q){ return q[0] === p; })[0]; return x ? p + ' (' + x[1].charAt(0).toLowerCase() + x[1].slice(1) + ')' : p; }
+  function permName(p){ if(Array.isArray(p)) return p.map(permName).join(', or '); var x = C.PERMS.concat(C.ADMIN_CAPS).filter(function(q){ return q[0] === p; })[0]; return x ? p + ' (' + x[1].charAt(0).toLowerCase() + x[1].slice(1) + ')' : p; }
   function gate(){
     return '<div class="c-gate"><div class="c-gate-card"><span class="c-gate-ic">' + RI.icon('lock') + '</span><h1>The console is for Sam and his staff</h1><p class="muted">Log in with your staff account to continue.</p><div class="cta-row" style="justify-content:center"><a class="btn btn-primary" href="' + RI.url('login/') + '">Log in</a></div></div></div>';
   }
@@ -311,7 +311,7 @@
     ['Content', [['guidance', 'Guidance', '#/guidance', 'info', 'rulebook.view'], ['resources', 'Builder documents', '#/resources', 'file', 'content.edit'], ['blog', 'Blog', '#/blog', 'pencil', 'blog.edit']]],
     ['Changes', [['publish', 'Publish queue', '#/publish', 'refresh', ['rulebook.edit', 'pricing.edit', 'content.edit']], ['backtests', 'Back-tests', '#/backtests', 'clock', 'backtests.run']]],
     ['Customers', [['feedback', 'Contacts and feedback', '#/feedback', 'mail', 'contacts.export'], ['funnel', 'Funnel', '#/funnel', 'sliders', 'funnel.view'], ['referrals', 'Referrals', '#/referrals', 'share', 'users.view']]],
-    ['Admin', [['users', 'Users and staff', '#/users', 'user', 'users.view'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view']]]
+    ['Admin', [['users', 'Users and staff', '#/users', 'user', 'users.view'], ['aimodel', 'AI model', '#/ai-model', 'ai', 'publish'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view']]]
   ];
   function shell(active, bare){
     var side = doc.getElementById('con-side'), top = doc.getElementById('con-top'), m = C.me();
