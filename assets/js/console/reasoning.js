@@ -225,9 +225,11 @@
     C.set('sheets', S);
   });
   C.ruleText = function(code){ var r = C.get('rules', []).filter(function(x){ return x.code === code; })[0]; return r ? r.plain : ''; };
-  C.APPLY.rules = function(d){ var rs = C.get('rules', []); rs.forEach(function(r){ if(r.code === d.ref){ r.vals = d.after; r.v++; r.at = Date.now(); } }); C.set('rules', rs); };
+  C.APPLY.rules = function(d){ var rs = C.get('rules', []);
+    if(d.isNew){ if(!rs.some(function(r){ return r.code === d.ref; })) rs.push(Object.assign(C.copy(d.after), {v:1, status:'published', at:Date.now()})); C.set('rules', rs); return; }
+    rs.forEach(function(r){ if(r.code === d.ref){ r.vals = d.after; r.v++; r.at = Date.now(); } }); C.set('rules', rs); };
   C.APPLY.sheets = function(d){ var s = C.get('sheets', {}); if(s[d.ref]){ s[d.ref].threshold = d.after.threshold; s[d.ref].v++; s[d.ref].at = Date.now(); C.set('sheets', s); } };
-  C.BEFORE.rules = function(d){ var r = C.get('rules', []).filter(function(x){ return x.code === d.ref; })[0]; return r ? {v:r.v, before:C.copy(r.vals || [])} : null; };
+  C.BEFORE.rules = function(d){ if(d.isNew) return {v:0, before:null}; var r = C.get('rules', []).filter(function(x){ return x.code === d.ref; })[0]; return r ? {v:r.v, before:C.copy(r.vals || [])} : null; };
   C.BEFORE.sheets = function(d){ var s = (C.get('sheets', {}) || {})[d.ref]; return s ? {v:s.v, before:{threshold:s.threshold}} : null; };
 
   /* Lines across every run that use a rule, or fall in a family */
@@ -238,20 +240,149 @@
      what is waiting to publish. Then the twelve families beside the rules. Each rule reads as a sentence
      (when, then, unless), shows its values, how often it is used, its tests and its published version. */
   var RG_ICON = {guardrail:'shield', decision:'tool', heuristic:'ruler', workflow:'list'};
+
+  /* ---------- New rules (tech lead, Dec 4) ----------
+     An admin adds a rule as a draft: family, class, code, the sentence, plain words, reason, example, when/then/unless,
+     values Sam may tune and the tests that prove it. It waits in the publish queue and goes live as v1 when Sam
+     publishes it. A rule without a test cannot be published. */
+  C.newRuleDrafts = function(){ return C.queued().filter(function(d){ return d.area === 'rules' && d.isNew && d.after; }); };
+  C.ruleNeedsTest = function(d){ return !!(d && d.area === 'rules' && d.isNew && !((d.after || {}).tests || []).length); };
+  function draftRule(d){ return Object.assign(C.copy(d.after), {v:0, at:d.at, isNew:true}); }
+  /* The next free number after the highest ...RULE-n code, so the suggestion never clashes */
+  function nextCode(){
+    var n = 0; C.get('rules', []).concat(C.newRuleDrafts().map(function(d){ return d.after; })).forEach(function(r){ var m = /RULE-(\d+)$/.exec(r.code || ''); if(m) n = Math.max(n, +m[1]); });
+    return 'RULE-' + ('00' + (n + 1)).slice(-3);
+  }
+  function ruleForm(a0, fam0, done){
+    var edit = !!a0, esc = RI.esc;
+    var a = a0 ? C.copy(a0) : {code:nextCode(), fam:fam0 || 'F06', cls:'decision', text:'', plain:'', reason:'', ex:'', when:'', then:'', unless:'', vals:[], tests:[]};
+    var vals = (a.vals || []).map(function(x){ return {k:x.k, v:x.v, unit:x.unit || ''}; });
+    var sec = function(n, title, body, opt){ return '<section class="pf-sec"><h3 class="pf-h"><span>' + n + '</span>' + title + (opt ? '<small class="rn-opt">Optional</small>' : '') + '</h3>' + body + '</section>'; };
+    var fld = function(id, label, val, ph, help, area){ return '<div class="field"><label for="' + id + '">' + label + '</label>' +
+      (area ? '<textarea class="input" id="' + id + '" rows="2" placeholder="' + ph + '">' + esc(val || '') + '</textarea>' : '<input class="input" id="' + id + '" value="' + esc(val || '') + '" placeholder="' + ph + '" autocomplete="off">') +
+      '<span class="err"></span>' + (help ? '<span class="help">' + help + '</span>' : '') + '</div>'; };
+    var d = C.dialog(edit ? 'Edit the new rule' : 'Add a rule',
+      '<form class="ax-scroll pf rn-form" id="rn-form" novalidate>' +
+        '<div class="pf-pre" aria-hidden="true"><span class="pf-pre-k">Preview</span><div class="rn-card" id="rn-pv"></div></div>' +
+        sec(1, 'Where it belongs',
+          '<div class="field"><label for="rn-fam">Family</label><span class="c-select pf-wide"><select id="rn-fam">' + C.FAMILIES.map(function(f){ return '<option value="' + f[0] + '"' + (f[0] === a.fam ? ' selected' : '') + '>' + f[0] + ' ' + esc(f[1]) + '</option>'; }).join('') + '</select></span><span class="help" id="rn-famh"></span></div>' +
+          '<div class="field"><span class="flabel">Class</span><div class="pf-tcs rn-cls" role="radiogroup" aria-label="Class">' + Object.keys(C.CLASSES).map(function(k){
+            return '<label class="pf-tc"><input type="radio" name="rn-cls" value="' + k + '"' + (k === a.cls ? ' checked' : '') + '><span class="pf-tc-h">' + RI.icon(RG_ICON[k], 'i-sm') + C.CLASSES[k][0] + '</span><small>' + C.CLASSES[k][1] + '</small></label>'; }).join('') + '</div></div>' +
+          fld('rn-code', 'Code', a.code, 'For example BA-RULE-049', 'Suggested. Put the work type letters in front if it has one, for example BA-RULE-049. It must be new.')) +
+        sec(2, 'The rule',
+          fld('rn-text', 'Rule statement', a.text, 'For example: Cracked tiles in a sound floor: repair, do not replace', '', true) +
+          fld('rn-plain', 'In plain words', a.plain, 'For example: Repair a few cracked tiles') +
+          fld('rn-reason', 'Why it exists', a.reason, 'For example: A sound floor does not need replacing for a few tiles', '', true) +
+          fld('rn-ex', 'Worked example', a.ex, 'For example: Two cracked tiles in a 1990 kitchen are replaced one by one', '', true)) +
+        sec(3, 'When, then, unless',
+          fld('rn-when', 'When', a.when, 'The situation it applies to') + fld('rn-then', 'Then', a.then, 'What the engine does') + fld('rn-unless', 'Unless', a.unless, 'The exception, if there is one'), true) +
+        sec(4, 'Values Sam may tune', '<div class="rn-vals" id="rn-vals"></div><button type="button" class="btn btn-secondary btn-sm rn-addv" id="rn-addv">' + RI.icon('plus','i-sm') + 'Add a value</button><p class="pl-help">Numbers Sam can change later as a draft, without a developer.</p>', true) +
+        sec(5, 'Tests that prove it', '<div class="field"><label for="rn-tests">Test names <span class="opt">(one per line)</span></label><textarea class="input rn-mono" id="rn-tests" rows="3" placeholder="test_ba_rule_049_repairs_cracked_tiles">' + esc((a.tests || []).join('\n')) + '</textarea><span class="err"></span></div>' +
+          C.note('A rule without a test cannot be published. A developer can add the test later; the draft waits until then.')) +
+      '</form><div class="ax-foot pf-foot"><p class="pf-fn">' + RI.icon('info','i-sm') + '<span>Saves a draft. Only Sam publishes it; it goes live as version 1.</span></p><div class="ax-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" form="rn-form" class="btn btn-primary">' + RI.icon('check','i-sm') + (edit ? 'Save the draft' : 'Save as a draft') + '</button></div></div>');
+    d.classList.add('dlg-drawer'); RI.fillIcons(d);
+    var q = function(id){ return d.querySelector('#' + id); };
+    function drawVals(){
+      var box = q('rn-vals');
+      box.innerHTML = vals.length ? vals.map(function(x, i){
+        return '<div class="rn-vrow"><div class="field"><label for="rn-vk' + i + '">Name</label><input class="input" id="rn-vk' + i + '" data-vk="' + i + '" value="' + esc(x.k || '') + '" placeholder="For example: Tiles repaired up to" autocomplete="off"><span class="err"></span></div>' +
+          '<div class="field"><label for="rn-vv' + i + '">Value</label><input class="input" id="rn-vv' + i + '" data-vv="' + i + '" inputmode="decimal" value="' + (x.v == null ? '' : esc(String(x.v))) + '" placeholder="4" autocomplete="off"><span class="err"></span></div>' +
+          '<div class="field"><label for="rn-vu' + i + '">Unit</label><input class="input" id="rn-vu' + i + '" data-vu="' + i + '" value="' + esc(x.unit || '') + '" placeholder="tiles" autocomplete="off"></div>' +
+          '<button type="button" class="rn-vx" data-vx="' + i + '" aria-label="Remove this value">' + RI.icon('trash','i-sm') + '</button></div>'; }).join('')
+        : '<p class="rn-none">No values. Most rules have none.</p>';
+      RI.fillIcons(box);
+    }
+    function cur(){
+      var g = function(id){ return q(id).value.trim(); };
+      return {code:g('rn-code').toUpperCase(), fam:q('rn-fam').value, cls:(d.querySelector('input[name="rn-cls"]:checked') || {}).value || 'decision',
+        text:g('rn-text'), plain:g('rn-plain'), reason:g('rn-reason'), ex:g('rn-ex'), when:g('rn-when'), then:g('rn-then'), unless:g('rn-unless'),
+        vals:vals.filter(function(x){ return String(x.k || '').trim() || String(x.v == null ? '' : x.v).trim(); }).map(function(x){ return {k:String(x.k || '').trim(), v:+x.v, unit:String(x.unit || '').trim()}; }),
+        tests:q('rn-tests').value.split('\n').map(function(t){ return t.trim(); }).filter(Boolean)};
+    }
+    function preview(){
+      var r = cur(), f = C.FAMILIES.filter(function(x){ return x[0] === r.fam; })[0];
+      q('rn-famh').textContent = f ? f[2] : '';
+      q('rn-pv').innerHTML = '<span class="rg-ic">' + RI.icon(RG_ICON[r.cls], 'i-sm') + '</span><span class="rg-body"><span class="rg-top"><code>' + esc(r.code || 'CODE') + '</code><span class="rg-cls">' + C.CLASSES[r.cls][0] + '</span><span class="lb lb-new">New</span></span>' +
+        '<b class="rg-t' + (r.text ? '' : ' rn-ph') + '">' + esc(r.text || 'The rule statement') + '</b><span class="rg-p">' + esc(r.plain || 'In plain words') + '</span>' +
+        (r.when || r.then ? '<span class="rg-wtu"><span><em>When</em>' + esc(r.when) + '</span><span><em>Then</em>' + esc(r.then) + '</span>' + (r.unless ? '<span><em>Unless</em>' + esc(r.unless) + '</span>' : '') + '</span>' : '') +
+        (r.vals.length ? '<span class="rg-vals">' + r.vals.map(function(x){ return '<span>' + RI.icon('sliders','i-sm') + esc(x.k || 'Value') + ' <b>' + (isNaN(x.v) ? '' : x.v) + ' ' + esc(x.unit) + '</b></span>'; }).join('') + '</span>' : '') +
+        '<span class="rn-pt' + (r.tests.length ? '' : ' warn') + '">' + RI.icon(r.tests.length ? 'check' : 'warn','i-sm') + (r.tests.length ? r.tests.length + (r.tests.length === 1 ? ' test' : ' tests') : 'Needs a test') + '</span></span>';
+      RI.fillIcons(q('rn-pv'));
+    }
+    d.addEventListener('input', function(e){
+      var t = e.target, i;
+      if((i = t.getAttribute('data-vk')) != null) vals[+i].k = t.value;
+      else if((i = t.getAttribute('data-vv')) != null) vals[+i].v = t.value;
+      else if((i = t.getAttribute('data-vu')) != null) vals[+i].unit = t.value;
+      if(t.closest && t.closest('.field.invalid')) RI.form.setInvalid(t, '');
+      preview();
+    });
+    d.addEventListener('change', preview);
+    d.addEventListener('click', function(e){
+      if(e.target.closest('#rn-addv')){ vals.push({k:'', v:'', unit:''}); drawVals(); preview(); var nk = q('rn-vk' + (vals.length - 1)); if(nk) nk.focus(); return; }
+      var x = e.target.closest('[data-vx]'); if(x){ vals.splice(+x.getAttribute('data-vx'), 1); drawVals(); preview(); q('rn-addv').focus(); }
+    });
+    q('rn-form').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var r = cur(), bad = null;
+      var fail = function(id, msg){ var el = q(id); if(!bad) bad = el; RI.form.setInvalid(el, msg); };
+      var taken = C.get('rules', []).some(function(x){ return x.code === r.code; }) || C.newRuleDrafts().some(function(x){ return x.ref === r.code && !(edit && a0.code === r.code); });
+      if(!r.code) fail('rn-code', 'Give the rule a code, for example BA-RULE-049.');
+      else if(!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(r.code)) fail('rn-code', 'Use capital letters, numbers and dashes only, for example BA-RULE-049.');
+      else if(taken) fail('rn-code', 'This code is already used. Choose a new one.');
+      if(!r.text) fail('rn-text', 'Write the rule as one sentence.');
+      if(!r.plain) fail('rn-plain', 'Say it in a few plain words.');
+      if(!r.reason) fail('rn-reason', 'Say why the rule exists.');
+      if(!r.ex) fail('rn-ex', 'Add one worked example.');
+      if(r.when && !r.then) fail('rn-then', 'Say what the engine does then.');
+      if(!r.when && (r.then || r.unless)) fail('rn-when', 'Say when it applies.');
+      vals.forEach(function(x, i){ var k = String(x.k || '').trim(), v = String(x.v == null ? '' : x.v).trim(); if(!k && !v) return; if(!k) fail('rn-vk' + i, 'Name the value.'); if(v === '' || isNaN(+v)) fail('rn-vv' + i, 'Enter a number.'); });
+      if(bad){ bad.focus(); bad.scrollIntoView({block:'center'}); return; }
+      if(!r.when){ delete r.when; delete r.then; delete r.unless; }
+      /* the reason window opens over the drawer, so Cancel there keeps everything typed */
+      C.askWhy('New rule ' + r.code, r.text, function(why){
+        if(edit && a0.code !== r.code){ var od = C.draftFor('rules', a0.code); if(od) C.setDraft(od.id, {status:'replaced', doneAt:Date.now(), doneBy:C.me().name, note:''}); }
+        C.addDraft({area:'rules', ref:r.code, isNew:true, title:'New rule ' + r.code, summary:r.text, after:r, why:why});
+        d.close(); RI.toast(r.tests.length ? 'Saved as a draft. It waits in the publish queue.' : 'Saved as a draft. It needs a test before Sam can publish it.', 'check');
+        if(done) done(r);
+      });
+    });
+    drawVals(); preview();
+    setTimeout(function(){ q('rn-fam').focus({preventScroll:true}); }, 40); /* the top first: the preview and where it belongs */
+  }
+  /* A new rule's page before it is published: what it says, from its draft, with Edit the draft */
+  function draftPage(view, d){
+    var r = draftRule(d), esc = RI.esc, fam = C.FAMILIES.filter(function(f){ return f[0] === r.fam; })[0] || [r.fam, ''], t = r.tests || [], vs = r.vals || [];
+    view.innerHTML = C.page({back:['#/rules','Rules and families'], kicker:'<code>' + esc(r.code) + '</code> · ' + fam[0] + ' ' + esc(fam[1]), title:esc(r.text), sub:'In plain words: ' + esc(r.plain) + '.',
+      actions:'<span class="cls cls-' + r.cls + '">' + C.CLASSES[r.cls][0] + '</span><span class="lb lb-new">New</span>' + C.lbl('queued') + (C.can('rulebook.edit') ? '<button type="button" class="btn btn-secondary btn-sm" id="rn-edit">' + RI.icon('pencil','i-sm') + 'Edit the draft</button>' : ''),
+      body:C.draftBar('rules', r.code) + '<div class="ru-grid">' +
+        '<section class="c-card"><header><h2>Why it exists</h2></header><p>' + esc(r.reason) + '</p><h3 class="ru-h3">Worked example</h3><p>' + esc(r.ex) + '</p>' +
+          (r.when ? '<dl class="ru-wtu"><div><dt>When</dt><dd>' + esc(r.when) + '</dd></div><div><dt>Then</dt><dd>' + esc(r.then) + '</dd></div>' + (r.unless ? '<div><dt>Unless</dt><dd>' + esc(r.unless) + '</dd></div>' : '') + '</dl>' : '') + '</section>' +
+        '<section class="c-card"><header><h2>Values Sam may tune</h2></header>' + (vs.length ? '<p class="rg-vals">' + vs.map(function(x){ return '<span>' + RI.icon('sliders','i-sm') + esc(x.k) + ' <b>' + x.v + ' ' + esc(x.unit) + '</b></span>'; }).join('') + '</p>' : '<p class="small muted">This rule has no values to tune.</p>') + '</section>' +
+        '<section class="c-card"><header><h2>Tests that prove it</h2>' + (t.length ? '<span class="rel rel-ok">' + t.length + ' named</span>' : '<span class="lb lb-queued">Needs a test</span>') + '</header>' +
+          (t.length ? '<ul class="ru-tests">' + t.map(function(x){ return '<li>' + RI.icon('check','i-sm') + '<code>' + esc(x) + '</code></li>'; }).join('') + '</ul>' + C.note('The tests run before Sam publishes.')
+            : C.note('A rule without a test cannot be published. A developer writes the test; then add its name to this draft.', 'warn')) + '</section>' +
+        '<section class="c-card"><header><h2>Versions</h2></header><p class="small muted">Not published yet. It goes live as version 1 when Sam publishes it.</p></section></div>'});
+    RI.fillIcons(view);
+    var eb = view.querySelector('#rn-edit'); if(eb) eb.addEventListener('click', function(){ ruleForm(r, null, function(n){ C.go('#/rules/' + encodeURIComponent(n.code)); }); });
+    C.crumb(r.code);
+  }
   C.route('/rules', function(view){
-    var rules = C.get('rules', []), q0 = C.query(), st = {fam:q0.fam || 'all', cls:'all', q:'', only:q0.only || 'all', sort:'code'};
+    var pub = C.get('rules', []), q0 = C.query(), st = {fam:q0.fam || 'all', cls:'all', q:'', only:q0.only || 'all', sort:'code'};
+    /* new rules waiting to publish show in their family too (marked New) */
+    var rules = pub.concat(C.newRuleDrafts().filter(function(d){ return !pub.some(function(r){ return r.code === d.ref; }); }).map(draftRule)), canNew = C.can('rulebook.edit');
     var FAM = {}; C.FAMILIES.forEach(function(f){ FAM[f[0]] = f; });
     var lines = allLines(), USED = {}; lines.forEach(function(l){ if(l.rule) USED[l.rule] = (USED[l.rule] || 0) + 1; });
     var used = function(r){ return USED[r.code] || 0; };
-    var queued = function(r){ return !!C.draftFor('rules', r.code); };
-    var tunable = function(r){ return (r.vals || []).length > 0; };
+    var queued = function(r){ return !!r.isNew || !!C.draftFor('rules', r.code); };
+    var tunable = function(r){ return !r.isNew && (r.vals || []).length > 0; };
     var match = function(r, fam, cls, only){ var v = st.q.toLowerCase();
       return (fam === 'all' || r.fam === fam) && (cls === 'all' || r.cls === cls) && (only === 'all' || (only === 'tunable' ? tunable(r) : only === 'queued' ? queued(r) : r.cls === only)) &&
         (!v || (r.code + ' ' + r.text + ' ' + r.plain + ' ' + (r.when || '') + ' ' + (r.then || '')).toLowerCase().indexOf(v) > -1); };
     var count = function(fam, cls, only){ return rules.filter(function(r){ return match(r, fam, cls, only == null ? st.only : only); }).length; };
     var TOTAL = 221, nG = rules.filter(function(r){ return r.cls === 'guardrail'; }).length, nT = rules.filter(tunable).length, nQ = rules.filter(queued).length;
 
-    view.innerHTML = C.page({kicker:'Rulebook', title:'Rules and families', sub:'Every rule the engine follows, in twelve families. Each has a reason, a worked example, a version and the tests that prove it. A rule without a test cannot be published.',
+    view.innerHTML = C.page({kicker:'Rulebook', title:'Rules and families', actions:canNew ? '<button type="button" class="btn btn-primary" id="rg-new">' + RI.icon('plus','i-sm') + 'New rule</button>' : '', sub:'Every rule the engine follows, in twelve families. Each has a reason, a worked example, a version and the tests that prove it. A rule without a test cannot be published.',
       body:'<div class="rk-band" id="rk-band"></div>' +
         '<div class="rf-layout"><aside class="rf-side" aria-label="Rule families"><p class="rf-side-h">Families</p><div class="rf-fams" id="rf-fams" role="radiogroup" aria-label="Family"></div></aside>' +
         '<section class="rf-main" aria-live="polite"><div class="rf-head" id="rf-head"></div>' +
@@ -259,14 +390,14 @@
             '<label class="c-select rg-sort"><span class="sr">Sort</span><select id="rg-sort"><option value="code">Sort by code</option><option value="used">Most used first</option><option value="recent">Recently changed</option></select></label></div>' +
           '<div class="rf-cls" id="rf-cls" role="radiogroup" aria-label="Class"></div><div id="rg-active"></div>' +
           '<div id="rf-list"></div></section></div>' +
-        '<p class="rk-foot">' + C.lbl('sample') + '<span>A sample of ' + rules.length + ' rules from the developer guide: the core rules, the approved component rules, and the dependency and quantity rules. The rest load from Sam\'s grouped list.</span></p>'});
+        '<p class="rk-foot">' + C.lbl('sample') + '<span>A sample of ' + pub.length + ' rules from the developer guide: the core rules, the approved component rules, and the dependency and quantity rules. The rest load from Sam\'s grouped list.</span></p>'});
 
     function band(){
-      var pct = Math.round(rules.length / TOTAL * 100);
+      var pct = Math.round(pub.length / TOTAL * 100);
       var card = function(o){ return '<button type="button" class="rk-card' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : '') + '"' + (o.only ? ' data-only="' + o.only + '" aria-pressed="' + !!o.on + '"' : ' disabled') + '>' +
         '<span class="rk-h"><span class="rk-ic">' + RI.icon(o.icon, 'i-sm') + '</span>' + o.label + '</span><span class="rk-v"><b>' + o.value + '</b>' + (o.of ? '<small>of ' + o.of + '</small>' : '') + '</span>' + (o.bar != null ? '<span class="rk-bar" aria-hidden="true"><i style="width:' + o.bar + '%"></i></span>' : '') + '<span class="rk-f">' + o.foot + '</span></button>'; };
       doc.getElementById('rk-band').innerHTML =
-        card({icon:'file', label:'Rulebook loaded', value:rules.length, of:TOTAL, bar:pct, foot:pct + '% loaded. ' + (TOTAL - rules.length) + ' more to come'}) +
+        card({icon:'file', label:'Rulebook loaded', value:pub.length, of:TOTAL, bar:pct, foot:pct + '% loaded. ' + Math.max(0, TOTAL - pub.length) + ' more to come'}) +
         card({icon:'shield', label:'Guardrails', value:nG, foot:'Must never be broken', only:'guardrail', on:st.only === 'guardrail'}) +
         card({icon:'sliders', label:'Values to tune', value:nT, foot:'Rules with values Sam can change as a draft', only:'tunable', on:st.only === 'tunable'}) +
         card({icon:'clock', label:'Waiting to publish', value:nQ, foot:nQ ? 'Rule drafts in the publish queue' : 'No rule draft is waiting', only:'queued', on:st.only === 'queued', cls:nQ ? 'dark' : ''});
@@ -276,17 +407,18 @@
       return '<span class="rg-wtu"><span><em>When</em>' + RI.esc(r.when) + '</span><span><em>Then</em>' + RI.esc(r.then) + '</span>' + (r.unless ? '<span><em>Unless</em>' + RI.esc(r.unless) + '</span>' : '') + '</span>';
     }
     function row(r){
-      var t = (r.tests || []).length, u = used(r), dr = C.draftFor('rules', r.code), f = FAM[r.fam];
-      return '<li><a class="rg-row' + (r.cls === 'guardrail' ? ' is-guard' : '') + '" href="#/rules/' + r.code + '">' +
+      var t = (r.tests || []).length, u = used(r), dr = r.isNew ? null : C.draftFor('rules', r.code), f = FAM[r.fam];
+      return '<li><a class="rg-row' + (r.cls === 'guardrail' ? ' is-guard' : '') + (r.isNew ? ' is-new' : '') + '" href="#/rules/' + encodeURIComponent(r.code) + '" data-code="' + RI.esc(r.code) + '">' +
         '<span class="rg-ic" title="' + C.CLASSES[r.cls][0] + ': ' + C.CLASSES[r.cls][1] + '">' + RI.icon(RG_ICON[r.cls], 'i-sm') + '</span>' +
         '<span class="rg-body"><span class="rg-top"><code>' + r.code + '</code><span class="rg-cls">' + C.CLASSES[r.cls][0] + '</span>' + (st.fam === 'all' ? '' : '') + '</span>' +
           '<b class="rg-t">' + RI.esc(r.text) + '</b><span class="rg-p">' + RI.esc(r.plain) + '</span>' + wtu(r) +
           (tunable(r) ? '<span class="rg-vals">' + r.vals.map(function(x){ return '<span>' + RI.icon('sliders', 'i-sm') + RI.esc(x.k) + ' <b>' + x.v + ' ' + RI.esc(x.unit) + '</b></span>'; }).join('') + '</span>' : '') + '</span>' +
         '<span class="rg-meta">' +
-          '<span class="rg-st"><span class="lb lb-pub">Published <span class="lb-v">v' + r.v + '</span></span>' + (dr ? '<span class="rlb-qline">' + RI.icon('clock', 'i-sm') + 'v' + (r.v + 1) + ' in the queue</span>' : '') + '</span>' +
-          '<span class="rg-m">' + RI.icon(t ? 'check' : 'warn', 'i-sm') + t + (t === 1 ? ' test' : ' tests') + '</span>' +
+          '<span class="rg-st">' + (r.isNew ? '<span class="lb lb-new">New</span><span class="rlb-qline">' + RI.icon('clock', 'i-sm') + 'Waiting to publish</span>'
+            : '<span class="lb lb-pub">Published <span class="lb-v">v' + r.v + '</span></span>' + (dr ? '<span class="rlb-qline">' + RI.icon('clock', 'i-sm') + 'v' + (r.v + 1) + ' in the queue</span>' : '')) + '</span>' +
+          (r.isNew && !t ? '<span class="rg-m rg-need">' + RI.icon('warn', 'i-sm') + 'Needs a test</span>' : '<span class="rg-m">' + RI.icon(t ? 'check' : 'warn', 'i-sm') + t + (t === 1 ? ' test' : ' tests') + '</span>') +
           '<span class="rg-m' + (u ? ' used' : '') + '">' + RI.icon('house', 'i-sm') + (u ? 'Used on ' + u + (u === 1 ? ' line' : ' lines') : 'Not used yet') + '</span>' +
-          '<span class="rg-m">' + RI.icon('clock', 'i-sm') + 'Changed ' + C.ago(r.at) + '</span>' +
+          '<span class="rg-m">' + RI.icon('clock', 'i-sm') + (r.isNew ? 'Saved ' : 'Changed ') + C.ago(r.at) + '</span>' +
         '</span><span class="rg-go">' + RI.icon('chev', 'i-sm') + '</span></a></li>';
     }
     function sorted(list){
@@ -325,6 +457,9 @@
     function pickFam(fam){ st.fam = fam; history.replaceState(null, '', '#/rules' + (fam === 'all' ? '' : '?fam=' + fam)); draw();
       var b = view.querySelector('#rf-fams [aria-checked="true"]'); if(b && b.scrollIntoView) b.scrollIntoView({block:'nearest', inline:'nearest'}); }
     view.addEventListener('click', function(e){
+      /* New rule: the drawer; once saved, the list opens at its family with the new row lit for a moment */
+      if(e.target.closest('#rg-new')){ ruleForm(null, st.fam !== 'all' ? st.fam : null, function(r){ history.replaceState(null, '', '#/rules?fam=' + r.fam); C.render();
+        setTimeout(function(){ var a = doc.querySelector('.rg-row[data-code="' + r.code + '"]'); if(a){ a.scrollIntoView({block:'center'}); a.classList.add('rn-flash'); a.focus({preventScroll:true}); } }, 80); }); return; }
       var ob = e.target.closest('[data-only]'); if(ob){ var o = ob.getAttribute('data-only'); st.only = st.only === o ? 'all' : o; if(o === 'guardrail' && st.only === 'guardrail') st.cls = 'all'; draw(); return; }
       var fb = e.target.closest('[data-fam]'); if(fb){ pickFam(fb.getAttribute('data-fam')); return; }
       var cb = e.target.closest('[data-cls]'); if(cb){ st.cls = cb.getAttribute('data-cls'); if(st.only === 'guardrail') st.only = 'all'; draw(); }
@@ -341,7 +476,8 @@
 
   C.route('/rules/:code', function(view, p){
     var r = C.get('rules', []).filter(function(x){ return x.code === p.code; })[0];
-    if(!r){ view.innerHTML = C.page({title:'That rule is not in the sample registry', back:['#/rules','Rules and families']}); return; }
+    if(!r){ var nd = C.newRuleDrafts().filter(function(x){ return x.ref === p.code; })[0]; if(nd){ draftPage(view, nd); return; }
+      view.innerHTML = C.page({title:'That rule is not in the sample registry', back:['#/rules','Rules and families']}); return; }
     var fam = C.FAMILIES.filter(function(f){ return f[0] === r.fam; })[0], used = allLines().filter(function(l){ return l.rule === r.code; }), edit = null, canEdit = C.can('rulebook.edit');
     view.innerHTML = C.page({back:['#/rules','Rules and families'], kicker:'<code>' + r.code + '</code> · ' + fam[0] + ' ' + fam[1], title:RI.esc(r.text), sub:'In plain words: ' + RI.esc(r.plain) + '.',
       actions:'<span class="cls cls-' + r.cls + '">' + C.CLASSES[r.cls][0] + '</span>' + C.lbl('published', 'v' + r.v),

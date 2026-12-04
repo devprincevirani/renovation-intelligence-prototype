@@ -21,23 +21,25 @@
   ];
   var COMPK = {}; COMP.forEach(function(c){ COMPK[c.k] = c; });
   /* Room templates (sample, for Sam): what each type of room usually has. A row: estimate line, component, name,
-     a short line, how it usually looks (kept, not shown), and whether to ask when no photo shows it. */
+     a short line, how it usually looks (kept, not shown), and whether to ask when no photo shows it. A 7th value is an
+     allowance (Sam, Dec 1; doc section 5): a set number per room, never asked and never looked for in the photos.
+     Outlets, 4 per room, in every inside room. Which other assemblies get one is for Sam to decide. */
   var TPL = {
     kitchen:[['k1','kitchen','Base and wall cabinets','Painted wood','worn',0], ['k2','kitchen','Countertop','Plastic laminate','worn',0], ['k3','kitchen','Sink and faucet','Double sink','worn',0],
-      ['k4','kitchen','Backsplash','Tile','good',1], ['k5','floor','Floor','Vinyl tile','worn',0], ['w1-kitchen','paint','Walls and ceiling','Painted plaster','good',0], ['k6','elec','Ceiling light','Flush fixture','worn',1]],
+      ['k4','kitchen','Backsplash','Tile','good',1], ['k5','floor','Floor','Vinyl tile','worn',0], ['w1-kitchen','paint','Walls and ceiling','Painted plaster','good',0], ['k6','elec','Ceiling light','Flush fixture','worn',1], ['k-out','elec','Outlets','Standard outlets','good',0,4]],
     hallway:[['hw1','floor','Floor','Carpet','worn',0], ['hw2','trim','Baseboard','Painted wood','worn',0], ['w1-hallway','paint','Walls and ceiling','Painted plaster','worn',0],
-      ['w2-hallway','doors','Interior doors','Hollow-core slab','good',0], ['w3-hallway','elec','Light fixtures','Ceiling','worn',0]],
+      ['w2-hallway','doors','Interior doors','Hollow-core slab','good',0], ['w3-hallway','elec','Light fixtures','Ceiling','worn',0], ['hw-out','elec','Outlets','Standard outlets','good',0,4]],
     living:[['l1','floor','Floor','Carpet','worn',0], ['l2','trim','Baseboard','Painted wood','worn',0], ['w1-living','paint','Walls and ceiling','Painted plaster','worn',0],
-      ['w2-living','doors','Interior doors','Hollow-core slab','good',0], ['w3-living','elec','Light fixtures','Ceiling and wall','worn',0]],
+      ['w2-living','doors','Interior doors','Hollow-core slab','good',0], ['w3-living','elec','Light fixtures','Ceiling and wall','worn',0], ['l-out','elec','Outlets','Standard outlets','good',0,4]],
     bedrooms:[['b1','floor','Floor','Carpet','worn',0], ['b2','doors','Closet doors','Bifold','worn',1], ['w2-bedrooms','doors','Door','Hollow-core slab','good',0],
-      ['w1-bedrooms','paint','Walls and ceiling','Painted plaster','worn',0], ['w3-bedrooms','elec','Light fixture','Ceiling','worn',0]],
+      ['w1-bedrooms','paint','Walls and ceiling','Painted plaster','worn',0], ['w3-bedrooms','elec','Light fixture','Ceiling','worn',0], ['b-out','elec','Outlets','Standard outlets','good',0,4]],
     hallbath:[['h1','bath','Tub and surround','Tub with tile walls','worn',0], ['h2','bath','Vanity and top','Vanity with a top','worn',0], ['h3','bath','Toilet','Floor mounted','worn',1],
-      ['w1-hallbath','paint','Walls and ceiling','Painted plaster','worn',0], ['w2-hallbath','doors','Door','Slab','good',0], ['w3-hallbath','elec','Light fixtures','Vanity and ceiling','worn',0]],
-    halfbath:[['f1','bath','Vanity and faucet','Small vanity','worn',0], ['w1-halfbath','paint','Walls and ceiling','Painted plaster','worn',0], ['w2-halfbath','doors','Door','Slab','good',0], ['w3-halfbath','elec','Light fixture','Vanity light','worn',0]],
+      ['w1-hallbath','paint','Walls and ceiling','Painted plaster','worn',0], ['w2-hallbath','doors','Door','Slab','good',0], ['w3-hallbath','elec','Light fixtures','Vanity and ceiling','worn',0], ['h-out','elec','Outlets','Standard outlets','good',0,4]],
+    halfbath:[['f1','bath','Vanity and faucet','Small vanity','worn',0], ['w1-halfbath','paint','Walls and ceiling','Painted plaster','worn',0], ['w2-halfbath','doors','Door','Slab','good',0], ['w3-halfbath','elec','Light fixture','Vanity light','worn',0], ['f-out','elec','Outlets','Standard outlets','good',0,4]],
     basement:[['s1','floor','Floor','Carpet','worn',0], ['s2','paint','Wall paneling','Wood paneling','worn',0], ['w1-basement','paint','Walls and ceiling','Painted','worn',0],
-      ['w2-basement','doors','Interior doors','Slab','good',0], ['w3-basement','elec','Light fixtures','Ceiling','worn',0]],
+      ['w2-basement','doors','Interior doors','Slab','good',0], ['w3-basement','elec','Light fixtures','Ceiling','worn',0], ['s-out','elec','Outlets','Standard outlets','good',0,4]],
     exterior:[['x1','doors','Front door','Wood door','worn',0], ['x2','paint','Trim paint','Painted trim','damaged',0]],
-    generic:[[null,'floor','Floor','','worn',0], [null,'paint','Walls and ceiling','','worn',0], [null,'doors','Door','','good',0], [null,'elec','Light fixture','','worn',0]]
+    generic:[[null,'floor','Floor','','worn',0], [null,'paint','Walls and ceiling','','worn',0], [null,'doors','Door','','good',0], [null,'elec','Light fixture','','worn',0], [null,'elec','Outlets','Standard outlets','good',0,4]]
   };
   /* The estimate room a group of intake rooms prices into */
   var GROUP_TYPE = {kitchen:'kitchen', living:'living', hallway:'hallway', bedrooms:'bedroom', hallbath:'secondary-bath', halfbath:'half-bath', basement:'basement', exterior:'ext-front', other:'other'};
@@ -98,6 +100,8 @@
         if(it.ask && ps.length < 2) it.status = 'usual';
         if((it.id === 'h1' || it.id === 's2') && ps.length < 2) it.status = 'unsure';
       }
+      /* An allowance: its number per room, never asked, not from the photos */
+      if(t[6] && grp !== 'exterior'){ it.q = t[6]; it.u = ''; it.src = 'allow'; it.allow = true; it.status = 'seen'; it.ph = -1; it.box = null; }
       return it;
     });
     return {key:key, room:r, name:changed ? typeName(type) : r[1], type:type, baseType:baseType(h, r), changed:changed, priced:priced, photos:ps, items:items};
@@ -107,7 +111,8 @@
     var f = read(h, key); if(!f) return null;
     var c = (h.check || {})[key] || {}, ans = c.items || {};
     f.items.forEach(function(it){ var a = ans[it.id] || {}; it.a = a; if(a.q != null){ it.q0 = it.q; it.q = a.q; it.src = 'you'; } });
-    (c.added || []).forEach(function(x){ f.items.push({id:x.id, est:null, comp:x.comp, n:x.n, d:'Named by you', q:1, u:'', src:'you', status:'seen', named:true, ph:-1, a:{}}); });
+    /* Added by the homeowner: picked from our list with a photo (lib), or named by them */
+    (c.added || []).forEach(function(x){ f.items.push({id:x.id, est:null, comp:x.comp, n:x.n, d:'', q:1, u:'', src:x.lib ? 'lib' : 'you', status:'seen', named:true, lib:!!x.lib, fp:x.fp || null, ph:-1, a:{}}); });
     f.check = c;
     f.open = f.items.filter(function(it){ return it.status !== 'seen' && !it.a.ans; }).length;
     f.found = f.items.filter(function(it){ return (it.status === 'seen' || it.a.ans === 'yes' || it.a.ans === 'photo') && it.a.ans !== 'no'; }).length;
@@ -144,11 +149,13 @@
         if(a.ans === 'unsure' || (it.status !== 'seen' && !a.ans)) L.unsure = true;
         if(a.ans === 'yes' || a.ans === 'photo') L.sure = true;
       });
-      /* Named by the homeowner: held for a contractor's look, never priced from a guess */
+      /* Named by the homeowner: held for a contractor's look, never priced from a guess. Picked from our list with a
+         photo (lib, doc 4.7 proposed): in the product it is priced from that photo like any assembly; the prototype has no
+         price lines for library assemblies, so it is held the same way, and says so */
       (c.added || []).forEach(function(x){
         var er = est.rooms.filter(function(e){ return e.key === (r[2] || r[0]); })[0]; if(!er) return;
-        var pk = {E:['A contractor prices it', null, null], S:['A contractor prices it', null, null], P:['A contractor prices it', null, null]};
-        er.items.push({id:'u-' + x.id, name:x.n, qty:'Named by you', trade:COMPK[x.comp] ? COMPK[x.comp].t : 'Other', ev:'reported', state:'unverified', fix:'A contractor\'s look at the ' + x.n.toLowerCase(), pk:pk});
+        var why = x.lib ? 'Priced from its photo' : 'A contractor prices it', pk = {E:[why, null, null], S:[why, null, null], P:[why, null, null]};
+        er.items.push({id:'u-' + x.id, name:x.n, qty:x.lib ? 'From our list, with your photo' : 'Named by you', trade:COMPK[x.comp] ? COMPK[x.comp].t : 'Other', ev:'reported', state:'unverified', fix:x.lib ? 'The reading of your photo of the ' + x.n.toLowerCase() : 'A contractor\'s look at the ' + x.n.toLowerCase(), pk:pk});
       });
     });
     Object.keys(lines).forEach(function(id){
@@ -165,6 +172,6 @@
     return est;
   }
 
-  A.Find = {COMP:COMP, comp:function(k){ return COMPK[k]; }, icon:function(k){ return svg((COMPK[k] || COMP[0]).ic); },
+  A.Find = {TPL:TPL, COMP:COMP, comp:function(k){ return COMPK[k]; }, icon:function(k){ return svg((COMPK[k] || COMP[0]).ic); },
     read:read, view:view, forPhoto:forPhoto, apply:apply, qtyText:qtyText, typeName:typeName, baseType:baseType, typeOf:typeOf};
 })();

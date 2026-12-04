@@ -57,6 +57,7 @@
     warn:'<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.5"/>',
     lock:'<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/>',
     camera:'<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    play:'<path class="i-fill" d="M7.5 6.3v11.4a.8.8 0 0 0 1.2.69l9.4-5.7a.8.8 0 0 0 0-1.38l-9.4-5.7A.8.8 0 0 0 7.5 6.3z"/>', /* optically centred: the box sits 1 unit right of centre */
     house:'<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
     ruler:'<path d="M3 15.5L15.5 3 21 8.5 8.5 21z"/><path d="M7 11.5l2 2M10 8.5l2 2M13 5.5l2 2"/>',
     list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4.5 6.5h.5M4.5 12h.5M4.5 17.5h.5"/>',
@@ -294,42 +295,46 @@
       ['Legal and other', [['Terms', 'terms/', 'Terms of use', 'file'], ['Privacy', 'privacy/', 'How data is handled', 'shield'], ['Disclaimer', 'disclaimer/', 'An estimate, not a bid', 'info'], ['Page not found', '404.html', 'The 404 screen', 'warn']]]
     ]},
     {key:'accounts', name:'Accounts', icon:'user', sections:[
-      ['Sign up', [['Sign up', 'signup/', 'Before launch: closed, points to the waitlist', 'user'], ['Sign up from Sam\'s trial invite', 'signup/?invite=demo-trial', 'The invited path', 'mail'], ['Sign up for the 15-day trial', 'signup/?invite=trial-invite', 'Email locked, choose a password', 'clock'],['Check your email', 'verify-email/?email=homeowner@demo.ri', 'Confirm the address after sign up', 'mail'], ['Email link expired', 'verify-email/?email=homeowner@demo.ri&state=expired', 'The link is older than 24 hours', 'clock']]],
+      ['Sign up', [['Sign up', 'signup/', 'Email, password and who they are', 'user', '', 'launched'], ['Sign up for Pro', 'signup/?plan=pro', 'Then on to the Pro checkout', 'tag', '', 'launched'], ['Sign up closed', 'signup/', 'Points to the waitlist', 'lock', '', 'prelaunch'], ['Sign up from Sam\'s trial invite', 'signup/?invite=demo-trial', 'The invited path', 'mail', '', 'prelaunch'], ['Sign up for the 15-day trial', 'signup/?invite=trial-invite', 'Email locked, choose a password', 'clock', '', 'prelaunch'],['Check your email', 'verify-email/?email=homeowner@demo.ri', 'Confirm the address after sign up', 'mail'], ['Email link expired', 'verify-email/?email=homeowner@demo.ri&state=expired', 'The link is older than 24 hours', 'clock']]],
       ['Log in and passwords', [['Log in', 'login/', 'Email and password, plus the demo roles', 'lock'], ['Forgot password', 'forgot-password/', 'Ask for a reset link', 'refresh'], ['Set a new password', 'reset-password/?email=homeowner@demo.ri', 'Opened from the reset link', 'lock']]],
       ['Staff', [['Staff invite', 'invite/?t=demo-staff', 'Accept Sam\'s invite and set a password', 'shield'], ['Staff invite expired', 'invite/?t=old', 'The invite link no longer works', 'clock']]]
     ]},
     {key:'homeowner', name:'Homeowner app', icon:'house', role:'homeowner', sections:[
       ['Houses', [['My houses', 'app/#/houses', 'Cards with status and the next step', 'house'], ['Add a house', 'app/#/houses/new', 'Starts a new intake', 'house']]],
-      ['Intake', [['Tell us about the home', 'app/#/go/draft/intake~house', 'Address, size, rooms', 'house'], ['Rooms and photos', 'app/#/go/draft/intake~rooms', 'Tray, room cards, sizes, submit', 'camera']], 'flow'],
+      ['Intake', [['Tell us about the home', 'app/#/go/draft/intake~house', 'Address, size, rooms', 'house'], ['Rooms and photos', 'app/#/go/draft/intake~rooms', 'Photos sorted into rooms, check what we found, submit', 'camera']], 'flow'],
       ['After submit', [['House being read', 'app/#/go/working/-', 'Progress while the photos are read', 'clock'], ['Price by package', 'app/#/go/ready/-', 'Free: Low and High for three goals', 'sliders'], ['Checkout', 'app/#/go/ready/checkout', 'One payment for the presentation', 'lock'], ['Presentation', 'app/#/go/open/presentation', 'Rooms, products, share and PDF', 'file']]],
-      ['Other', [['Refer and earn', 'app/#/refer', 'Your link, credit and referrals', 'share'], ['Account', 'app/#/account', 'Profile, demo data, the free limit', 'user'],['Error screen', 'app/#/demo-error', 'When a screen fails to load', 'warn']]]
+      ['Other', [['Refer and earn', 'app/#/refer', 'Your link, credit and referrals', 'share'], ['Account', 'app/#/account', 'Profile, password, your plan', 'user'],['Error screen', 'app/#/demo-error', 'When a screen fails to load', 'warn']]]
     ]},
     {key:'builder', name:'Builder app', icon:'hammer', role:'builder', sections:[
-      ['Builder', [['Client houses', 'app/#/houses', 'Six client houses with names', 'hammer'], ['Presentation with task lists', 'app/#/go/open/presentation', 'Task lists per trade, as CSV', 'list'], ['Resources', 'app/#/resources', 'Scope documents', 'file']]]
+      ['Builder', [['Client houses', 'app/#/houses', 'Six client houses with names', 'hammer'], ['Presentation with task lists', 'app/#/go/open/presentation', 'Task lists per trade, as CSV', 'list'], ['Resources', 'app/#/resources', 'Scope documents', 'file'], ['Account and Pro plan', 'app/#/account', 'Your plan and the credits left this month', 'user']]]
     ]},
     {key:'console', name:'Admin console', icon:'console', role:'admin', sections:[
       ['Overview', [['Overview', 'admin/#/overview', 'Proposal: what needs Sam and how the engine is doing', 'console']]],
       ['Houses', [['Houses', 'admin/#/houses', 'Every house, with search and filters', 'house'], ['House inspector', 'admin/#/go/inspector', 'One house end to end', 'list'], ['Decision tree', 'admin/#/go/tree', 'Follow a branch and grade it', 'sliders']]],
       ['Quality', [['Check results', 'admin/#/checks', 'Lines held by the seven checks', 'shield'], ['Photo accuracy', 'admin/#/accuracy', 'Labelled photos and the score', 'eye']]],
-      ['Rulebook', [['Rules and families', 'admin/#/rules', 'The rule registry by family', 'list'], ['Condition sheets', 'admin/#/condition-sheets', 'Thresholds per component', 'sliders'], ['Room templates', 'admin/#/room-templates', 'What each room type holds', 'ruler'], ['Packages and catalog', 'admin/#/packages', 'Goals and the 23 presets', 'tag']]],
-      ['Pricing', [['Products', 'admin/#/products', 'The product library by tier', 'tag'], ['Rates', 'admin/#/rates', 'Low and High per line', 'file']]],
+      ['Rulebook', [['Rules and families', 'admin/#/rules', 'The rule registry by family', 'list'], ['One rule', 'admin/#/rules/CORE-01', 'Why it exists, values, tests and versions', 'list'], ['Condition sheets', 'admin/#/condition-sheets', 'Thresholds per component', 'sliders'], ['Room templates', 'admin/#/room-templates', 'What each room type holds', 'ruler'], ['Packages and catalog', 'admin/#/packages', 'Goals and the 23 presets', 'tag']]],
+      ['Pricing', [['Regions', 'admin/#/regions', 'US regions, and whose rates each state uses', 'pin'], ['Rates', 'admin/#/rates', 'Low and High per line', 'file'], ['Products', 'admin/#/products', 'The product library by tier', 'tag']]],
       ['Content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file'], ['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil']]],
-      ['Changes', [['Publish queue', 'admin/#/publish', 'Drafts waiting for Sam', 'refresh'], ['Back-tests', 'admin/#/backtests', 'Replay houses after a change', 'clock']]],
+      ['Changes', [['Publish queue', 'admin/#/publish', 'Drafts waiting for Sam', 'refresh'], ['Back-tests', 'admin/#/backtests', 'Replay houses after a change', 'clock'], ['Back-test report', 'admin/#/go/backtest', 'One finished run, house by house', 'clock']]],
       ['Customers', [['Contacts and feedback', 'admin/#/feedback', 'Feedback and the updates list', 'mail'], ['Funnel', 'admin/#/funnel', 'Where people leave', 'sliders'], ['Referrals', 'admin/#/referrals', 'Rewards to review, settings', 'share']]],
-      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console']]]
+      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['AI model', 'admin/#/ai-model', 'The platform and model that read the photos', 'ai'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console'], ['Failed jobs', 'admin/#/jobs', 'Photo checks and emails that still failed', 'warn']]]
     ]},
     {key:'other', name:'Shared view', icon:'share', sections:[
-      ['Shared view', [['Share link not valid', 's/?t=nope', 'What a dead share link shows', 'share']]]
+      ['Shared view', [['Shared estimate', 'app/#/go/open/share', 'Read only, as the person it was sent to sees it', 'eye', 'homeowner'], ['Share link not valid', 's/?t=nope', 'What a dead share link shows', 'share']]]
     ]}
   ];
   var ROLE_NAME = {homeowner:'Homeowner', builder:'Builder', admin:'Admin'};
+  /* A screen that only exists in one site state (x[5]) switches to it first, like a role, and says so on its card */
+  var MODE_NAME = {prelaunch:'Before launch', launched:'After launch'};
   function pagesMenu(bar){
     var btn = bar.querySelector('#pb-pages'), all = [], active = null, mac = /Mac|iP/.test(navigator.platform || '');
-    PM.forEach(function(g){ g.sections.forEach(function(sec){ sec[1].forEach(function(x, i){ all.push({g:g, sec:sec[0], flow:sec[2] === 'flow', n:i + 1, title:x[0], path:x[1], desc:x[2], icon:x[3], role:x[4] || g.role || '', href:RI.url(x[1])}); }); }); });
+    PM.forEach(function(g){ g.sections.forEach(function(sec){ sec[1].forEach(function(x, i){ all.push({g:g, sec:sec[0], flow:sec[2] === 'flow', n:i + 1, title:x[0], path:x[1], desc:x[2], icon:x[3], role:x[4] || g.role || '', mode:x[5] || '', href:RI.url(x[1])}); }); }); });
+    function rid(path, role, mode){ return path + '|' + role + (mode ? '|' + mode : ''); }
     function key(u){ return u.pathname + u.search + u.hash; }
     function here(){ return location.pathname + location.search + (location.hash || (/\/app\/$/.test(location.pathname) ? '#/houses' : '')); }
     function isHere(it){
       var who = RI.session(); if(it.role && !(who && who.role === it.role)) return false;
+      if(it.mode && RI.mode() !== it.mode) return false;
       var g = /^app\/#\/go\/([^/]+)\/(.+)$/.exec(it.path);
       if(g && /\/app\/$/.test(location.pathname)){
         /* A house screen: match the screen part, and the house's state where it tells two screens apart */
@@ -341,7 +346,8 @@
       }
       return key(new URL(it.href, location.href)) === here();
     }
-    function recent(){ return RI.store.get('pm.recent', []).map(function(h){ return all.filter(function(it){ return it.path + '|' + it.role === h; })[0]; }).filter(Boolean); }
+    function recent(){ return RI.store.get('pm.recent', []).map(function(h){ return all.filter(function(it){ return rid(it.path, it.role, it.mode) === h; })[0]; }).filter(Boolean); }
+    function attrs(it){ return ' data-path="' + RI.esc(it.path) + '"' + (it.role ? ' data-as="' + it.role + '"' : '') + (it.mode ? ' data-mode="' + it.mode + '"' : ''); }
 
     var m = doc.createElement('div'); m.className = 'pm'; m.id = 'pages-menu'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'All screens');
     m.innerHTML = '<div class="pm-scrim" data-pm-close></div><div class="pm-panel">' +
@@ -358,20 +364,21 @@
 
     function card(it, showGroup){
       var on = isHere(it);
-      return '<a class="pm-card' + (on ? ' here' : '') + '" href="' + it.href + '" data-path="' + RI.esc(it.path) + '"' + (it.role ? ' data-as="' + it.role + '"' : '') + (on ? ' aria-current="page"' : '') + '>' +
+      return '<a class="pm-card' + (on ? ' here' : '') + '" href="' + it.href + '"' + attrs(it) + (on ? ' aria-current="page"' : '') + '>' +
         '<span class="pm-ci">' + (it.flow ? '<b>' + it.n + '</b>' : RI.icon(it.icon,'i-sm')) + '</span>' +
         '<span class="pm-ct"><span class="pm-cn">' + RI.esc(it.title) + (on ? '<em>You are here</em>' : '') + '</span><span class="pm-cd">' + RI.esc(showGroup ? it.g.name + ' · ' + it.desc : it.desc) + '</span></span>' +
-        (it.role && it.role !== it.g.role || (showGroup && it.role) ? '<span class="pm-role">' + ROLE_NAME[it.role] + '</span>' : '') + RI.icon('arrow','i-sm pm-go') + '</a>';
+        (it.role && it.role !== it.g.role || (showGroup && it.role) ? '<span class="pm-role">' + ROLE_NAME[it.role] + '</span>' : '') +
+        (it.mode ? '<span class="pm-role">' + MODE_NAME[it.mode] + '</span>' : '') + RI.icon('arrow','i-sm pm-go') + '</a>';
     }
     function showGroup(k){
       active = k; var g = PM.filter(function(x){ return x.key === k; })[0];
       m.querySelectorAll('[data-pm-g]').forEach(function(b){ b.setAttribute('aria-current', b.getAttribute('data-pm-g') === k ? 'true' : 'false'); });
       var rc = recent();
-      main.innerHTML = (rc.length ? '<div class="pm-recent"><span>Recent</span>' + rc.map(function(it){ return '<a href="' + it.href + '" data-path="' + RI.esc(it.path) + '"' + (it.role ? ' data-as="' + it.role + '"' : '') + '>' + RI.esc(it.title) + '</a>'; }).join('') + '</div>' : '') +
+      main.innerHTML = (rc.length ? '<div class="pm-recent"><span>Recent</span>' + rc.map(function(it){ return '<a href="' + it.href + '"' + attrs(it) + '>' + RI.esc(it.title) + '</a>'; }).join('') + '</div>' : '') +
         '<div class="pm-gh"><h2>' + g.name + '</h2>' + (g.role ? '<span class="pm-as">' + RI.icon('user','i-sm') + 'Opens signed in as ' + ROLE_NAME[g.role] + '</span>' : '') + '</div>' +
         g.sections.map(function(sec){
           var items = all.filter(function(it){ return it.g === g && it.sec === sec[0]; });
-          return '<section class="pm-sec"><h3>' + sec[0] + (sec[2] === 'flow' ? '<span>4 steps</span>' : '') + '</h3><div class="' + (sec[2] === 'flow' ? 'pm-flow' : 'pm-grid') + '">' + items.map(function(it){ return card(it); }).join('') + '</div></section>';
+          return '<section class="pm-sec"><h3>' + sec[0] + (sec[2] === 'flow' ? '<span>' + items.length + ' steps</span>' : '') + '</h3><div class="' + (sec[2] === 'flow' ? 'pm-flow' : 'pm-grid') + '">' + items.map(function(it){ return card(it); }).join('') + '</div></section>';
         }).join('');
       main.scrollTop = 0;
     }
@@ -394,12 +401,13 @@
       var gb = e.target.closest('[data-pm-g]'); if(gb){ q.value = ''; m.classList.remove('searching'); showGroup(gb.getAttribute('data-pm-g')); return; }
       var a = e.target.closest('a[data-path]'); if(!a) return;
       /* Remember it, sign in as the right role if needed, then go */
-      var role = a.getAttribute('data-as') || '', id = a.getAttribute('data-path') + '|' + role, rc = RI.store.get('pm.recent', []).filter(function(x){ return x !== id; });
+      var role = a.getAttribute('data-as') || '', mode = a.getAttribute('data-mode') || '', id = rid(a.getAttribute('data-path'), role, mode), rc = RI.store.get('pm.recent', []).filter(function(x){ return x !== id; });
       rc.unshift(id); RI.store.set('pm.recent', rc.slice(0, 4));
       var now = RI.session(), target = new URL(a.href, location.href), switched = role && (!now || now.role !== role);
       if(switched){ var r = ROLES.filter(function(x){ return x.role === role; })[0]; if(r) RI.store.set('session', {role:r.role, name:r.name, email:r.email, type:r.type, demo:true, at:Date.now()}); }
+      if(mode && RI.mode() !== mode){ RI.store.set('mode', mode); switched = true; }
       open(false);
-      if(target.pathname === location.pathname && target.search === location.search){ e.preventDefault(); location.hash = target.hash; if(switched) location.reload(); }
+      if(target.pathname === location.pathname && target.search === location.search){ e.preventDefault(); if(location.hash === target.hash){ if(switched) location.reload(); return; } location.hash = target.hash; if(switched) location.reload(); }
     });
     q.addEventListener('input', search);
     /* Keyboard: Cmd or Ctrl K and / open it; arrows move through the screens; Enter opens */

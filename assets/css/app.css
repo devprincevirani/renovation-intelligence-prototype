@@ -1214,6 +1214,44 @@ p.pk-sum{margin:0}
 .rp2-flags{display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 10px;border-radius:var(--r-md);background:var(--warn-bg);color:var(--warn);font-size:.78rem;line-height:1.35}
 .rp2-flags .i{flex:none;margin-top:1px}
 .rp2-flags b{font-weight:600}
+/* See which ones (user, Dec 4) */
+.rp2-flags{align-items:center;flex-wrap:wrap}
+.rp2-flags>span{flex:1 1 220px}
+.rp2-see{margin-left:auto;color:var(--text)}
+/* Photos to look at (user, Dec 4; redesigned): grouped by problem, white rows, Done pinned at the bottom */
+dialog.dlg.fl-dlg{width:min(680px,calc(100vw - 32px))}
+.fl-dlg .dlg-body{padding-bottom:0}
+#fl-rv{display:grid;gap:20px}
+.fl-lead{margin:0;font-size:.94rem;color:var(--muted)}
+.fl-g{display:grid;gap:8px}
+.fl-gh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;font-family:var(--body);font-size:.92rem;font-weight:600}
+.fl-gt{display:inline-flex;align-items:center;gap:6px;color:var(--warn)}
+.fl-gt b{display:grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:var(--r-sm);background:var(--warn-bg);font-size:.78rem}
+.fl-gh small{font-size:.86rem;font-weight:400;color:var(--muted)}
+.fl-rows{list-style:none;margin:0;padding:0;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--raised)}
+.fl-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 12px}
+.fl-row+.fl-row{border-top:1px solid var(--border-soft)}
+.fl-th{display:block;width:84px;height:63px;object-fit:cover;border-radius:var(--r-sm)}
+.fl-pair{display:flex;align-items:center;gap:6px}
+.fl-pair .fl-th{width:64px;height:48px}
+.fl-eq{font-size:1.1rem;color:var(--muted)}
+.fl-info{display:grid;gap:2px;min-width:0}
+.fl-info b{font-weight:600}
+.fl-info small{font-size:.86rem;color:var(--muted)}
+.fl-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.fl-rm{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid transparent;border-radius:var(--r-md);background:none;font:inherit;font-size:.86rem;font-weight:600;color:var(--bad);cursor:pointer}
+.fl-rm:hover{background:var(--bad-bg);border-color:#E9B8AF}
+.fl-rm:focus-visible{outline:2px solid var(--deep-forest);outline-offset:2px}
+.fl-foot{position:sticky;bottom:0;z-index:2;display:flex;justify-content:flex-end;margin:0 -20px;padding:12px 20px 18px;background:var(--raised);border-top:1px solid var(--border-soft)}
+@media (max-width:560px){
+  .fl-row{grid-template-columns:auto minmax(0,1fr);gap:10px 12px}
+  .fl-acts{grid-column:1/-1;justify-content:stretch}
+  .fl-acts>*{flex:1 1 0;justify-content:center}
+  .fl-th{width:72px;height:54px}
+  .fl-foot .btn{width:100%}
+}
+.ck-thumbs button.warn{position:relative;outline:2px solid var(--warn);outline-offset:1px}
+.ck-thumbs button.warn i{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--warn);color:#fff;font-size:.7rem;font-style:normal;font-weight:700}
 .rp2-unsorted header{flex-wrap:wrap}
 .us-hacts{display:flex;gap:12px}
 .us-hacts .linkbtn{color:var(--accent);font-weight:600}
@@ -2529,6 +2567,48 @@ dialog.ed-dlg{border-radius:var(--r-lg)}
 .ck-allok{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:var(--r-md);background:var(--ok-bg);color:var(--ok);font-weight:600;font-size:.92rem}
 .ck-dl li.more{border:0;background:none;padding:2px 12px;color:var(--muted);font-size:.88rem}
 .ck-dlb{justify-content:flex-end;margin-top:14px}
+/* Something else we missed: pick it from our list (Sam, Dec 1; doc 4.7 proposed), then add a photo of it */
+/* Added: the card that takes the list's place (user, Dec 4), so they see it worked where they are */
+.ck-done{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:14px;border:1px solid #B5DCD3;border-radius:var(--r-lg);background:var(--ok-bg);animation:ck-in .35s var(--ease-out);outline:none}
+.ck-done-ph{width:72px;height:54px;border-radius:var(--r-md);object-fit:cover;display:block}
+.ck-done{margin-bottom:12px}
+.ck-done-ph.none{display:grid;place-items:center;background:#fff;color:var(--ok)}
+.ck-done-t{display:grid;gap:3px;min-width:0}
+.ck-done-t b{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ok)}
+.ck-done-t span{font-size:.9rem;color:var(--text)}
+/* the card's one button, in the card's green: white with a green edge, filled green on hover (user, Dec 4) */
+.ck-done-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:1px solid var(--ok);border-radius:var(--r-md);background:var(--raised);color:var(--ok);font-weight:600;white-space:nowrap;transition:background var(--fast) var(--ease-out),color var(--fast) var(--ease-out),transform var(--fast) var(--ease-out)}
+.ck-done-go:hover{background:var(--ok);color:#fff}
+.ck-done-go:active{transform:scale(.97)}
+.ck-done-go:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+@media (max-width:560px){ .ck-done{grid-template-columns:64px minmax(0,1fr)} .ck-done-ph{width:64px;height:48px} .ck-done-go{grid-column:1/-1;justify-content:center} }
+@media (prefers-reduced-motion:reduce){ .ck-done{animation:none} }
+/* an allowance has no photo: a tag, not an empty photo slot */
+.ck-it .ck-th.none.ck-th-allow{border-style:solid;border-color:var(--border-soft);background:var(--sunken);color:var(--hl-text)}
+.ck-pk{display:grid;gap:10px}
+.ck-pk-s{display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);max-width:360px;color:var(--muted)}
+.ck-pk-s:focus-within{border-color:var(--deep-forest);box-shadow:0 0 0 3px rgba(32,59,56,.12)}
+.ck-pk-s input,.ck-pk-s input:focus,.ck-pk-s input:focus-visible{flex:1;min-width:0;min-height:42px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:none}
+.ck-pk-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 18px;max-height:244px;overflow-y:auto;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);overscroll-behavior:contain}
+.ck-pk-g{display:grid;gap:2px;align-content:start}
+.ck-pk-gh{display:flex;align-items:center;gap:6px;margin-bottom:2px;font-size:.74rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--hl-text)}
+.ck-pk-gh .i{width:14px;height:14px}
+.ck-pk-o{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:36px;padding:5px 8px;border:0;border-radius:var(--r-sm);background:none;font:inherit;font-size:.9rem;color:var(--text);text-align:left;cursor:pointer}
+.ck-pk-o:hover{background:var(--sunken)}
+.ck-pk-o:focus-visible{outline:2px solid var(--deep-forest);outline-offset:-2px}
+.ck-pk-o.on{background:var(--deep-forest);color:#fff;font-weight:600}
+.ck-pk-o.on:focus-visible{outline-color:#fff}
+.ck-pk-none{grid-column:1/-1;margin:4px 0;font-size:.9rem;color:var(--muted)}
+.ck-pk-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.ck-pk-photo.is-off{opacity:.45;cursor:not-allowed}
+.ck-pk-alt{margin-left:auto}
+@media (max-width:560px){
+  .ck-pk-s{max-width:none}
+  .ck-pk-l{grid-template-columns:1fr;max-height:260px}
+  .ck-pk-acts>span,.ck-pk-acts .btn{flex:1 1 100%}
+  .ck-pk-acts .ck-pk-photo{width:100%;justify-content:center}
+  .ck-pk-alt{margin-left:0}
+}
 /* Submit with open questions (user, Dec 3): one screen, no scrolling. A little wider, tighter spacing, and every open
    question on one compact line; more than four scroll inside their own box (four show at a time) */
 dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
@@ -2540,7 +2620,14 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
 .ck-sub .ck-dl{margin:0;gap:4px}
 .ck-sub .ck-dl li{grid-template-columns:32px minmax(0,1fr);gap:10px;padding:4px 10px 4px 4px}
 .ck-sub .ck-dl .ck-th{width:32px;height:32px}
-.ck-sub .ck-dl li>span{display:flex;align-items:baseline;gap:8px;min-width:0}
+.ck-sub .ck-dl li>span,.ck-sub .ck-dl .ck-dq-go>span{display:flex;align-items:baseline;gap:8px;min-width:0}
+/* each open question is a button: it opens that room at that question (user, Dec 4) */
+.ck-sub .ck-dl li.go{display:block;padding:0}
+.ck-dq-go{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:4px 10px 4px 4px;border:0;border-radius:var(--r-md);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background var(--fast) var(--ease-out)}
+.ck-dq-go:hover{background:var(--sunken)}
+.ck-dq-go:focus-visible{outline:2px solid var(--deep-forest);outline-offset:-2px}
+.ck-dq-arrow{color:var(--muted);transition:transform var(--fast) var(--ease-out)}
+.ck-dq-go:hover .ck-dq-arrow{color:var(--text);transform:translateX(2px)}
 .ck-sub .ck-dl small{flex:none}
 .ck-sub .ck-dl b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ck-dl.ck-dl-scroll{max-height:180px;overflow-y:auto;padding-right:6px;overscroll-behavior:contain}
@@ -2593,6 +2680,24 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
 .ck-box.rt span{left:auto;right:-2px}
 .ck-thumbs{display:flex;flex-wrap:wrap;gap:6px}
 .ck-thumbs button{min-width:44px;min-height:44px;padding:0;border:2px solid transparent;border-radius:var(--r-md);background:none;cursor:pointer;line-height:0}
+/* Move a photo (Sam, Dec 4): a Move button on the photo (a room list opens), drag a photo onto a room in Your rooms */
+.ck-ph-mv{position:absolute;left:8px;bottom:8px;z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px 0 10px;border-radius:var(--r-md);background:rgba(255,255,255,.95);color:var(--text);font-size:.84rem;font-weight:600;box-shadow:var(--shadow-float);cursor:pointer;transition:background var(--fast) var(--ease-out)}
+.ck-ph-mv:hover{background:#fff}
+.ck-ph-mv:focus-within{outline:2px solid var(--deep-forest);outline-offset:2px}
+.ck-ph-mv .i{transform:rotate(-45deg)}
+.ck-ph-mv select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+#ck-ph[draggable="true"],.ck-thumbs button[draggable="true"]{cursor:grab}
+.ck-dragging .ck-rm[data-ckroom]{outline:2px dashed var(--border-strong);outline-offset:-2px}
+.ck-dragging .ck-rm[aria-current="true"]{outline-color:transparent;opacity:.55}
+.ck-rm.drop-on{background:var(--ok-bg);outline:2px solid var(--ok)!important;outline-offset:-2px}
+.ck-ghost{position:fixed;left:-400px;top:-400px;width:88px;height:60px;border:2px solid #fff;border-radius:var(--r-md);overflow:hidden;background:var(--charcoal)}
+.ck-ghost canvas{display:block;width:88px;height:60px}
+#ck-ph.ck-lifted,.ck-thumbs button.ck-lifted{opacity:.4;transition:opacity var(--fast) var(--ease-out)}
+.toast-undo{align-items:center}
+.toast-undo span{flex:1}
+.toast-act{flex:none;min-height:32px;padding:0 10px;border:1px solid rgba(255,255,255,.4);border-radius:var(--r-md);background:none;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.toast-act:hover{background:rgba(255,255,255,.12)}
+.toast-act:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .ck-thumbs button[aria-pressed="true"]{border-color:var(--accent)}
 .ck-thumbs img{width:64px;height:48px;object-fit:cover;border-radius:2px}
 .ck-empty{display:grid;justify-items:start;gap:8px;padding:18px;border:1px dashed var(--state-line);border-radius:var(--r-lg);background:#FCFAF7}
@@ -2601,6 +2706,10 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
 .ck-e-btns{display:flex;flex-wrap:wrap;gap:8px}
 .ck-e-btns .btn{min-height:44px}
 .ck-facts{display:grid;gap:10px;align-content:start}
+.ck-mvhint{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:.86rem;line-height:1.45;color:var(--muted)}
+.ck-mvhint .i{flex:none;margin-top:2px;transform:rotate(-45deg)}
+.ck-mvh-d{display:none}
+@media (min-width:980px) and (hover:hover){ .ck-mvh-d{display:inline} .ck-mvh-m{display:none} }
 .ck-fact{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--border-soft)}
 .ck-fact:first-child{padding-top:0;border-top:0}
 .ck-fact>label,.ck-fact>.l{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--hl-text);font-weight:600}
@@ -2665,8 +2774,12 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
 .ck-it.q .ck-nm b::after{content:"Please answer";display:inline-block;margin-left:8px;padding:0 6px;border-radius:var(--r-sm);border:1px dashed var(--state-line);font-size:.7rem;font-weight:600;color:var(--state-ink);vertical-align:2px}
 .ck-ans{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .ck-ans .btn{min-height:44px;padding:0 12px;font-size:.88rem}
-.ck-it.flash{animation:ck-flash 1.2s var(--ease-out)}
-@keyframes ck-flash{0%,60%{box-shadow:0 0 0 3px var(--bronze)}100%{box-shadow:0 0 0 0 transparent}}
+/* the question you were taken to (user, Dec 4: smooth, not a blink): a soft glow comes up, holds, then fades */
+.ck-it.flash{animation:ck-flash 2.2s cubic-bezier(.4,0,.2,1)}
+@keyframes ck-flash{0%{box-shadow:0 0 0 0 rgba(161,125,88,0)}18%{box-shadow:0 0 0 4px rgba(161,125,88,.32);background-color:rgba(161,125,88,.12)}62%{box-shadow:0 0 0 3px rgba(161,125,88,.38);background-color:rgba(161,125,88,.09)}100%{box-shadow:0 0 0 0 rgba(161,125,88,0)}}
+/* another room comes in softly */
+.ck-main.ck-in{animation:ck-in .4s var(--ease-out)}
+@keyframes ck-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* answered: kept in view, with what it means and Undo */
 .ck-it.res{grid-template-columns:52px minmax(0,1fr) auto}
 .ck-it.res .ck-nm b{color:var(--muted)}
@@ -2694,6 +2807,21 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
 .ck-fl{display:grid;gap:4px;font-size:.84rem;font-weight:600}
 .ck-fl .input,.ck-fl .ck-sel{min-height:44px;min-width:220px}
 .ck-more-f .err:empty{display:none}
+/* Not in our list form (Dec 4): name and work side by side, the photo row under them, the photo held until Add it */
+.ck-mf-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px 14px;align-items:start}
+.ck-mf-grid .ck-fl .input,.ck-mf-grid .ck-fl .ck-sel{min-width:0;width:100%;max-width:none;height:46px;min-height:46px;box-sizing:border-box}
+.ck-mf-phf{grid-column:1/-1}
+.ck-mf-phf .opt{font-weight:400;color:var(--muted)}
+.ck-mf-up{display:inline-flex;align-items:center;gap:8px;justify-self:start;min-height:44px;padding:0 16px;border:1px dashed var(--border-strong);border-radius:var(--r-md);background:#fff;font-size:.88rem;font-weight:600;cursor:pointer;transition:border-color var(--fast) var(--ease-out)}
+.ck-mf-up:hover{border-color:var(--deep-forest)}
+.ck-mf-up:focus-within{outline:2px solid var(--deep-forest);outline-offset:2px}
+.ck-mf-ph{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:#fff}
+.ck-mf-ph img{flex:none;width:64px;height:48px;object-fit:cover;border-radius:var(--r-sm)}
+.ck-mf-pn{flex:1 1 160px;min-width:0;font-size:.88rem;font-weight:600;overflow-wrap:anywhere}
+.ck-mf-pn small{display:block;margin-top:2px;font-size:.8rem;font-weight:400;color:var(--muted)}
+.ck-mf-pa{display:flex;flex-wrap:wrap;gap:6px}
+.ck-mf-pa .file-btn:focus-within{outline:2px solid var(--deep-forest);outline-offset:2px}
+.ck-mf-acts{align-items:center}
 .ck-mini{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px dashed var(--border-strong);border-radius:var(--r-md);font-size:.88rem;font-weight:600;background:var(--raised);cursor:pointer}
 .ck-more-f .btn{min-height:44px}
 @media (max-width:760px){
@@ -2708,8 +2836,11 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
   .ck-ed .lb{min-width:0;width:100%}
   .ck-fl,.ck-fl .input,.ck-fl .ck-sel{min-width:0;width:100%}
   .ck-more-f .row>*{flex:1 1 100%}
+  .ck-mf-grid{grid-template-columns:1fr}
+  .ck-mf-up{justify-self:stretch;justify-content:center}
+  .ck-mf-pa{flex:1 1 100%} .ck-mf-pa>*{flex:1 1 0;justify-content:center}
 }
-@media (prefers-reduced-motion:reduce){ .ck-box,.ck-it,.ck-chg,.ck-rm,.ck-ch,.ck-chev{transition:none} .ck-it.flash{animation:none} }
+@media (prefers-reduced-motion:reduce){ .ck-box,.ck-it,.ck-chg,.ck-rm,.ck-ch,.ck-chev{transition:none} .ck-it.flash,.ck-main.ck-in{animation:none} }
 /* A narrow phone (320): "Save & exit" shows only its icon, so the header fits (it has its own label) */
 @media (max-width:360px){ .exit-btn .eb-s{display:none} .exit-btn{padding:0 10px} }
 /* New photos after the first reading (user, Nov 30): they wait, not read yet, until Read new photos */
@@ -2718,6 +2849,67 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
 .ck-new-t{flex:1 1 320px;min-width:0;font-size:.92rem;color:var(--muted)}
 .ck-new-t b{color:var(--text);font-weight:600}
 .ck-new .btn{min-height:44px}
+/* the new photos say where they are (user, Dec 4): a chip per room, Check them, and a flag on a likely screenshot */
+.ck-new-rooms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ck-new-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 6px 0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);font:inherit;font-size:.86rem;font-weight:600;color:var(--text);cursor:pointer;transition:background var(--fast) var(--ease-out),border-color var(--fast) var(--ease-out)}
+.ck-new-chip b{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:var(--r-sm);background:var(--sunken);font-size:.78rem;font-variant-numeric:tabular-nums}
+.ck-new-chip:hover{border-color:var(--border-strong);background:var(--sunken)}
+.ck-new-chip:focus-visible{outline:2px solid var(--deep-forest);outline-offset:2px}
+.ck-new-warn{display:inline-flex;align-items:center;gap:4px;margin-left:4px;color:var(--warn);font-weight:600}
+.ck-new-acts{display:flex;flex-wrap:wrap;gap:8px}
+.ck-fresh-t .ck-mini-btn{margin-left:auto}
+/* small outlined buttons in the room (user, Dec 4): Check them, Move it */
+.ck-mini-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;font-size:.86rem;white-space:nowrap}
+/* What the ! on a photo means, in the Photos part of the card (Dec 4) */
+.ck-flag{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;margin:2px 0 0;padding:12px 14px;border-radius:var(--r-md);background:var(--warn-bg);color:var(--text)}
+.ck-flag>i{display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;background:var(--warn);color:#fff;font-size:.78rem;font-style:normal;font-weight:700}
+.ck-flag b{display:block;font-weight:600;line-height:1.4}
+.ck-flag small{display:block;margin-top:2px;color:var(--muted);font-size:.86rem;line-height:1.45}
+.ck-flag-acts{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ck-flag-acts .ck-mini-btn{background:#fff}
+.ck-flag.is-other{grid-template-columns:auto 1fr auto;align-items:center}
+.ck-flag.is-other .ck-mini-btn{background:#fff}
+/* Next room: a real button, the room's name in bold, an arrow (user, Dec 4) */
+/* Next room shares the card's foot with "Something else we missed?" (user, Dec 4): one line, no empty row */
+.ck-more.has-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.ck-more-l{flex:1 1 320px;min-width:0}
+.ck-more.has-next>.ck-done{flex:1 1 100%;margin-bottom:0}
+.ck-nextroom.ck-next-in{margin:0;flex:none;margin-left:auto}
+.ck-next-btn{display:inline-flex;align-items:center;gap:14px;min-height:50px;padding:8px 14px 8px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);font:inherit;color:var(--text);text-align:left;cursor:pointer;transition:border-color var(--fast) var(--ease-out),background var(--fast) var(--ease-out),transform var(--fast) var(--ease-out)}
+.ck-next-btn span{display:grid;gap:1px}
+.ck-next-btn small{font-size:.74rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--hl-text)}
+.ck-next-btn b{font-size:1rem;font-weight:600}
+.ck-next-btn .i{display:grid;place-items:center;width:32px;height:32px;padding:8px;border-radius:50%;background:var(--deep-forest);color:#fff;box-sizing:border-box;transition:transform var(--fast) var(--ease-out)}
+.ck-next-btn:hover{border-color:var(--border-strong);background:var(--sunken)}
+.ck-next-btn:hover .i{transform:translateX(3px)}
+.ck-next-btn:active{transform:scale(.98)}
+.ck-next-btn:focus-visible{outline:2px solid var(--deep-forest);outline-offset:2px}
+@media (max-width:560px){ .ck-nextroom{justify-content:stretch} .ck-nextroom.ck-next-in{flex:1 1 100%;margin-left:0} .ck-next-btn{width:100%;justify-content:space-between} .ck-more-l>.btn{width:100%} }
+@media (prefers-reduced-motion:reduce){ .ck-next-btn,.ck-next-btn .i{transition:none} }
+.ck-fresh-i{position:relative;display:block}
+.ck-fresh-i.warn img{outline:2px solid var(--warn);outline-offset:1px}
+.ck-fresh-i i{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--warn);color:#fff;font-size:.7rem;font-style:normal;font-weight:700}
+.ck-fresh.flash{animation:ck-flash 2.2s cubic-bezier(.4,0,.2,1)}
+.ck-fresh:focus{outline:none}
+/* Check your new photos: one window, by room */
+dialog.dlg.ck-rv-dlg{width:min(760px,calc(100vw - 32px))}
+.ck-rv-lead{margin:0;font-size:.94rem;color:var(--muted)}
+.ck-rv-g h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-family:var(--body);font-size:.76rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--hl-text)}
+.ck-rv-g h3 span{display:grid;place-items:center;min-width:22px;height:20px;padding:0 5px;border-radius:var(--r-sm);background:var(--sunken);color:var(--text);letter-spacing:0}
+.ck-rv-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.ck-rv-p{display:grid;gap:8px;padding:8px;border:1px solid var(--border-soft);border-radius:var(--r-md);background:var(--raised)}
+.ck-rv-p.warn{border-color:var(--warn);background:var(--warn-bg)}
+.ck-rv-im{position:relative;display:block}
+.ck-rv-im img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-sm)}
+.ck-rv-flag{position:absolute;left:6px;bottom:6px;display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:var(--r-sm);background:var(--warn);color:#fff;font-size:.74rem;font-weight:600}
+.ck-rv-m{display:grid;gap:6px}
+.ck-rv-mv .ck-sel{width:100%;min-height:36px;font-size:.86rem}
+.ck-rv-x{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);font:inherit;font-size:.86rem;font-weight:600;color:var(--bad);cursor:pointer}
+.ck-rv-x:hover{background:var(--bad-bg);border-color:var(--bad)}
+.ck-rv-x:focus-visible{outline:2px solid var(--deep-forest);outline-offset:2px}
+.ck-rv-acts{justify-content:flex-end}
+@media (max-width:520px){ .ck-rv-l{grid-template-columns:1fr 1fr;gap:8px} .ck-rv-acts{flex-direction:column-reverse;align-items:stretch} .ck-rv-acts .btn{width:100%} }
+@media (prefers-reduced-motion:reduce){ .ck-fresh.flash{animation:none} .ck-new-chip{transition:none} }
 .ck-fresh{display:grid;gap:6px;padding:10px;border:1px dashed var(--state-line);border-radius:var(--r-md);background:#FCFAF7}
 .ck-fresh-t{display:flex;align-items:center;gap:6px;font-size:.84rem;color:var(--state-ink)}
 .ck-fresh-t b{font-weight:600}
@@ -2794,3 +2986,67 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
 .rc-shot:focus-visible{opacity:1;outline-color:var(--deep-forest);box-shadow:0 0 0 4px rgba(32,59,56,.18)}
 @media print{ .rc-nav,.rc-full{display:none} .rc-shot{opacity:1} .rc-shots-row{flex-wrap:wrap;overflow:visible} }
 @media (prefers-reduced-motion:reduce){ .rc-nav,.rc-full,.rc-shot{transition:none} }
+/* Photo tips video window (Dec 4, intake.js tipsVideo): the poster with one play button, the browser's own controls once it
+   plays, Watch again over the last frame; the footer has Don't show this again, Skip and Watch video. Flat, no glow. */
+.i .i-fill{fill:currentColor;stroke:none}
+dialog.dlg.tv-dlg{width:min(760px,calc(100vw - 32px))}
+.tv-dlg .dlg-head{align-items:flex-start;padding:20px 22px 0;border-bottom:0}
+.tv-dlg .dlg-head h2{display:grid;gap:6px;font-size:1.45rem;line-height:1.2}
+.tv-k{font-family:var(--body);font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--hl-text);font-weight:600;line-height:1.3}
+.tv-dlg .dlg-body{padding:6px 22px 20px;gap:14px}
+.tv-sub{margin:0;color:var(--muted);font-size:.95rem;line-height:1.5}
+.tv-frame{position:relative;aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;background:var(--deep-forest)}
+.tv-v{display:block;width:100%;height:100%;object-fit:cover;background:var(--deep-forest)}
+.tv-play{position:absolute;inset:0;display:grid;place-items:center;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tv-play-c{display:grid;place-items:center;width:72px;height:72px;border:3px solid #fff;border-radius:50%;background:var(--deep-forest);color:#fff;transition:background var(--fast) var(--ease-out)}
+.tv-play-c .i{width:30px;height:30px}
+.tv-play:hover .tv-play-c{background:var(--accent-hover)}
+.tv-play:active .tv-play-c{background:var(--accent-pressed)}
+.tv-play:focus-visible{outline:none}
+.tv-play:focus-visible .tv-play-c{outline:3px solid var(--deep-forest);outline-offset:3px}
+.tv-len{position:absolute;right:12px;bottom:12px;padding:3px 8px;border-radius:var(--r-sm);background:rgba(18,44,41,.85);color:#fff;font-size:.8rem;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums;pointer-events:none}
+.tv-dlg.is-on .tv-play,.tv-dlg.is-on .tv-len{display:none}
+.tv-again{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);min-height:44px;padding:0 18px;font-size:.92rem;background:transparent;border-color:var(--on-inverse-muted);color:var(--on-inverse)}
+.tv-again:hover{background:var(--inverse-raised);border-color:var(--on-inverse)}
+.tv-again:focus-visible{outline:3px solid var(--on-inverse);outline-offset:2px}
+.tv-again[hidden]{display:none}
+.tv-err{margin:0;color:var(--bad);font-size:.88rem}
+.tv-err:empty{display:none}
+.tv-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px}
+.tv-off{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-size:.92rem;cursor:pointer}
+.tv-off input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--deep-forest)}
+.tv-btns{display:flex;gap:10px;margin-left:auto}
+/* The Good photos card: Watch video beside the heading, so the card keeps its height */
+.tv-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
+.tv-h h2{margin:0}
+.tv-open{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 10px 0 4px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--raised);font:inherit;font-size:.84rem;font-weight:600;color:var(--deep-forest);cursor:pointer;white-space:nowrap;transition:border-color var(--fast) var(--ease-out)}
+.tv-open:hover{border-color:var(--deep-forest)}
+.tv-open:focus-visible{outline:2px solid var(--deep-forest);outline-offset:2px}
+.tv-open-ic{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--deep-forest);color:#fff}
+.tv-open-ic .i{width:12px;height:12px}
+.tv-open-l{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+@media (pointer:coarse){ .tv-open{min-height:44px;padding-left:8px} }
+/* Phones: nearly full width; the tick on its own row, then the buttons full width with Watch video on top */
+@media (max-width:640px){
+  dialog.dlg.tv-dlg{width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 16px)}
+  .tv-dlg .dlg-head{padding:16px 16px 0}
+  .tv-dlg .dlg-head h2{font-size:1.2rem}
+  .tv-dlg .dlg-body{padding:4px 16px 16px;gap:12px}
+  .tv-sub{font-size:.9rem}
+  .tv-play-c{width:60px;height:60px}
+  .tv-play-c .i{width:26px;height:26px}
+  .tv-foot{flex-direction:column;align-items:stretch;gap:8px}
+  .tv-btns{flex-direction:column-reverse;margin-left:0;gap:8px}
+  .tv-btns .btn{width:100%}
+  .tv-again{min-height:40px;font-size:.88rem;bottom:7%}
+}
+/* Short screens (a phone on its side, a small laptop window): the video takes its size from the height, so the buttons stay on screen */
+@media (max-height:640px) and (min-width:641px){
+  dialog.dlg.tv-dlg{max-height:calc(100dvh - 16px)}
+  .tv-dlg .dlg-head{padding-top:14px}
+  .tv-dlg .dlg-head h2{font-size:1.2rem}
+  .tv-sub{display:none}
+  .tv-dlg .dlg-body{padding-bottom:14px;gap:10px}
+  .tv-frame{width:min(100%,calc((100dvh - 190px) * 16 / 9));margin:0 auto}
+}
+@media (prefers-reduced-motion:reduce){ .tv-play-c,.tv-open{transition:none} }
