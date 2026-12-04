@@ -351,6 +351,12 @@
       }
     }
     if(!h){ RI.toast('No demo house in that state. Showing your houses.'); location.replace('#/houses'); return; }
+    /* The shared view (Pages menu): use this house's live share link, or make one as Share does, then open it */
+    if(p.sub === 'share'){
+      var sh = (h.shares || []).filter(function(s){ return s.active; })[0];
+      if(!sh){ sh = {token:A.uid('s') + A.uid(''), created:Date.now(), active:true, forName:h.client || A.me().name}; h.shares = (h.shares || []).concat([sh]); A.put(h); }
+      location.replace(RI.url('s/?t=' + encodeURIComponent(sh.token))); return;
+    }
     location.replace('#/houses/' + h.id + (p.sub === '-' ? '' : '/' + p.sub.replace(/~/g, '/')));
   });
   A.route('/demo-error', function(){ throw new Error('Demo: a screen that fails to load'); }, {nav:'account'});

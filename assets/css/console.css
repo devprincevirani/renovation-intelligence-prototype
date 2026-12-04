@@ -1749,7 +1749,7 @@ a.au-what:focus-visible{outline:2px solid var(--accent);outline-offset:2px;borde
 /* ---------- Staff access: one editor in a side panel ----------
    Grouped permissions, edit locks in the reading it includes, a footer that says what will change.
    Desktop: a panel on the right, full height. Phone: the whole screen. The overview grid is read only. */
-dialog.dlg.dlg-drawer{margin:0 0 0 auto;width:min(600px,100vw);height:100dvh;max-height:100dvh;border-radius:0;display:flex;flex-direction:column}
+dialog.dlg.dlg-drawer{margin:0 0 0 auto;width:min(600px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;display:flex;flex-direction:column}
 dialog.dlg.dlg-drawer[open]{display:flex;animation:ax-in var(--slow) var(--ease-out)}
 @keyframes ax-in{from{transform:translateX(24px);opacity:0}}
 @media (prefers-reduced-motion:reduce){ dialog.dlg.dlg-drawer[open]{animation:none} }
@@ -4102,3 +4102,47 @@ dialog.dlg.am-dlg{width:min(560px,calc(100vw - 32px))}
   .am-f-foot .btn{flex:1}
 }
 @media (prefers-reduced-motion:reduce){ .am-row,.am-chev{transition:none} }
+
+/* ---------- New rule (tech lead, Dec 4): the drawer, the list rows, the queue card ---------- */
+.lb-new{color:#fff;background:var(--deep-forest)}
+.rn-opt{margin-left:auto;font-family:var(--body);font-size:.74rem;font-weight:500;color:var(--muted)}
+.rn-cls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rn-cls .pf-tc{min-height:0}
+.rn-cls .pf-tc-h .i{width:15px;height:15px;color:#815E3A}
+.rn-card{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--raised)}
+.rn-card .rg-t{overflow-wrap:anywhere}
+.rn-card .rg-t.rn-ph,.rn-card .rg-p:empty{color:var(--muted);font-weight:500}
+.rn-pt{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--ok)}
+.rn-pt.warn{color:var(--warn)}
+.rn-vals{display:grid;gap:10px}
+.rn-vrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 104px 44px;gap:8px;align-items:start;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--page)}
+.rn-vrow .field{min-width:0}
+.rn-vrow .input{min-width:0;width:100%}
+.rn-vx{align-self:end;width:44px;height:48px;display:grid;place-items:center;border:1px solid transparent;border-radius:4px;background:none;color:var(--bad);cursor:pointer;transition:background var(--fast)}
+.rn-vrow .field:has(.err:not(:empty)) ~ .rn-vx{align-self:center}
+.rn-vx:hover{background:var(--bad-bg);border-color:#E9B8AF}
+.rn-vx:focus-visible{outline:2px solid var(--deep-forest);outline-offset:2px}
+.rn-addv{justify-self:start}
+.rn-none{margin:0;font-size:.86rem;color:var(--muted)}
+.rn-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84rem}
+.rg-row.is-new{background:#FBFAF6}
+.rg-m.rg-need{color:var(--warn);font-weight:600}
+.rg-row.rn-flash{animation:rn-flash 1.8s var(--ease-out)}
+@keyframes rn-flash{0%,35%{background:var(--ok-bg)}100%{background:#FBFAF6}}
+@media (prefers-reduced-motion:reduce){ .rg-row.rn-flash{animation:none} }
+@media (max-width:519px){ .rn-cls{grid-template-columns:minmax(0,1fr)} .rn-vrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px} .rn-vrow .field:first-child{grid-column:1/-1} }
+.qu-newrule{display:grid;gap:6px;padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--raised)}
+.qu-newrule>b{font-size:1rem;line-height:1.35}
+.qu-newrule>p{margin:0}
+.qu-nr-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:.8rem;color:var(--muted)}
+.qu-nr-top code{font-weight:700;color:#815E3A}
+.qu-nr-dl{display:grid;gap:8px;margin:6px 0 0;padding-top:10px;border-top:1px solid var(--border-soft);font-size:.86rem}
+.qu-nr-dl>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px}
+.qu-nr-dl dt{padding-top:2px;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#815E3A}
+.qu-nr-dl dd{margin:0;overflow-wrap:anywhere}
+.qu-nr-dl code{font-size:.8rem}
+.qu-nr-warn{display:inline-flex;align-items:center;gap:6px;color:var(--warn)}
+.qu-block{display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px 12px;border-radius:4px;background:var(--warn-bg);color:var(--warn);font-size:.86rem}
+.qu-block .i{flex:none;margin-top:2px}
+.qu-block a{color:inherit;font-weight:600}
+.qu-bar .btn:disabled{opacity:.5;cursor:not-allowed}

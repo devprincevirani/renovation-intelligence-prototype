@@ -280,6 +280,8 @@
 
   /* Pages menu targets: the first priced house's inspector or decision tree */
   C.route('/go/:what', function(view, p){
+    /* Back-test ids are made when the samples are, so the Pages menu asks for the newest finished report this way */
+    if(p.what === 'backtest'){ var bt = C.backtests().filter(function(x){ return !C.btRunning(x); })[0] || C.backtests()[0]; location.replace(bt ? '#/backtests/' + bt.id : '#/backtests'); return; }
     var h = A.all().filter(function(x){ var s = A.status(x); return s === 'ready' || s === 'open'; })[0];
     if(!h){ location.replace('#/houses'); return; }
     location.replace('#/houses/' + h.id + (p.what === 'tree' ? '/tree' : ''));
