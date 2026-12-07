@@ -246,6 +246,21 @@
   })();
   if(RI.devTools) document.documentElement.classList.add('team');
 
+  /* ---------- Version 2 switch (user, Dec 7) ----------
+     The v2 release (console Assemblies; the blog changes; View details on Check what we found) shows only with ?v2=1 in
+     the address, like ?dev=1, for example /admin/?v2=1#/assemblies. Remembered in this browser; ?v2=0 turns it off.
+     Without it everyone sees v1, the prototype as Sam saw it. */
+  RI.v2 = (function(){
+    var on = false;
+    try {
+      var q = /[?&]v2=([01])\b/.exec(location.search);
+      if(q) localStorage.setItem('ri-v2', q[1]);
+      on = localStorage.getItem('ri-v2') === '1';
+    } catch(err){}
+    return on;
+  })();
+  if(RI.v2) document.documentElement.classList.add('v2');
+
   /* ---------- Team only: Fill sample data (user, Nov 2026) ----------
      A button beside Pages that fills the screen in front of you with sample data, so a demo needs no typing. A screen
      offers it with RI.setDevFill(fn, label, el); the button hides once that screen is gone. */
@@ -312,7 +327,7 @@
       ['Overview', [['Overview', 'admin/#/overview', 'Proposal: what needs Sam and how the engine is doing', 'console']]],
       ['Houses', [['Houses', 'admin/#/houses', 'Every house, with search and filters', 'house'], ['House inspector', 'admin/#/go/inspector', 'One house end to end', 'list'], ['Decision tree', 'admin/#/go/tree', 'Follow a branch and grade it', 'sliders']]],
       ['Quality', [['Check results', 'admin/#/checks', 'Lines held by the seven checks', 'shield'], ['Photo accuracy', 'admin/#/accuracy', 'Labelled photos and the score', 'eye']]],
-      ['Rulebook', [['Rules and families', 'admin/#/rules', 'The rule registry by family', 'list'], ['One rule', 'admin/#/rules/CORE-01', 'Why it exists, values, tests and versions', 'list'], ['Condition sheets', 'admin/#/condition-sheets', 'Thresholds per component', 'sliders'], ['Room templates', 'admin/#/room-templates', 'What each room type holds', 'ruler'], ['Packages and catalog', 'admin/#/packages', 'Goals and the 23 presets', 'tag']]],
+      ['Rulebook', [['Rules and families', 'admin/#/rules', 'The rule registry by family', 'list'], ['One rule', 'admin/#/rules/CORE-01', 'Why it exists, values, tests and versions', 'list'], ['Condition sheets', 'admin/#/condition-sheets', 'Thresholds per component', 'sliders'], ['Room templates', 'admin/#/room-templates', 'What each room type holds', 'ruler']].concat(RI.v2 ? [['Assemblies', 'admin/#/assemblies', 'Jobs that join a rate and products', 'hammer'], ['One assembly', 'admin/#/assemblies/A-FL-TILE-SF', 'Its rate, a product per goal, the line maths', 'hammer']] : []).concat([['Packages and catalog', 'admin/#/packages', 'Goals and the 23 presets', 'tag']])],
       ['Pricing', [['Regions', 'admin/#/regions', 'US regions, and whose rates each state uses', 'pin'], ['Rates', 'admin/#/rates', 'Low and High per line', 'file'], ['Products', 'admin/#/products', 'The product library by tier', 'tag']]],
       ['Content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file'], ['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil']]],
       ['Changes', [['Publish queue', 'admin/#/publish', 'Drafts waiting for Sam', 'refresh'], ['Back-tests', 'admin/#/backtests', 'Replay houses after a change', 'clock'], ['Back-test report', 'admin/#/go/backtest', 'One finished run, house by house', 'clock']]],

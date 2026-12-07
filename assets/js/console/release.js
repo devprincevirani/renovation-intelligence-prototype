@@ -199,7 +199,7 @@
   }
   /* Where each kind of change is edited */
   var EDITOR = {templates:function(r){ return '#/room-templates?room=' + encodeURIComponent(r); }, sheets:function(r){ return '#/condition-sheets?fam=' + encodeURIComponent(r); }, rules:function(r){ return '#/rules/' + encodeURIComponent(r); },
-    products:function(){ return '#/products'; }, rates:function(){ return '#/rates'; }, guidance:function(){ return '#/guidance'; }, resources:function(){ return '#/resources'; }};
+    products:function(){ return '#/products'; }, rates:function(){ return '#/rates'; }, guidance:function(){ return '#/guidance'; }, resources:function(){ return '#/resources'; }, assemblies:function(r){ return '#/assemblies/' + encodeURIComponent(r); }};
   /* Where a waiting change stands: the back-test decides what Sam does next */
   var STAGE = {ready:['Ready to publish', 'Back-test clean', 'ok', 'check'], problems:['Found problems', 'Read the report first', 'warn', 'warn'], running:['Back-test running', 'Result shows when done', 'info', 'refresh'], untested:['Not back-tested', 'Run one before publishing', 'none', 'clock']};
   var STAGES = ['ready', 'problems', 'running', 'untested'];

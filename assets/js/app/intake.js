@@ -1001,6 +1001,47 @@
       if(p) return '<img class="ck-th" src="' + p.src + '" alt="">';
       return '<span class="ck-th none">' + RI.icon('camera','i-sm') + '</span>';
     }
+    /* ---------- What an assembly includes (user, Dec 7): so Sam sees Room > Component > Assembly > Items, like the
+       architecture PDF's "Included materials & labor". Each found thing (Sam's assembly) lists the items its job uses:
+       the product, the extra materials and the labor, with amounts. One list, not per goal (user); no prices, they come
+       on the price step. No level labels on the screen (user). "View details" opens it as a tooltip on hover or keyboard
+       focus, and on a tap where there is no hover (user, Dec 7); Esc closes it. Sample data. ---------- */
+    /* [name, amount, kind]. Amount: '{q}' = what was found; {k:per unit, u:unit, w:waste} works it out */
+    var CK_INC = {
+      k1:[['Base and wall cabinets', '{q}', 'prod'], ['Pulls and hinges', '18 positions', 'prod'], ['Primer and paint, or trim and fillers', 'in the job', 'mat'], ['Labor', '{q}', 'lab']],
+      k2:[['Countertop', '{q}', 'prod'], ['Sink cutout', '1 each', 'mat'], ['Edges, end caps and adhesive', 'in the job', 'mat'], ['Labor: take off the old top, set the new', '{q}', 'lab']],
+      k3:[['Sink and faucet', '1 set', 'prod'], ['Drain kit and supply lines', 'in the job', 'mat'], ['Labor: take out, fit and test', '1 each', 'lab']],
+      k4:[['Backsplash tile', {k:1, u:'sq ft', w:.1}, 'prod'], ['Thinset mortar', {k:.08, u:'bags', w:.1}, 'mat'], ['Grout', {k:.15, u:'lb', w:.1}, 'mat'], ['Labor: set and grout', '{q}', 'lab']],
+      k6:[['Light fixture', '{q}', 'prod'], ['Mounting kit and wire nuts', 'in the job', 'mat'], ['Labor: take down, wire and hang', '{q}', 'lab']]
+    };
+    /* Everything else: the usual items for that kind of work */
+    function ckIncList(it){
+      if(CK_INC[it.id]) return CK_INC[it.id];
+      var light = /light/i.test(it.n);
+      return ({
+        floor:[['Flooring', {k:1, u:'sq ft', w:.1}, 'prod'], ['Underlayment or adhesive', '{q}', 'mat'], ['Transitions', 'one per doorway', 'mat'], ['Labor: take up the old, lay the new', '{q}', 'lab']],
+        paint:[['Paint', 'for {q}', 'prod'], ['Primer on patches', 'spot prime only', 'mat'], ['Labor: patch, two coats', '{q}', 'lab']],
+        trim:[[it.n, '{q}', 'prod'], ['Nails, caulk and paint', 'in the job', 'mat'], ['Labor: take off the old, fit, caulk, paint', '{q}', 'lab']],
+        doors:[[it.n, '{q}', 'prod'], ['Hinges and handle', 'one set per door', 'mat'], ['Labor: hang, fit and adjust', '{q}', 'lab']],
+        elec:light ? [[it.n, '{q}', 'prod'], ['Mounting kit and wire nuts', 'in the job', 'mat'], ['Labor: take down, wire and hang', '{q}', 'lab']]
+          : [['Device and cover plate', '{q}', 'prod'], ['Labor: swap device and plate', '{q}', 'lab']]
+      })[it.comp] || [[it.n, '{q}', 'prod'], ['Fittings and materials that go with it', 'in the job', 'mat'], ['Labor', '{q}', 'lab']];
+    }
+    function ckAmt(a, it){
+      var q = it.q, qt = q == null ? '' : A.Find.qtyText(q, it.u) + (it.u ? '' : ' each');
+      if(a && typeof a === 'object'){ if(q == null) return 'needs the size'; var n = q * (1 + (a.w || 0)) * a.k; n = a.u === 'sq ft' ? Math.round(n) : Math.max(1, Math.ceil(n)); return n + ' ' + a.u + (a.w ? ', with ' + Math.round(a.w * 100) + '% waste' : ''); }
+      a = String(a || ''); if(a.indexOf('{q}') < 0) return a;
+      return q == null ? 'needs the size' : a.replace('{q}', qt);
+    }
+    function ckTip(v, it){
+      var tid = 'ck-tip-' + RI.esc(v.key + '-' + it.id), KIC = {prod:['tag', 'Product'], mat:['tool', 'Material'], lab:['hammer', 'Labor']};
+      var body = it.named ? '<span class="ck-inc-n">' + (it.lib ? 'From our list. Its materials and labor are set when it is priced.' : 'Named by you. A contractor prices it.') + '</span>'
+        : '<span class="ck-inc-l">' + ckIncList(it).map(function(y){ var k = KIC[y[2]] || KIC.mat;
+            return '<span class="ck-inc-i"><span class="ic" aria-hidden="true">' + RI.icon(k[0], 'i-sm') + '</span><b>' + RI.esc(y[0]) + '</b><small>' + k[1] + ' · ' + RI.esc(ckAmt(y[1], it)) + '</small></span>'; }).join('') + '</span>' +
+          '<span class="ck-inc-n">Products and prices come on the next step.</span>';
+      return '<span class="ck-tipw"><button type="button" class="ck-link ck-inc" data-ck="inc" aria-expanded="false" aria-describedby="' + tid + '">' + RI.icon('info', 'i-sm') + 'View details</button>' +
+        '<span class="ck-tip" role="tooltip" id="' + tid + '"><span class="ck-tip-t">Materials and labor</span>' + body + '</span></span>';
+    }
     function ckRow(v, it){
       var a = it.a || {}, nm = RI.esc(it.n), id = RI.esc(it.id), kind = v.name.replace(/\s*\d+$/, ''), rk = ' data-ckkey="' + v.key + '"';
       if(it.status !== 'seen' && !a.ans){
@@ -1022,7 +1063,8 @@
       /* picked from our list with a photo: their photo, and "Not read yet" until the new photos are read */
       var own = it.lib && it.fp ? ckPhotoFp(v.key, it.fp) : null, wait = own && (own.fresh || own.state !== 'done');
       if(wait) src = 'read with your new photos';
-      var hh = '<li class="ck-it" data-ckit="' + id + '"' + rk + ' tabindex="0">' + (it.allow ? '<span class="ck-th none ck-th-allow" aria-hidden="true">' + RI.icon('tag','i-sm') + '</span>' : own ? '<img class="ck-th" src="' + own.src + '" alt="">' : ckThumb(v, it)) + '<span class="ck-nm"><b>' + nm + (tag ? '<span class="ck-tag">' + tag + '</span>' : '') + '</b><small>' + RI.esc(it.d || '') + '</small></span>' +
+      var hh = '<li class="ck-it" data-ckit="' + id + '"' + rk + ' tabindex="0">' + (it.allow ? '<span class="ck-th none ck-th-allow" aria-hidden="true">' + RI.icon('tag','i-sm') + '</span>' : own ? '<img class="ck-th" src="' + own.src + '" alt="">' : ckThumb(v, it)) + '<span class="ck-nm"><b>' + nm + (tag ? '<span class="ck-tag">' + tag + '</span>' : '') + '</b><small>' + RI.esc(it.d || '') + '</small>' +
+          (RI.v2 ? ckTip(v, it) : '') + '</span>' +
         '<span class="ck-q">' + (wait ? '<b class="ck-q0">Not read yet</b>' : it.q == null ? '<b class="ck-q0">Needs the size</b>' : '<b>' + A.Find.qtyText(it.q, it.u) + '</b>') + '<small class="' + (it.src === 'you' ? 'you' : '') + '">' + src + '</small></span>' +
         '<button type="button" class="ck-chg" data-ck="edit" aria-expanded="' + (ckEd === it.id) + '" aria-label="Change ' + nm + '">' + RI.icon('pencil','i-sm') + 'Change</button>';
       if(ckEd === it.id){
@@ -1457,6 +1499,12 @@
     function ckAct(btn){
       var a = btn.getAttribute('data-ck'), row = btn.closest('[data-ckit]'), k = (row && row.getAttribute('data-ckkey')) || ckCur(), c = ckC(k), id = row && row.getAttribute('data-ckit');
       var v = k === ckCur() && ckV ? ckV : A.Find.view(h, k), it = v.items.filter(function(x){ return x.id === id; })[0]; if(!it) return;
+      if(a === 'inc'){
+        /* A tap or a click pins the tooltip open (no hover on a phone); again closes it */
+        var tw = btn.closest('.ck-tipw'), on = !tw.classList.contains('open');
+        ckTipClose(); if(on){ tw.classList.add('open'); tw.classList.remove('esc'); btn.setAttribute('aria-expanded', 'true'); } else tw.classList.add('esc');
+        return;
+      }
       c.items = c.items || {}; var ans = c.items[id] = c.items[id] || {}, back = null;
       if(a === 'edit'){ ckEd = ckEd === id ? null : id; ckDraft = it.q != null ? String(it.q) : ''; if(!ckEd) back = 'edit'; }
       else if(a === 'cancel'){ ckEd = null; back = 'edit'; }
@@ -1834,6 +1882,16 @@
     main.addEventListener('mouseover', function(e){ if(!ckV || !e.target.closest) return; var r = e.target.closest('#ck .ck-work [data-ckit]'); ckMark(r ? r.getAttribute('data-ckit') : null); });
     main.addEventListener('focusin', function(e){ if(!ckV || !e.target.closest) return; var r = e.target.closest('#ck .ck-work [data-ckit]'); if(r) ckMark(r.getAttribute('data-ckit')); });
     /* A component row opened or closed by the homeowner is kept that way through every redraw (toggle does not bubble) */
+    /* The details tooltips: Esc hides one (and it stays hidden until the pointer or focus leaves); a tap elsewhere closes a pinned one */
+    function ckTipClose(){ main.querySelectorAll('#ck .ck-tipw.open').forEach(function(x){ x.classList.remove('open'); var b = x.querySelector('[data-ck="inc"]'); if(b) b.setAttribute('aria-expanded', 'false'); }); }
+    main.addEventListener('keydown', function(e){
+      if(e.key !== 'Escape') return; var hit = false;
+      main.querySelectorAll('#ck .ck-tipw').forEach(function(x){ if(x.classList.contains('open') || x.matches(':hover') || x.matches(':focus-within')){ hit = true; x.classList.add('esc'); } });
+      if(hit){ ckTipClose(); e.stopPropagation(); }
+    });
+    main.addEventListener('mouseout', function(e){ var x = e.target.closest && e.target.closest('.ck-tipw'); if(x && !x.contains(e.relatedTarget) && !x.matches(':focus-within')) x.classList.remove('esc'); });
+    main.addEventListener('focusout', function(e){ var x = e.target.closest && e.target.closest('.ck-tipw'); if(x && !x.contains(e.relatedTarget)){ x.classList.remove('esc'); if(x.classList.contains('open')) ckTipClose(); } });
+    main.addEventListener('click', function(e){ if(!e.target.closest('.ck-tipw')) ckTipClose(); });
     main.addEventListener('toggle', function(e){ var d = e.target; if(d && d.matches && d.matches('details.ck-comp[data-ckcomp]')) ckOpen[d.getAttribute('data-ckcomp')] = d.open; }, true);
     /* Drag and drop: files from the computer onto the tray or a room; sorted photos from the tray onto a room */
     main.addEventListener('dragstart', function(e){ var th = e.target.closest('[data-drag]'); if(th){ e.dataTransfer.setData('text/plain', 'ri:' + th.getAttribute('data-drag')); e.dataTransfer.effectAllowed = 'move'; } });
