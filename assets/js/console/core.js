@@ -315,6 +315,8 @@
     ['Customers', [['feedback', 'Contacts and feedback', '#/feedback', 'mail', 'contacts.export'], ['funnel', 'Funnel', '#/funnel', 'sliders', 'funnel.view'], ['referrals', 'Referrals', '#/referrals', 'share', 'users.view']]],
     ['Admin', [['users', 'Users and staff', '#/users', 'user', 'users.view'], ['aimodel', 'AI model', '#/ai-model', 'ai', 'publish'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view']]]
   ];
+  /* v2 (RI.v2, site.js): Rulebook > Assemblies, after Room templates */
+  if(RI.v2) C.SCREENS.forEach(function(g){ if(g[0] === 'Rulebook') g[1].splice(3, 0, ['assemblies', 'Assemblies', '#/assemblies', 'hammer', 'rulebook.view']); });
   function shell(active, bare){
     var side = doc.getElementById('con-side'), top = doc.getElementById('con-top'), m = C.me();
     var q = C.queued().filter(C.mine).length, seeQ = C.can(['rulebook.edit', 'pricing.edit', 'content.edit']);
