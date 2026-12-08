@@ -14,9 +14,10 @@
     C.set('rates', RI.RATES.map(function(r, i){ return {name:r[0], desc:r[1], unit:r[2], lo:r[3], hi:r[4], region:'Sample region', src:i % 2 ? 'Sam\'s price book' : 'Supplier list, Nov 2026', v:i === 0 ? 7 : 2 + i % 4, at:now - (4 + i * 2) * DAY}; }));
   });
   C.APPLY.products = function(d){ var l = C.get('products', []); l.forEach(function(p){ if(p.id === d.ref){ Object.assign(p, d.after); p.v++; p.at = Date.now(); } }); C.set('products', l); };
-  C.APPLY.rates = function(d){ var l = C.get('rates', []), r = l[+d.ref]; if(r){ r.lo = d.after.lo; r.hi = d.after.hi; if(d.after.src) r.src = d.after.src; r.v = (r.v || 0) + 1; r.at = d.after.eff || Date.now(); r.added = false; C.set('rates', l); } };
+  C.APPLY.rates = function(d){ var l = C.get('rates', []), r = l[+d.ref]; if(r){ r.lo = d.after.lo; r.hi = d.after.hi; if(d.after.src) r.src = d.after.src; if(d.after.basis){ r.basis = d.after.basis; r.allow = d.after.allow == null ? null : d.after.allow; } r.v = (r.v || 0) + 1; r.at = d.after.eff || Date.now(); r.added = false; C.set('rates', l); } };
   C.BEFORE.products = function(d){ var p = C.get('products', []).filter(function(x){ return x.id === d.ref; })[0]; if(!p) return null; var b = {}; Object.keys(d.after || {}).forEach(function(k){ b[k] = C.copy(p[k]); }); return {v:p.v, before:b}; };
-  C.BEFORE.rates = function(d){ var r = C.get('rates', [])[+d.ref]; return r ? {v:r.v, before:{lo:r.lo, hi:r.hi}} : null; };
+  C.BEFORE.rates = function(d){ var r = C.get('rates', [])[+d.ref]; if(!r) return null; var b = {lo:r.lo, hi:r.hi}; if(d.after && 'src' in d.after) b.src = r.src || ''; if(d.after && 'eff' in d.after) b.eff = r.at;   /* so the queue compares like with like */
+    if(d.after && d.after.basis){ var k = C.rateBasis(r); b.basis = k.basis; b.allow = k.allow; } return {v:r.v, before:b}; };
 
   /* A small range line: the bar from Low to High on a shared scale, as on the user's screens */
   function rline(lo, hi, max){ return '<span class="pr-rl" aria-hidden="true"><i style="left:' + (lo / max * 100).toFixed(1) + '%;width:' + Math.max(1.5, (hi - lo) / max * 100).toFixed(1) + '%"></i></span>'; }
@@ -91,6 +92,31 @@
     ['Cabinet installation', 'Set, level and fix, with hardware', 'linear ft', 95, 160, 'R-CB-INST-LF', 'Cabinets'],
     ['Sheet vinyl', 'Take up and glue down new', 'sq ft', 3.4, 5.8, 'R-FL-VNL-SF', 'Flooring']
   ] : []);
+  /* v3 (?v=3, user Dec 8; DEC-03): what a rate's price covers. 'labour': the work only; the product comes from Products
+     and is added to the line. 'installed': the work and a standard product together; allow is that product's cost per
+     unit inside the rate, or null when it is not known (then the product cannot change the price). Sample defaults are
+     read, not stored: the rates Assemblies treated as all-in are installed with no product cost, Carpet holds a $2.00
+     product (a sample number, not Sam's), every other rate is labour only. A rate saved with basis and allow keeps them */
+  var RT_INST = {'R-FL-HWR-SF':null, 'R-CB-CTL-LF':null, 'R-CP-BASE-LF':null, 'R-PL-VAN-EA':null, 'R-CP-EXD-EA':null, 'R-DW-PATCH-EA':null, 'R-FL-CPT-SF':2};
+  C.rateBasis = function(r){
+    var has = Object.prototype.hasOwnProperty, inst = has.call(RT_INST, r.code), basis = r.basis || (inst ? 'installed' : 'labour');
+    var allow = basis !== 'installed' ? null : has.call(r, 'allow') ? r.allow : inst ? RT_INST[r.code] : null;
+    return {basis:basis, allow:allow == null || allow === '' ? null : +allow};
+  };
+  var RT_COV = {labour:'Labour only', installed:'Includes the product'};
+  /* The rate list marks only the rates that include the product (user picked option B, Dec 8): most rates are labour
+     only and stay clean; the filter and the rate's details say "Labour only" in words */
+  function rtInc(r){ var b = C.rateBasis(r); return b.basis === 'labour' ? '' : '<span class="rlb-inc">' + RI.icon('tag', 'i-sm') + 'Includes the product' + (b.allow != null ? ' &middot; ' + rtMoney(b.allow) : '') + '</span>'; }
+  /* The "i" beside What the price covers, in Add a rate: both meanings in one tooltip, so the choices stay one line each */
+  function rtKindInfo(){
+    var t = 'Labour only: the work. The product comes from the Product library and is added to the line.\nIncludes the product: an installed price, the work and a standard product together.';
+    return '<span class="rl-cus rlb-i" tabindex="0" role="img" data-hint-title="What the price covers" data-hint="' + RI.esc(t) + '" aria-label="' + RI.esc(t.replace(/\n/g, ' ')) + '">' + RI.icon('info', 'i-sm') + '</span>';
+  }
+  /* The "i" next to Product in the rate: the long explanation sits in its tooltip ([data-hint], people.js) */
+  function rtAllowInfo(unit){
+    var t = (unit ? (unit === 'each' ? 'For each one. ' : 'Per ' + unit + '. ') : 'Per unit. ') + 'The cost of the standard product inside this rate. With it, the product picked for each goal adds or takes off the difference. Without it, the product cannot change the price.';
+    return '<span class="rl-cus rlb-i" tabindex="0" role="img" data-hint-title="Product in the rate" data-hint="' + RI.esc(t) + '" aria-label="' + RI.esc('Product in the rate: ' + t) + '">' + RI.icon('info', 'i-sm') + '</span>';
+  }
   var RT_NOTE = ['Back-test clean on 12 houses', 'Checked against two supplier quotes', 'Back-test clean; no double charges', 'Matches the lab house invoices', 'Back-test clean on the lab houses'];
   var RT_WHY = ['Supplier list for the quarter', 'Two installers raised their prices', 'The lab house back-test showed High too low', 'Matched to Sam\'s price book', 'Measured jobs ran larger than the guide'];
   /* Rates seeded before this screen lacked a code and a trade; add them, and the extra lines, once */
@@ -176,16 +202,17 @@
   }
 
   C.route('/rates', function(view){
-    var list = rtList(), canEdit = C.can('pricing.edit'), st = {q:'', trade:'all', s:'all', page:0, per:10, region:rtRegion(C.query().region) ? C.query().region : RT_HOME, unit:'all'}, open = null;
+    var list = rtList(), canEdit = C.can('pricing.edit'), st = {q:'', trade:'all', s:'all', page:0, per:10, region:rtRegion(C.query().region) ? C.query().region : RT_HOME, unit:'all', cov:'all'}, open = null;
     var units = list.map(function(r){ return r.unit; }).filter(function(u, k, a){ return a.indexOf(u) === k; });
     var inView = function(r){ return r.region === st.region && (st.unit === 'all' || r.unit === st.unit); };
     var stateOf = function(r, i){ return C.draftFor('rates', String(i)) ? 'queued' : r.lo == null ? 'none' : 'pub'; };
     var count = function(s){ return list.filter(function(r, i){ return inView(r) && (s === 'all' || stateOf(r, i) === s); }).length; };
-    view.innerHTML = C.page({kicker:'Pricing', title:'Rates', sub:'The rate library: a Low and a High installed rate per activity and unit, with the region, effective date and source. Check 4 prices a line only from a published rate.',
+    view.innerHTML = C.page({kicker:'Pricing', title:'Rates', sub:RI.v3 ? 'The rate library: a Low and a High per activity and unit, with the region, effective date and source. Each rate says whether its price includes the product. Check 4 prices a line only from a published rate.' : 'The rate library: a Low and a High installed rate per activity and unit, with the region, effective date and source. Check 4 prices a line only from a published rate.',
       actions:canEdit ? '<button type="button" class="btn btn-primary" id="rlb-add">' + RI.icon('plus', 'i-sm') + 'Add a rate</button>' : '',
       body:'<div class="rlb-tools">' + C.search('rlb-q', 'Search by activity or code', '') +
         '<label class="c-select rlb-sel"><span class="sr">Trade</span><select id="rlb-trade"><option value="all">All trades</option>' + RT_TRADES.map(function(t){ return '<option>' + t + '</option>'; }).join('') + '</select></label>' +
         '<label class="c-select rlb-sel"><span class="sr">Unit</span><select id="rlb-unit"><option value="all">All units</option>' + units.map(function(u){ return '<option value="' + RI.esc(u) + '">' + RI.esc(u === 'each' ? 'Each' : 'Per ' + u) + '</option>'; }).join('') + '</select></label>' +
+        (RI.v3 ? '<label class="c-select rlb-sel"><span class="sr">What the price covers</span><select id="rlb-cov"><option value="all">Any price basis</option><option value="labour">Labour only</option><option value="installed">Includes the product</option></select></label>' : '') +
         '<label class="rlb-regsel">' + RI.icon('pin', 'i-sm') + '<span class="sr">Region</span><span class="c-select"><select id="rlb-region">' + RI.regions().map(function(g){ return '<option value="' + RI.esc(g.name) + '"' + (g.name === st.region ? ' selected' : '') + '>' + RI.esc(g.name) + (g.live ? '' : ', not live') + '</option>'; }).join('') + '</select></span></label></div>' +
         '<div class="rlb-status" id="rlb-s" role="radiogroup" aria-label="Status"></div><p class="rlb-reg-n" id="rlb-reg-n"></p><div id="rlb-body"></div>' +
         '<div class="c-mt">' + C.note('Sample rates. Low and High only, never one number. Sam\'s rate library replaces them.') + '</div>'});
@@ -201,7 +228,7 @@
     }
     function draw(){
       var q = st.q, rows = list.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ var r = x.r;
-        return inView(r) && (st.trade === 'all' || r.trade === st.trade) && (st.s === 'all' || stateOf(r, x.i) === st.s) && (!q || (r.name + ' ' + r.code + ' ' + r.desc).toLowerCase().indexOf(q) > -1); });
+        return inView(r) && (st.trade === 'all' || r.trade === st.trade) && (st.s === 'all' || stateOf(r, x.i) === st.s) && (st.cov === 'all' || C.rateBasis(r).basis === st.cov) && (!q || (r.name + ' ' + r.code + ' ' + r.desc).toLowerCase().indexOf(q) > -1); });
       doc.getElementById('rlb-s').innerHTML = [['all', 'All'], ['pub', 'Published'], ['queued', 'In the queue'], ['none', 'No rate yet']].map(function(o){
         return '<button type="button" role="radio" data-s="' + o[0] + '" aria-checked="' + (st.s === o[0]) + '">' + o[1] + '<span class="n">' + count(o[0]) + '</span></button>'; }).join('');
       var none = count('none');
@@ -224,7 +251,7 @@
         html += '<li class="rlb-grp"><span>' + t + '</span><small>' + g.length + (g.length === 1 ? ' rate' : ' rates') + '</small></li>';
         g.forEach(function(x){ var r = x.r, i = x.i, d = C.draftFor('rates', String(i));
           html += '<li class="rlb-row' + (r.lo == null ? ' is-none' : '') + (open === i ? ' is-open' : '') + '"><button type="button" class="rlb-hit" data-i="' + i + '" aria-label="Open ' + RI.esc(r.name) + '">' +
-            '<span class="rlb-name"><b>' + RI.esc(r.name) + (r.added ? ' <span class="lb lb-sample">New</span>' : '') + '</b><small><code>' + r.code + '</code> &middot; ' + RI.esc(r.desc) + '</small></span>' +
+            '<span class="rlb-name"><b>' + RI.esc(r.name) + (r.added ? ' <span class="lb lb-sample">New</span>' : '') + '</b><small><code>' + r.code + '</code> &middot; ' + RI.esc(r.desc) + '</small>' + (RI.v3 ? rtInc(r) : '') + '</span>' +
             '<span class="rlb-unit">' + RI.esc(r.unit) + '</span>' +
             '<span class="rlb-lo num">' + (r.lo == null ? (d ? '<span class="rlb-dv">' + rtMoney(d.after.lo) + '</span>' : '<span class="muted">&ndash;</span>') : rtMoney(r.lo)) + '</span><span class="rlb-hi num">' + (r.hi == null ? (d ? '<span class="rlb-dv">' + rtMoney(d.after.hi) + '</span>' : '<span class="muted">&ndash;</span>') : rtMoney(r.hi)) + '</span>' +
             '<span class="rlb-val">' + rtRange(r.lo, r.hi, r.unit) + '</span>' +
@@ -249,18 +276,21 @@
     function pctTxt(a, b){ if(a == null || !b) return ''; var p = Math.round((b - a) / a * 100); return p === 0 ? 'no change' : (p > 0 ? '+' : '') + p + '%'; }
     function openSheet(i){
       open = i; var r = list[i], d = C.draftFor('rates', String(i)), hist = rtHistory(r, i), ed = {lo:d ? d.after.lo : r.lo, hi:d ? d.after.hi : r.hi, src:(d && d.after.src) || r.src || '', eff:rtISO((d && d.after.eff) || Date.now())};
+      var cur = C.rateBasis(r); ed.basis = d && d.after.basis ? d.after.basis : cur.basis; ed.allow = d && d.after.basis ? (d.after.allow == null ? null : d.after.allow) : cur.allow;   /* v3 */
       sheet.innerHTML = '<div class="rlb-sh">' +
         '<header class="rlb-sh-h"><button type="button" class="rlb-x" data-close aria-label="Close">' + RI.icon('x') + '</button><div><p class="rlb-code"><code>' + r.code + '</code> &middot; ' + r.trade + '</p><h2 id="rlb-h">' + RI.esc(r.name) + '</h2><p class="muted">' + RI.esc(r.desc) + '</p></div><span id="rlb-stl">' + statusLbl(r, i) + queueLine(r, i) + '</span></header>' +
         '<div class="rlb-sh-b">' +
           '<section class="rlb-now"><div class="rlb-big">' + rtRange(r.lo, r.hi, r.unit) + '</div>' + (r.lo == null ? '<p class="rlb-why">Lines that use this activity show &ldquo;Not priced yet&rdquo; (check 4) until Sam publishes a Low and a High. Nothing is shown as zero.</p>' : '') +
             (r.chk === false ? '<p class="rgn-copied">' + RI.icon('info', 'i-sm') + '<span>' + (r.lo == null ? 'Added empty. Give it a Low and High for the ' + RI.esc(r.region) + '.' : 'Copied from the ' + RI.esc(r.from || RT_HOME) + '. Check it for the ' + RI.esc(r.region) + ', change it if it is off, or mark it checked.') + '</span>' + (canEdit ? '<button type="button" class="btn btn-secondary btn-sm" id="rgn-chk1">' + RI.icon('check', 'i-sm') + 'Mark checked</button>' : '') + '</p>' : '') +
             '<div id="rlb-bars">' + bars(r, ed.lo, ed.hi) + '</div>' +
-            '<dl class="rlb-facts"><div><dt>Effective</dt><dd>' + (r.lo == null ? '&ndash;' : C.date(r.at)) + '</dd></div><div><dt>Source</dt><dd>' + (r.src ? RI.esc(r.src) : '&ndash;') + '</dd></div><div><dt>Region</dt><dd class="rlb-lockd">' + RI.icon('lock', 'i-sm') + RI.esc(r.region) + '</dd></div><div><dt>Unit</dt><dd class="rlb-lockd">' + RI.icon('lock', 'i-sm') + RI.esc(r.unit === 'each' ? 'Each' : 'Per ' + r.unit) + '</dd></div><div><dt>Version</dt><dd>' + (r.v ? 'v' + r.v : 'None yet') + '</dd></div></dl></section>' +
+            '<dl class="rlb-facts">' + (RI.v3 ? '<div><dt>Price covers</dt><dd>' + RT_COV[cur.basis] + '</dd></div>' + (cur.basis === 'installed' ? '<div><dt>Product in the rate</dt><dd>' + (cur.allow != null ? rtMoney(cur.allow) + ' ' + rtPer(r.unit) : 'Not known') + '</dd></div>' : '') : '') + '<div><dt>Effective</dt><dd>' + (r.lo == null ? '&ndash;' : C.date(r.at)) + '</dd></div><div><dt>Source</dt><dd>' + (r.src ? RI.esc(r.src) : '&ndash;') + '</dd></div><div><dt>Region</dt><dd class="rlb-lockd">' + RI.icon('lock', 'i-sm') + RI.esc(r.region) + '</dd></div><div><dt>Unit</dt><dd class="rlb-lockd">' + RI.icon('lock', 'i-sm') + RI.esc(r.unit === 'each' ? 'Each' : 'Per ' + r.unit) + '</dd></div><div><dt>Version</dt><dd>' + (r.v ? 'v' + r.v : 'None yet') + '</dd></div></dl></section>' +
           (d ? '<section class="rlb-queue">' + RI.icon('clock', 'i-sm') + '<div><b>In the publish queue: ' + rtMoney(d.after.lo) + ' to ' + rtMoney(d.after.hi) + '</b><span>Saved by ' + RI.esc(d.by) + ' ' + C.ago(d.at) + (d.why ? ': &ldquo;' + RI.esc(d.why) + '&rdquo;' : '') + '</span>' +
             '<span class="rlb-bt ' + (!d.bt ? 'todo' : d.bt.clean ? 'ok' : 'bad') + '">' + RI.icon(!d.bt ? 'clock' : d.bt.clean ? 'check' : 'warn', 'i-sm') + (!d.bt ? 'Not back-tested yet. Sam runs one before he publishes.' : d.bt.clean ? 'Back-test clean' : 'The back-test found problems') + '</span>' +
             '<span class="rlb-qa">' + (d.bt ? '<a href="#/backtests/' + d.bt.id + '">Read the back-test</a>' : '') + '<a href="#/publish">Open the publish queue</a></span></div></section>' : '') +
           (canEdit ? '<section class="rlb-edit"><h3>' + (r.lo == null ? 'Add a Low and a High' : d ? 'Change the draft' : 'Change this rate') + '</h3><p class="small muted">Saved as a draft. It goes live when Sam publishes it, after a back-test.</p>' + (d ? '<p class="rlb-replace">' + RI.icon('info', 'i-sm') + '<span>Saving replaces the draft ' + RI.esc(d.by) + ' saved ' + C.ago(d.at) + '.</span></p>' : '') +
-            '<div class="rlb-fields"><label><span>Low</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="rlb-lo" value="' + (ed.lo == null ? '' : ed.lo) + '"></span></label>' +
+            '<div class="rlb-fields">' + (RI.v3 ? '<label class="rlb-wide"><span>What the price covers</span><span class="c-select"><select id="rlb-cov-s"><option value="labour"' + (ed.basis === 'labour' ? ' selected' : '') + '>Labour only</option><option value="installed"' + (ed.basis === 'installed' ? ' selected' : '') + '>Includes the product</option></select></span></label>' +
+              '<div class="rlb-wide rlb-allow" id="rlb-allow-w"' + (ed.basis === 'installed' ? '' : ' hidden') + '><span class="rlb-lt"><label for="rlb-allow">Product in the rate</label> <span class="opt">(optional)</span>' + rtAllowInfo(r.unit) + '</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="rlb-allow" value="' + (ed.allow == null ? '' : ed.allow) + '" placeholder="Not known"></span></div>' : '') +
+            '<label><span>Low</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="rlb-lo" value="' + (ed.lo == null ? '' : ed.lo) + '"></span></label>' +
             '<label><span>High</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="rlb-hi" value="' + (ed.hi == null ? '' : ed.hi) + '"></span></label>' +
             '<label class="rlb-wide"><span>Effective date</span><input class="input" type="date" id="rlb-eff" value="' + ed.eff + '"><small class="rlb-hint">The date this Low and High applies from. Sam confirms it when he publishes.</small></label>' +
             '<label class="rlb-wide"><span>Source</span><input class="input" type="text" id="rlb-src" value="' + RI.esc(ed.src) + '" placeholder="For example: Supplier list, Dec 2026"></label></div>' +
@@ -279,6 +309,11 @@
       if(!sheet.open) sheet.showModal();
       draw();
       var lo = sheet.querySelector('#rlb-lo'), hi = sheet.querySelector('#rlb-hi'), src = sheet.querySelector('#rlb-src'), eff = sheet.querySelector('#rlb-eff'), dl = sheet.querySelector('#rlb-delta');
+      var cov = sheet.querySelector('#rlb-cov-s'), alw = sheet.querySelector('#rlb-allow');
+      /* v3: the price basis as typed; null when the screen does not show it */
+      function kind(){ if(!cov) return null; var b = cov.value; return {basis:b, allow:b === 'installed' && alw.value !== '' ? +alw.value : null}; }
+      function kindChanged(){ var k = kind(); return !!k && (k.basis !== cur.basis || k.allow !== cur.allow); }
+      function kindText(k){ return 'price covers: ' + (k.basis === 'labour' ? 'labour only' : 'the product' + (k.allow != null ? ', ' + rtMoney(k.allow) + ' ' + rtPer(r.unit) + ' in it' : ', its cost not known')); }
       function live(){
         var a = lo.value === '' ? null : +lo.value, b = hi.value === '' ? null : +hi.value, msg = '', bad = false;
         var effChanged = eff.value !== rtISO(r.at);
@@ -286,22 +321,25 @@
         else if(!eff.value) msg = 'Choose the effective date.', bad = true;
         else if(a <= 0) msg = 'Low must be more than zero.', bad = true;
         else if(b < a) msg = 'High must be at least Low.', bad = true;
-        else if(r.lo != null && a === r.lo && b === r.hi && src.value.trim() === (r.src || '') && !effChanged) msg = 'No change yet.';
-        else msg = (r.lo == null ? 'New rate: ' + rtMoney(a) + ' to ' + rtMoney(b) + ' ' + rtPer(r.unit) + '.' : a === r.lo && b === r.hi ? 'Same Low and High.' : 'Low ' + pctTxt(r.lo, a) + ', High ' + pctTxt(r.hi, b) + '.') + ' Effective ' + C.date(rtParse(eff.value)) + '.';
+        else if(kind() && kind().allow != null && !(kind().allow > 0 && kind().allow < a)) msg = 'The product in the rate must be more than zero and less than the Low.', bad = true;
+        else if(r.lo != null && a === r.lo && b === r.hi && src.value.trim() === (r.src || '') && !effChanged && !kindChanged()) msg = 'No change yet.';
+        else msg = (r.lo == null ? 'New rate: ' + rtMoney(a) + ' to ' + rtMoney(b) + ' ' + rtPer(r.unit) + '.' : a === r.lo && b === r.hi ? 'Same Low and High.' : 'Low ' + pctTxt(r.lo, a) + ', High ' + pctTxt(r.hi, b) + '.') + (kindChanged() ? ' New ' + kindText(kind()) + '.' : '') + ' Effective ' + C.date(rtParse(eff.value)) + '.';
         dl.textContent = msg; dl.classList.toggle('bad', bad);
         sheet.querySelector('#rlb-bars').innerHTML = bars(r, bad ? null : a, bad ? null : b);
-        var changed = !bad && msg !== 'No change yet.', typed = lo.value !== String(ed.lo == null ? '' : ed.lo) || hi.value !== String(ed.hi == null ? '' : ed.hi) || src.value.trim() !== (ed.src || '') || eff.value !== ed.eff;
+        var changed = !bad && msg !== 'No change yet.', typed = lo.value !== String(ed.lo == null ? '' : ed.lo) || hi.value !== String(ed.hi == null ? '' : ed.hi) || src.value.trim() !== (ed.src || '') || eff.value !== ed.eff || (!!cov && (cov.value !== ed.basis || (kind().allow == null ? null : kind().allow) !== (ed.allow == null ? null : +ed.allow)));
         sheet.querySelector('#rlb-stl').innerHTML = typed ? C.lbl('draft', 'not saved') : statusLbl(r, i) + queueLine(r, i);
         return changed;
       }
+      if(cov){ cov.addEventListener('change', function(){ sheet.querySelector('#rlb-allow-w').hidden = cov.value !== 'installed'; }); [cov, alw].forEach(function(x){ x.addEventListener('input', live); x.addEventListener('change', live); }); }
       if(lo){ [lo, hi, src, eff].forEach(function(x){ x.addEventListener('input', live); x.addEventListener('change', live); }); live(); }
       var sv = sheet.querySelector('#rlb-save'); if(sv) sv.addEventListener('click', function(){
         if(!live()){ (lo.value === '' ? lo : hi).focus(); return; }
         var a = +lo.value, b = +hi.value, s = src.value.trim() || r.src, e = rtParse(eff.value);
         var sum = r.lo == null ? 'New Low and High ' + rtPer(r.unit) + ': ' + rtMoney(a) + ' to ' + rtMoney(b) : 'Low and High ' + rtPer(r.unit) + ': ' + rtMoney(r.lo) + ' to ' + rtMoney(r.hi) + ' becomes ' + rtMoney(a) + ' to ' + rtMoney(b);
         sum += ', effective ' + C.date(e);
+        var after = {lo:a, hi:b, src:s, eff:e}, k = kind(); if(kindChanged()){ after.basis = k.basis; after.allow = k.allow; sum += '; ' + kindText(k); }
         sheet.close();
-        C.askWhy('Rate: ' + r.name, sum, function(why){ if(r.chk === false){ r.chk = true; C.set('rates', list); } C.addDraft({area:'rates', ref:String(i), title:'Rate: ' + r.name + ', ' + r.region, summary:sum, after:{lo:a, hi:b, src:s, eff:e}, why:why}); RI.toast('Saved as a draft. It waits in the publish queue.', 'check'); C.render(); });
+        C.askWhy('Rate: ' + r.name, sum, function(why){ if(r.chk === false){ r.chk = true; C.set('rates', list); } C.addDraft({area:'rates', ref:String(i), title:'Rate: ' + r.name + ', ' + r.region, summary:sum, after:after, why:why}); RI.toast('Saved as a draft. It waits in the publish queue.', 'check'); C.render(); });
       });
       sheet.querySelectorAll('.rlb-restore').forEach(function(b){ b.addEventListener('click', function(){
         var h = hist.filter(function(x){ return x.v === +b.getAttribute('data-v'); })[0]; if(!h) return;
@@ -316,17 +354,50 @@
     view.querySelector('#rlb-q').addEventListener('input', function(){ st.q = this.value.trim().toLowerCase(); st.page = 0; draw(); });
     view.querySelector('#rlb-trade').addEventListener('change', function(){ st.trade = this.value; st.page = 0; draw(); });
     view.querySelector('#rlb-unit').addEventListener('change', function(){ st.unit = this.value; st.page = 0; draw(); });
+    if(RI.v3) view.querySelector('#rlb-cov').addEventListener('change', function(){ st.cov = this.value; st.page = 0; draw(); });
     view.querySelector('#rlb-region').addEventListener('change', function(){ st.region = this.value; st.page = 0; draw(); });
     view.addEventListener('change', function(e){ var p = e.target.closest('#rlb-body [data-per]'); if(p){ st.per = +p.value; st.page = 0; draw(); } });
     /* ---------- Add a rate: a new line (activity, unit, region) with its first Low and High, saved as a draft ---------- */
     var RT_UNITS = ['sq ft', 'linear ft', 'each', 'sq yd'];
     var RT_AB = {Flooring:'FL', Painting:'PT', Carpentry:'CP', Cabinets:'CB', Plumbing:'PL', Electrical:'EL', Drywall:'DW'};
     var RT_UB = {'sq ft':'SF', 'linear ft':'LF', each:'EA', 'sq yd':'SY'};
+    /* v3 Add a rate (user, Dec 8): What it is and the draft note as in main. The price card holds all the money: what
+       the price covers (two one-line choices, Labour only picked to start with, their meanings in one "i"), Low, High
+       and Effective in a row, and the product cost beside Source when the price includes the product. Same field ids,
+       so the checks are the same. */
+    var opt = function(list, cur, lab){ return list.map(function(v){ return '<option value="' + RI.esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + RI.esc(lab ? lab(v) : v) + '</option>'; }).join(''); };
+    function addFormV3(){
+      return '<form class="rlb-sh-b rlb-addv3" id="rlb-addf" novalidate>' +
+        '<section class="rlb-edit"><h3>What it is</h3><div class="rlb-fields">' +
+            '<label class="rlb-wide"><span>Activity</span><input class="input" type="text" id="ra-name" placeholder="For example: Vinyl tile floor" autocomplete="off"><small class="err" id="ra-name-e"></small></label>' +
+            '<label class="rlb-wide"><span>What it includes</span><input class="input" type="text" id="ra-desc" placeholder="For example: Glue down, with underlayment"></label>' +
+            '<label><span>Trade</span><span class="c-select"><select id="ra-trade">' + opt(RT_TRADES, st.trade === 'all' ? 'Flooring' : st.trade) + '</select></span></label>' +
+            '<label><span>Code</span><input class="input" type="text" id="ra-code" autocomplete="off" spellcheck="false"><small class="err" id="ra-code-e"></small></label>' +
+            '<label><span>Unit</span><span class="c-select"><select id="ra-unit">' + opt(RT_UNITS, st.unit === 'all' ? 'sq ft' : st.unit, function(u){ return u === 'each' ? 'Each' : 'Per ' + u; }) + '</select></span></label>' +
+            '<label><span>Region</span><span class="c-select"><select id="ra-region">' + opt(rtRegionNames(), st.region) + '</select></span></label>' +
+          '</div><p class="rlb-fixed">' + RI.icon('lock', 'i-sm') + '<span>Unit and region cannot change once the rate is saved.</span></p></section>' +
+        /* All the money in one card (user picked option 2, Dec 8): what the price covers, then Low, High and Product cost in
+           one row, then Effective and Source. Nothing moves when the choice changes: for Labour only the product cost box is
+           switched off ("Not used"). The unit shows once, by the heading */
+        '<section class="rlb-edit"><h3>First Low and High <span class="rlb-hunit" id="ra-allow-u">' + rtPer(st.unit === 'all' ? 'sq ft' : st.unit) + '</span></h3>' +
+          '<div class="rlb-kindf"><div class="rlb-lt"><span id="ra-kind-h">What the price covers</span>' + rtKindInfo() + '</div>' +
+          '<div class="rlb-seg2" role="radiogroup" aria-labelledby="ra-kind-h"><label><input type="radio" name="ra-kind" value="labour" checked><span>Labour only</span></label><label><input type="radio" name="ra-kind" value="installed"><span>Includes the product</span></label></div>' +
+          '<small class="err rlb-kerr" id="ra-kind-e"></small></div>' +
+          '<div class="rlb-fields rlb-f3">' +
+            '<label><span>Low</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="ra-lo"></span></label>' +
+            '<label><span>High</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="ra-hi"></span></label>' +
+            '<div class="rlb-pc is-off" id="ra-allow-w"><span class="rlb-lt"><label for="ra-allow">Product cost</label>' + rtAllowInfo('') + '</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="ra-allow" placeholder="Not used" disabled></span></div>' +
+            '<label class="rlb-feff"><span>Effective</span><input class="input" type="date" id="ra-eff" value="' + rtISO(Date.now()) + '"></label>' +
+            '<label class="rlb-fsrc"><span>Source</span><input class="input" type="text" id="ra-src" placeholder="For example: Supplier list, Dec 2026"></label>' +
+          '</div><p class="rlb-delta" id="ra-delta" aria-live="polite"></p></section>' +
+        '<p class="rlb-replace">' + RI.icon('info', 'i-sm') + '<span>The new rate is saved as a draft and waits in the publish queue. Lines can use it once Sam publishes it.</span></p>' +
+      '</form>';
+    }
     function addSheet(){
       open = 'add';
-      var opt = function(list, cur, lab){ return list.map(function(v){ return '<option value="' + RI.esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + RI.esc(lab ? lab(v) : v) + '</option>'; }).join(''); };
       sheet.innerHTML = '<div class="rlb-sh">' +
         '<header class="rlb-sh-h"><button type="button" class="rlb-x" data-close aria-label="Close">' + RI.icon('x') + '</button><div><p class="rlb-code">Rate library &middot; New line</p><h2 id="rlb-h">Add a rate</h2><p class="muted">A new activity, unit and region with its first Low and High.</p></div></header>' +
+        (RI.v3 ? addFormV3() :
         '<form class="rlb-sh-b" id="rlb-addf" novalidate>' +
           '<section class="rlb-edit"><h3>What it is</h3><div class="rlb-fields">' +
             '<label class="rlb-wide"><span>Activity</span><input class="input" type="text" id="ra-name" placeholder="For example: Vinyl tile floor" autocomplete="off"><small class="err" id="ra-name-e"></small></label>' +
@@ -343,7 +414,8 @@
             '<label class="rlb-wide"><span>Source</span><input class="input" type="text" id="ra-src" placeholder="For example: Supplier list, Dec 2026"></label>' +
           '</div><p class="rlb-delta" id="ra-delta" aria-live="polite"></p></section>' +
           '<p class="rlb-replace">' + RI.icon('info', 'i-sm') + '<span>The new rate is saved as a draft and waits in the publish queue. Lines can use it once Sam publishes it.</span></p>' +
-        '</form>' +
+        '</form>') +
+
         '<footer class="rlb-sh-f"><button type="button" class="btn btn-secondary" data-close>Cancel</button><button type="button" class="btn btn-primary" id="ra-save">' + RI.icon('check', 'i-sm') + 'Save as draft</button></footer></div>';
       RI.fillIcons(sheet);
       if(!sheet.open) sheet.showModal();
@@ -357,25 +429,35 @@
         $('ra-name-e').textContent = show && !name ? 'Name the activity.' : '';
         $('ra-code-e').textContent = show && !code ? 'Give it a code.' : dupe() ? 'This activity and unit already have a rate in ' + $('ra-region').value + '.' : '';
         if(!name || !code || dupe()) bad = true;
+        /* v3: what the price covers is required; the product cost is optional and below the Low */
+        var kd = RI.v3 ? sheet.querySelector('input[name=ra-kind]:checked') : null, al = RI.v3 && $('ra-allow').value !== '' ? +$('ra-allow').value : null;
+        if(RI.v3){ $('ra-kind-e').textContent = show && !kd ? 'Choose what the price covers.' : ''; if(!kd) bad = true; }
         if(a == null || b == null) msg = 'Enter both a Low and a High.', bad = true;
         else if(a <= 0) msg = 'Low must be more than zero.', bad = true;
         else if(b < a) msg = 'High must be at least Low.', bad = true;
         else if(!$('ra-eff').value) msg = 'Choose the effective date.', bad = true;
+        else if(kd && kd.value === 'installed' && al != null && !(al > 0 && al < a)) msg = 'The product in the rate must be more than zero and less than the Low.', bad = true;
         else msg = 'New rate: ' + rtMoney(a) + ' to ' + rtMoney(b) + ' ' + rtPer($('ra-unit').value) + ' in ' + $('ra-region').value + ', effective ' + C.date(rtParse($('ra-eff').value)) + '.';
         $('ra-delta').textContent = msg; $('ra-delta').classList.toggle('bad', bad && a != null && b != null);
         return !bad;
       }
       $('ra-code').addEventListener('input', function(){ codeTouched = true; check(false); });
       ['ra-name', 'ra-trade', 'ra-unit'].forEach(function(id){ $(id).addEventListener('input', function(){ suggest(); check(false); }); $(id).addEventListener('change', function(){ suggest(); check(false); }); });
-      ['ra-lo', 'ra-hi', 'ra-eff', 'ra-region', 'ra-src'].forEach(function(id){ $(id).addEventListener('input', function(){ check(false); }); $(id).addEventListener('change', function(){ check(false); }); });
+      ['ra-lo', 'ra-hi', 'ra-eff', 'ra-region', 'ra-src'].concat(RI.v3 ? ['ra-allow'] : []).forEach(function(id){ $(id).addEventListener('input', function(){ check(false); }); $(id).addEventListener('change', function(){ check(false); }); });
+      if(RI.v3) $('ra-unit').addEventListener('change', function(){ $('ra-allow-u').textContent = rtPer(this.value); });
+      /* v3: the product cost box is always there; it is on only for a price that includes the product */
+      function pcOn(on){ var w = $('ra-allow-w'), i = $('ra-allow'); w.classList.toggle('is-off', !on); i.disabled = !on; i.placeholder = on ? 'Optional' : 'Not used'; }
+      if(RI.v3) sheet.querySelectorAll('input[name=ra-kind]').forEach(function(x){ x.addEventListener('change', function(){ pcOn(x.value === 'installed'); $('ra-kind-e').textContent = ''; check(false); }); });
       sheet.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', function(){ sheet.close(); }); });
       setTimeout(function(){ $('ra-name').focus(); }, 30);
       $('ra-save').addEventListener('click', function(){
-        if(!check(true)){ var f = sheet.querySelector('.err:not(:empty)'); (f ? f.previousElementSibling : $('ra-lo')).focus(); return; }
+        if(!check(true)){ var f = sheet.querySelector('.err:not(:empty)'); if(f && f.id === 'ra-kind-e') sheet.querySelector('input[name=ra-kind]').focus(); else (f ? f.previousElementSibling : $('ra-lo')).focus(); return; }
         var r = {name:$('ra-name').value.trim(), desc:$('ra-desc').value.trim() || 'New activity', unit:$('ra-unit').value, code:$('ra-code').value.trim().toUpperCase(), trade:$('ra-trade').value,
           region:$('ra-region').value, lo:null, hi:null, src:'', v:0, at:Date.now(), added:true};
         var a = +$('ra-lo').value, b = +$('ra-hi').value, e = rtParse($('ra-eff').value), s = $('ra-src').value.trim() || 'Not given';
         var sum = 'New rate ' + rtPer(r.unit) + ' in ' + r.region + ': ' + rtMoney(a) + ' to ' + rtMoney(b) + ', effective ' + C.date(e);
+        if(RI.v3){ var kd = sheet.querySelector('input[name=ra-kind]:checked'); r.basis = kd.value; r.allow = kd.value === 'installed' && $('ra-allow').value !== '' ? +$('ra-allow').value : null;
+          sum += '; price covers: ' + (r.basis === 'labour' ? 'labour only' : 'the product' + (r.allow != null ? ', ' + rtMoney(r.allow) + ' ' + rtPer(r.unit) + ' in it' : ', its cost not known')); }
         sheet.close();
         C.askWhy('New rate: ' + r.name, sum, function(why){
           var all = C.get('rates', []); all.push(r); C.set('rates', all); list = all;

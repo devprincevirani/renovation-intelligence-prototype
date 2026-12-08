@@ -6,7 +6,28 @@
   var ROOT = html.getAttribute('data-root') || '';
   var PAGE = html.getAttribute('data-page') || '';
   RI.ROOT = ROOT;
-  RI.url = function(p){ return ROOT + p; };
+  /* ---------- Versions (user, Dec 8): main is the prototype with every approved change and loads with no v= in the
+     address. ?v=2 adds the v2 proposals for Sam; ?v=3 adds the v3 proposals on top of v2. The version lives in the
+     address only, never in the browser ("Always main"): a bookmark, a new tab or a pasted link without v= is main.
+     The old ?v2=1 link counts as ?v=2. Links and redirects inside the prototype carry the version (RI.keepV) ---------- */
+  RI.ver = (function(){
+    var s = location.search, m = /[?&]v=([23])(?=&|$)/.exec(s);
+    return m ? +m[1] : /[?&]v2=1(?=&|$)/.test(s) ? 2 : 1;
+  })();
+  /* Adds v=N to an address on this site, before any #. Leaves alone: main, addresses that already say v=, hash-only
+     links, files (images, styles, scripts, documents), mailto:, tel: and other sites */
+  RI.keepV = function(u){
+    if(RI.ver < 2 || u == null) return u;
+    u = String(u);
+    if(!u || u.charAt(0) === '#' || /^(mailto|tel|javascript|data|blob):/i.test(u)) return u || '?v=' + RI.ver;
+    if(/^([a-z][a-z0-9+.-]*:)?\/\//i.test(u)){ try { if(new URL(u, location.href).origin !== location.origin) return u; } catch(err){ return u; } }
+    var h = u.indexOf('#'), hash = h > -1 ? u.slice(h) : '', base = h > -1 ? u.slice(0, h) : u, q = base.indexOf('?');
+    var path = q > -1 ? base.slice(0, q) : base, query = q > -1 ? base.slice(q + 1) : '';
+    if(/\.(?!html?$)[a-z0-9]{2,5}$/i.test(path) || /(^|&)v=\d/.test(query)) return u;
+    query = query.split('&').filter(function(x){ return x && !/^v2=/.test(x); }).concat('v=' + RI.ver).join('&');
+    return path + '?' + query + hash;
+  };
+  RI.url = function(p){ return RI.keepV(ROOT + p); };
   RI.img = function(f){ return ROOT + 'assets/img/' + f; };
 
   /* ---------- Storage (wrapped: private windows can throw) ---------- */
@@ -246,21 +267,25 @@
   })();
   if(RI.devTools) document.documentElement.classList.add('team');
 
-  /* ---------- Version 2 switch (user, Dec 7) ----------
-     v2 is what we propose to Sam (console Assemblies; View details on Check what we found). It shows only with ?v2=1 in
-     the address, like ?dev=1, for example /admin/?v2=1#/assemblies. Remembered in this browser; ?v2=0 turns it off.
-     Without it everyone sees main, the prototype itself. When Sam approves a v2 change it moves into main and loses its
-     switch (Dec 8: the blog changes and the one-number Room templates count). */
-  RI.v2 = (function(){
-    var on = false;
-    try {
-      var q = /[?&]v2=([01])\b/.exec(location.search);
-      if(q) localStorage.setItem('ri-v2', q[1]);
-      on = localStorage.getItem('ri-v2') === '1';
-    } catch(err){}
-    return on;
-  })();
+  /* ---------- Version switches (RI.ver, set at the top of this file) ----------
+     v2 is what we propose to Sam (console Assemblies; View details on Check what we found), for example
+     /admin/?v=2#/assemblies. v3 holds everything in v2 plus rates that include the product (Rates and Assemblies,
+     Dec 8). When Sam approves a change it moves into main and loses its switch (Dec 8: the blog changes and the
+     one-number Room templates count). */
+  RI.v2 = RI.ver >= 2;
+  RI.v3 = RI.ver >= 3;
   if(RI.v2) document.documentElement.classList.add('v2');
+  if(RI.v3) document.documentElement.classList.add('v3');
+  try { localStorage.removeItem('ri-v2'); } catch(err){}   /* the old remembered v2 switch: nothing is remembered now */
+  /* Links written into the pages (menus, footers, cards) get the version just before they are followed: a click, a
+     Ctrl or middle click into a new tab, the context menu, or the keyboard */
+  if(RI.ver > 1){
+    var tagV = function(e){
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if(!a || a.hasAttribute('download')) return;
+      var h = a.getAttribute('href'), n = RI.keepV(h); if(h && n !== h) a.setAttribute('href', n);
+    };
+    ['pointerdown', 'focusin', 'click', 'auxclick', 'contextmenu'].forEach(function(t){ document.addEventListener(t, tagV, true); });
+  }
 
   /* ---------- Team only: Fill sample data (user, Nov 2026) ----------
      A button beside Pages that fills the screen in front of you with sample data, so a demo needs no typing. A screen

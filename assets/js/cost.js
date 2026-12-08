@@ -66,7 +66,7 @@
       e.preventDefault();
       var t = fType.value, a = fArea.value;
       if(!t && !a){ hint.textContent = 'Choose a house type, an area, or both.'; fType.focus(); return; }
-      location.href = a ? R + 'renovation-cost/' + a + '/' + (t ? '?type=' + t : '') : R + 'renovation-cost/house-types/' + t + '/';
+      location.href = RI.keepV(a ? R + 'renovation-cost/' + a + '/' + (t ? '?type=' + t : '') : R + 'renovation-cost/house-types/' + t + '/');
     });
     /* Map with an info panel */
     var mapHost = doc.getElementById('map'), infoEl = doc.getElementById('map-info');

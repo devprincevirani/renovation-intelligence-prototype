@@ -97,7 +97,11 @@
         left = Math.max(EDGE, Math.min(wide ? r.left + 12 : aim - b.width / 2, W - b.width - EDGE));
         box.style.setProperty('--hx', Math.round(Math.max(14, Math.min(aim - left, b.width - 14))) + 'px');
       }
-      box.classList.add('c-hint-' + side); box.style.top = Math.round(top) + 'px'; box.style.left = Math.round(left) + 'px';
+      box.classList.add('c-hint-' + side);
+      /* Inside a dialog with a transform (a side sheet sliding in), fixed positions count from the dialog, not the
+         screen: measure where 0, 0 lands and take it off (Dec 8). Elsewhere the offset is 0 */
+      box.style.top = '0px'; box.style.left = '0px'; var o = box.getBoundingClientRect();
+      box.style.top = Math.round(top - o.top) + 'px'; box.style.left = Math.round(left - o.left) + 'px';
     }
     function find(e){ return e.target && e.target.closest ? e.target.closest('[data-hint]') : null; }
     document.addEventListener('mouseover', function(e){ var el = find(e); if(el) show(el); else if(on && on !== document.activeElement && !on.contains(document.activeElement)) hide(); });

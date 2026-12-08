@@ -9,7 +9,7 @@
     box.innerHTML = '<div class="mark bronze">' + RI.icon('lock') + '</div><h1>This area is for staff</h1><p class="muted">You are logged in as ' + RI.esc(s.name) + '. The console is only for Sam and his staff.</p><a class="btn btn-primary" href="../app/">Open my houses</a>';
     return;
   }
-  if(scope === 'user' && s.role === 'admin'){ location.replace('../admin/'); return; }
+  if(scope === 'user' && s.role === 'admin'){ location.replace(RI.keepV('../admin/')); return; }
   var isAdmin = s.role === 'admin' || s.role === 'staff';
   var next = isAdmin
     ? ['Analytics and the funnel view','Every property and its runs','Decision tree with grading at every node','Rules, products and rates, with the publish queue','Staff invites and permissions','Back-tests and their reports']

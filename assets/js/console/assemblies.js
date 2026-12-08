@@ -33,13 +33,23 @@
   var keyOf = function(c){ return (C.CATALOG || {})[c] ? c : NAME2KEY[c] || c; };
   /* Rates come from the Rates screen (Pricing > Rates, pricing.js), Midwest, so a published change shows here at once
      (user, Dec 8). Assemblies keeps only what the Rates screen does not hold: the component a rate is for (RC), the kind
-     of product it takes (RK), and whether it is all-in: materials included, so no product is added (ALLIN). */
+     of product it takes (RK), and whether it is all-in: materials included, so no product is added (ALLIN).
+     v3 (?v=3, user Dec 8): the rate itself says what its price covers (C.rateBasis, pricing.js), so ALLIN is not read.
+     The kind is 'labour' (the product is added), 'allin' (includes the product, its cost not known: no product) or
+     'allow' (includes a product whose cost is known: each goal's product replaces it, labour is the rate minus it). */
   var ALLIN = {'R-FL-HWR-SF':1, 'R-CB-CTL-LF':1, 'R-CP-BASE-LF':1, 'R-PL-VAN-EA':1, 'R-CP-EXD-EA':1, 'R-DW-PATCH-EA':1};
   function RT(){
     var o = {}; ((C.ratesAll ? C.ratesAll() : C.get('rates', [])) || []).forEach(function(r){
-      if(r.code && r.region === 'Midwest') o[r.code] = [r.name, r.desc || '', r.lo, r.hi, r.unit, r.v || 0, ALLIN[r.code] ? 'allin' : 'labour']; });
+      if(!r.code || r.region !== 'Midwest') return;
+      var b = RI.v3 && C.rateBasis ? C.rateBasis(r) : null;
+      o[r.code] = [r.name, r.desc || '', r.lo, r.hi, r.unit, r.v || 0, b ? (b.basis === 'labour' ? 'labour' : b.allow == null ? 'allin' : 'allow') : ALLIN[r.code] ? 'allin' : 'labour', b ? b.allow : null]; });
     return o;
   }
+  /* The "i" with its explanation in a tooltip ([data-hint], people.js) */
+  function hint(title, text){ return '<span class="rl-cus asm-i" tabindex="0" role="img" data-hint-title="' + esc(title) + '" data-hint="' + esc(text) + '" aria-label="' + esc(title + ': ' + text) + '">' + RI.icon('info', 'i-sm') + '</span>'; }
+  /* Priced by a rate that holds the product and no product cost: it takes no product */
+  function isAllin(a){ var r = rateOf(a); return r ? r.basis === 'allin' : !!a.allin; }
+  var GOAL_HINT = 'A goal can change the work, not only the product: where a goal picks another job, that job\'s page holds its product.';
   var PROD = function(name, price, per, img){ return {name:name, price:price, per:per, img:img || ''}; };
   /* The sample library. prods: one product per goal, or {use:'A-..'} when that goal picks another job */
   var ASM = [
@@ -122,7 +132,7 @@
   function asmImg(p){ var src = (p && p.img) || ((p && libByName(p.name)) || {}).img || ''; return src ? (src.indexOf('data:') === 0 ? src : RI.img(src)) : ''; }
   var byCode = function(c){ return ASM.filter(function(a){ return a.code === c; })[0] || null; };
   var money = function(n){ return n == null ? '' : '$' + (n < 100 ? n.toFixed(2) : Math.round(n).toLocaleString('en-US')); };
-  var rateOf = function(a){ var r = RT()[a.rate]; return r ? {code:a.rate, name:r[0], desc:r[1], lo:r[2], hi:r[3], unit:r[4], v:r[5], basis:r[6]} : null; };
+  var rateOf = function(a){ var r = RT()[a.rate]; return r ? {code:a.rate, name:r[0], desc:r[1], lo:r[2], hi:r[3], unit:r[4], v:r[5], basis:r[6], allow:r[7]} : null; };
   var unitOf = function(a){ return compUnit(a.comp); };
   var SHORT = {'sq ft':'SF', 'linear ft':'LF', each:'EA'};
   var clash = function(a){ var r = rateOf(a); return r && SHORT[r.unit] !== unitOf(a) ? r.unit : ''; };
@@ -130,7 +140,7 @@
   function status(a){ var g = stage(a); return g === 0 ? '<span class="lb lb-draft">Set up</span>' : g === 1 ? '<span class="lb lb-queued">In the queue</span>' : '<span class="lb lb-pub">Live <span class="lb-v">v' + a.v + '</span></span>'; }
   function sumOf(a){ var r = rateOf(a);
     return a.comp + ', ' + UNIT[unitOf(a)] + '. Rate ' + a.rate + (r && r.lo != null ? ' (' + money(r.lo) + ' to ' + money(r.hi) + ' per ' + r.unit + ')' : '') + '. ' +
-      (a.allin ? 'All-in, no products.' : ['E', 'S', 'P'].map(function(k){ var p = a.prods[k]; return TN[k] + ': ' + (!p ? 'none' : p.use != null ? (p.use ? 'uses ' + p.use : 'keeps it as is') : p.name); }).join('; ') + '.'); }
+      (isAllin(a) ? 'All-in, no products.' : ['E', 'S', 'P'].map(function(k){ var p = a.prods[k]; return TN[k] + ': ' + (!p ? 'none' : p.use != null ? (p.use ? 'uses ' + p.use : 'keeps it as is') : p.name); }).join('; ') + '.'); }
   function shortNeed(a){ var r = rateOf(a), m = missing(a);
     if(stage(a) === 2) return inQ(a) ? 'v' + (a.v + 1) + ' in the queue' : '';
     if(stage(a) === 1) return 'Sent ' + C.ago(a.at);
@@ -145,7 +155,7 @@
     return '';
   }
 
-  function missing(a){ return a.allin ? [] : ['E', 'S', 'P'].filter(function(k){ return !a.prods[k] || badProd(a, k); }).map(function(k){ return TN[k]; }); }
+  function missing(a){ return isAllin(a) ? [] : ['E', 'S', 'P'].filter(function(k){ return !a.prods[k] || badProd(a, k); }).map(function(k){ return TN[k]; }); }
   function populated(a){ var r = rateOf(a); return !!(r && r.lo != null && !clash(a) && !missing(a).length); }
 
   /* ---------- Pick a rate, pick a product ----------
@@ -189,10 +199,10 @@
     var fits = function(c){ return SHORT[RT()[c][4]] === u && rateComp(c) === a.comp; };
     var why = function(c){ return rateComp(c) !== a.comp ? 'For ' + (rateComp(c) ? 'the ' + cs(rateComp(c)) : 'another part') + ', not the ' + cs(a.comp) : 'Priced ' + (RT()[c][4] === 'each' ? 'each' : 'per ' + RT()[c][4]) + ', not in ' + UNIT[u]; };
     var row = function(c){ var r = RT()[c], ok = fits(c);
-      return '<label class="asm-opt' + (ok ? '' : ' off') + '"><input type="radio" name="asm-r" value="' + c + '"' + (c === cur && ok ? ' checked' : '') + (ok ? '' : ' disabled') + '><span class="asm-opt-b"><b><code>' + c + '</code> ' + esc(r[0]) + (r[6] === 'allin' ? ' <span class="asm-allin">All-in</span>' : '') + '</b><small>' + (ok ? esc(r[1]) : why(c)) + '</small></span>' +
+      return '<label class="asm-opt' + (ok ? '' : ' off') + '"><input type="radio" name="asm-r" value="' + c + '"' + (c === cur && ok ? ' checked' : '') + (ok ? '' : ' disabled') + '><span class="asm-opt-b"><b><code>' + c + '</code> ' + esc(r[0]) + (r[6] === 'allin' ? ' <span class="asm-allin">' + (RI.v3 ? 'Includes product' : 'All-in') + '</span>' : r[6] === 'allow' ? ' <span class="asm-allin">Includes product &middot; ' + money(r[7]) + '</span>' : '') + '</b><small>' + (ok ? esc(r[1]) : why(c)) + '</small></span>' +
         '<span class="asm-opt-v">' + (r[2] == null ? '<span class="asm-miss">No rate yet</span>' : money(r[2]) + ' to ' + money(r[3])) + '<small>' + (r[4] === 'each' ? 'each' : 'per ' + r[4]) + '</small></span></label>'; };
     var fit = codes.filter(fits), rest = codes.filter(function(c){ return !fits(c); });
-    var d = C.dialog('Link a labour rate', '<form id="asm-rf" class="asm-pick"><p class="small muted">From Rates, Midwest. Only rates for the <b>' + esc(cs(a.comp)) + '</b>, in <b>' + UNIT[u] + '</b>, fit this job.</p>' +
+    var d = C.dialog(RI.v3 ? 'Link a rate' : 'Link a labour rate', '<form id="asm-rf" class="asm-pick"><p class="small muted">From Rates, Midwest. Only rates for the <b>' + esc(cs(a.comp)) + '</b>, in <b>' + UNIT[u] + '</b>, fit this job.</p>' +
       '<div class="asm-opts">' + (fit.length ? fit.map(row).join('') : '<p class="asm-none">No rate for the ' + esc(cs(a.comp)) + ' in ' + UNIT[u] + ' yet. Add one in Rates first; Sam publishes it there.</p>') +
       '<details class="asm-more"><summary>Show the other ' + rest.length + ' rates, which cannot be linked</summary>' + rest.map(row).join('') + '</details></div>' +
       '<div class="cta-row" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" class="btn btn-primary"' + (fit.length ? '' : ' disabled') + '>Link this rate</button></div></form>');
@@ -249,8 +259,8 @@
         g.forEach(function(a){
           var r = rateOf(a), u = unitOf(a);
           var rate = !r ? '<span class="asm-miss">' + RI.icon('warn', 'i-sm') + 'No rate linked</span>' : r.lo == null ? '<span class="asm-rc"><code>' + r.code + '</code></span><span class="asm-miss">' + RI.icon('warn', 'i-sm') + 'No rate yet</span>' :
-            '<span class="asm-rc"><code>' + r.code + '</code>' + (r.basis === 'allin' ? ' <span class="asm-allin">All-in</span>' : '') + '</span><span class="asm-rr">' + money(r.lo) + ' to ' + money(r.hi) + ' <small>' + (r.unit === 'each' ? 'each' : 'per ' + r.unit) + '</small></span>' + (clash(a) ? '<span class="asm-miss">' + RI.icon('warn', 'i-sm') + 'Unit does not match: ' + UNIT[u] + '</span>' : '');
-          var goals = a.allin ? '<span class="asm-allin-t">All-in, no product</span>' : '<span class="asm-goals">' + ['E', 'S', 'P'].map(function(k){ var p = a.prods[k];
+            '<span class="asm-rc"><code>' + r.code + '</code>' + (r.basis === 'allin' ? ' <span class="asm-allin">' + (RI.v3 ? 'Includes product' : 'All-in') + '</span>' : r.basis === 'allow' ? ' <span class="asm-allin">Includes product &middot; ' + money(r.allow) + '</span>' : '') + '</span><span class="asm-rr">' + money(r.lo) + ' to ' + money(r.hi) + ' <small>' + (r.unit === 'each' ? 'each' : 'per ' + r.unit) + '</small></span>' + (clash(a) ? '<span class="asm-miss">' + RI.icon('warn', 'i-sm') + 'Unit does not match: ' + UNIT[u] + '</span>' : '');
+          var goals = isAllin(a) ? '<span class="asm-allin-t">' + (RI.v3 ? 'Includes the product' : 'All-in, no product') + '</span>' : '<span class="asm-goals">' + ['E', 'S', 'P'].map(function(k){ var p = a.prods[k];
             return '<span class="asm-g ' + (!p || badProd(a, k) ? 'none' : p.use != null ? 'other' : 'has') + '" title="' + TN[k] + ': ' + esc(!p ? 'no product yet' : badProd(a, k) ? p.name + ' does not fit the rate' : p.use != null ? (p.use ? 'uses ' + byCode(p.use).name : 'keeps it as is') : p.name) + '">' + k + '</span>'; }).join('') + '</span>';
           html += '<li class="asm-row' + (stage(a) === 0 ? ' is-draft' : '') + '"><a class="asm-hit" href="#/assemblies/' + a.code + '">' +
             '<span class="asm-name"><b>' + esc(a.name) + '</b><small><code>' + a.code + '</code> &middot; ' + esc(compShort(a.comp)) + ' &middot; ' + UNIT[u] + '</small></span>' +
@@ -391,13 +401,14 @@
       '<div class="asm-ie"><div><h3>Included</h3><ul>' + (a.inc.length ? a.inc.map(function(x){ return '<li>' + RI.icon('check', 'i-sm') + esc(x) + '</li>'; }).join('') : '<li class="muted">From the scope preset</li>') + '</ul></div>' +
       '<div><h3>Not included</h3><ul>' + (a.exc.length ? a.exc.map(function(x){ return '<li>' + RI.icon('x', 'i-sm') + esc(x) + '</li>'; }).join('') : '<li class="muted">Nothing listed</li>') + '</ul></div></div></section>';
     /* Labour */
-    var labour = '<section class="c-card asm-card"><header><h2>' + (r && r.basis === 'allin' ? 'Rate, all-in' : 'Labour rate') + '</h2>' + (r ? '<span class="asm-acts"><a class="asm-link" href="#/rates">Open in Rates</a><button type="button" class="btn btn-secondary btn-sm" data-act="rate">Change</button></span>' : '') + '</header>' +
+    var labour = '<section class="c-card asm-card"><header><h2>' + (r && RI.v3 && r.basis === 'allin' ? 'Rate, includes the product' + hint('Includes the product, no product cost', 'Rates has no product cost for this rate, so no product is added below. Using a product too would charge twice.') : r && RI.v3 && r.basis === 'allow' ? 'Rate, includes the product' : r && r.basis === 'allin' ? 'Rate, all-in' : 'Labour rate') + '</h2>' + (r ? '<span class="asm-acts"><a class="asm-link" href="#/rates">Open in Rates</a><button type="button" class="btn btn-secondary btn-sm" data-act="rate">Change</button></span>' : '') + '</header>' +
       (r ? '<div class="asm-rate-row"><div><p class="asm-rn"><code>' + r.code + '</code> ' + esc(r.name) + '</p><p class="small muted">' + esc(r.desc) + ' &middot; Midwest &middot; v' + r.v + '</p></div>' +
           '<div class="asm-rq"><small>Amount</small><b>' + esc(a.qty) + '</b></div><div class="asm-rq"><small>Low to High</small><b>' + (r.lo == null ? '<span class="asm-miss">' + RI.icon('warn', 'i-sm') + 'No rate yet</span>' : money(r.lo) + ' to ' + money(r.hi)) + '</b><small>' + (r.lo == null ? 'Sam adds it in Rates' : 'per ' + r.unit) + '</small></div></div>' +
           (wrongPart(a) ? '<p class="asm-clash">' + RI.icon('warn', 'i-sm') + '<span><b>This rate is for the ' + esc(cs(rateComp(a.rate))) + ', not the ' + esc(cs(a.comp)) + '.</b> Change it to a rate for the ' + esc(cs(a.comp)) + '.</span></p>' : '') +
           (clash(a) ? '<p class="asm-clash">' + RI.icon('warn', 'i-sm') + '<span><b>The units do not match.</b> This rate is per ' + clash(a) + '; the ' + esc(compShort(a.comp)) + ' component is measured in ' + un + '. The engine holds the line (unit mismatch) until they match.</span></p>' : '') +
-          '<p class="asm-basis">' + (r.basis === 'allin' ? RI.icon('info', 'i-sm') + '<span><b>All-in rate.</b> It already holds the materials, so no product is added below. Using a product too would charge twice.</span>' : RI.icon('info', 'i-sm') + '<span><b>Labour rate.</b> The product for each goal is added below.</span>') + '</p>'
-        : '<div class="asm-empty">' + RI.icon('file') + '<div><b>No labour rate linked yet.</b><p>Pick one from Rates. If the rate is missing, add it in Rates first; Sam publishes it there.</p><button type="button" class="btn btn-primary btn-sm" data-act="rate">' + RI.icon('plus', 'i-sm') + 'Link a rate</button></div></div>') + '</section>';
+          (RI.v3 && r.basis === 'allin' ? '' : RI.v3 && r.basis === 'allow' ? '<p class="asm-basis">' + hint('Includes the product', 'The rate holds a standard product worth ' + money(r.allow) + ' ' + (r.unit === 'each' ? 'each' : 'per ' + r.unit) + ' (set in Rates). The product picked for each goal replaces it: the line adds or takes off the difference.') + '<span><b>Includes the product.</b></span></p>' :
+          '<p class="asm-basis">' + (r.basis === 'allin' ? RI.icon('info', 'i-sm') + '<span><b>All-in rate.</b> It already holds the materials, so no product is added below. Using a product too would charge twice.</span>' : RI.icon('info', 'i-sm') + '<span><b>Labour rate.</b> The product for each goal is added below.</span>') + '</p>')
+        : '<div class="asm-empty">' + RI.icon('file') + '<div><b>' + (RI.v3 ? 'No rate linked yet.' : 'No labour rate linked yet.') + '</b><p>Pick one from Rates. If the rate is missing, add it in Rates first; Sam publishes it there.</p><button type="button" class="btn btn-primary btn-sm" data-act="rate">' + RI.icon('plus', 'i-sm') + 'Link a rate</button></div></div>') + '</section>';
     /* Products by goal */
     var slot = function(k){
       var pr = a.prods[k];
@@ -410,23 +421,25 @@
         (bad ? '<p class="asm-badp">' + RI.icon('warn', 'i-sm') + 'Not ' + art(rateKind(a)) + ' product. Pick again.</p>' : '') +
         '<button type="button" class="asm-chg" data-act="prod" data-k="' + k + '">' + (bad ? 'Pick again' : 'Change') + '</button></div>';
     };
-    var prods = '<section class="c-card asm-card"><header><h2>Product for each goal</h2><span class="small muted">From Products. One per goal.</span></header>' +
-      (a.allin ? '<p class="asm-allin-note">' + RI.icon('info', 'i-sm') + '<span>Priced by an all-in rate, so it has no products. If you want homeowners to pick a product, link a labour rate instead.</span></p>' :
+    var prods = '<section class="c-card asm-card"><header><h2>Product for each goal' + (RI.v3 ? hint('Product for each goal', GOAL_HINT) : '') + '</h2><span class="small muted">' + (r && r.basis === 'allow' ? 'Replaces the ' + money(r.allow) + ' product in the rate.' : 'From Products. One per goal.') + '</span></header>' +
+      (isAllin(a) ? '<p class="asm-allin-note">' + RI.icon('info', 'i-sm') + '<span>' + (RI.v3 ? 'The rate includes the product and has no product cost in Rates, so it takes no product. To let each goal pick a product, add the product cost to the rate in Rates.' : 'Priced by an all-in rate, so it has no products. If you want homeowners to pick a product, link a labour rate instead.') + '</span></p>' :
         '<div class="asm-slots">' + ['E', 'S', 'P'].map(slot).join('') + '</div>' +
-        '<p class="asm-why">' + RI.icon('info', 'i-sm') + '<span>A goal can change the work, not only the product: where a goal picks another job, that job\'s page holds its product.</span></p>') +
+        (RI.v3 ? '' : '<p class="asm-why">' + RI.icon('info', 'i-sm') + '<span>' + GOAL_HINT + '</span></p>')) +
       (a.extras.length ? '<h3 class="asm-h3">Extra materials and links</h3><ul class="asm-extras">' + a.extras.map(function(x){ var t = {in:['In the rate', 'lb-pub'], cond:['Only when needed', 'lb-queued'], out:['Another job', 'lb-off']}[x[2]];
         return '<li><span><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></span><span class="lb ' + t[1] + '">' + t[0] + '</span></li>'; }).join('') + '</ul>' : '') + '</section>';
     /* The maths, for one example room, in Low and High */
     var ex = '';
     if(r && r.lo != null && !clash(a)){
-      var area = u === 'SF' ? 120 : u === 'LF' ? 22 : 1, qn = Math.round(area * (1 + a.waste / 100) * 10) / 10, ok = function(k){ var x = a.prods[k]; return x && x.price != null && x.per === r.unit && !badProd(a, k); }, gk = a.allin ? '' : ok('P') ? 'P' : ok('S') ? 'S' : ok('E') ? 'E' : '', pp = gk ? a.prods[gk].price : 0;
+      var area = u === 'SF' ? 120 : u === 'LF' ? 22 : 1, qn = Math.round(area * (1 + a.waste / 100) * 10) / 10, ok = function(k){ var x = a.prods[k]; return x && x.price != null && x.per === r.unit && !badProd(a, k); }, gk = isAllin(a) ? '' : ok('P') ? 'P' : ok('S') ? 'S' : ok('E') ? 'E' : '', pp = gk ? a.prods[gk].price : 0;
       var goalN = gk ? TN[gk] : '';
-      if(a.allin || gk) ex = '<section class="c-card asm-card"><header><h2>How a line is priced</h2><span class="small muted">Example: ' + (u === 'EA' ? 'one ' + cs(a.comp) : area + ' ' + un + ' measured') + (goalN ? ', ' + goalN : '') + '</span></header>' +
+      /* v3: a rate that holds a product of known cost; labour is the rate minus that cost */
+      var lab = r.basis === 'allow' && r.allow != null ? r.allow : 0, llo = r.lo - lab, lhi = r.hi - lab;
+      if(isAllin(a) || gk) ex = '<section class="c-card asm-card"><header><h2>How a line is priced</h2><span class="small muted">Example: ' + (u === 'EA' ? 'one ' + cs(a.comp) : area + ' ' + un + ' measured') + (goalN ? ', ' + goalN : '') + '</span></header>' +
         '<div class="asm-math"><div><small>Amount</small><b>' + area + (a.waste ? ' + ' + a.waste + '% waste = ' + qn : '') + ' ' + un + '</b></div>' +
         (pp ? '<div><small>Product</small><b>' + money(pp) + '</b></div>' : '') +
-        '<div><small>Labour, Low to High</small><b>' + money(r.lo) + ' to ' + money(r.hi) + '</b></div>' +
-        '<div class="asm-res"><small>The line</small><b>' + money(qn * (pp + r.lo)) + ' to ' + money(qn * (pp + r.hi)) + '</b></div></div>' +
-        '<p class="small muted">Amount &times; (product + labour). Always a Low and a High, never one number.</p></section>';
+        '<div><small>' + (lab ? 'Labour (rate &minus; ' + money(lab) + ')' : RI.v3 && isAllin(a) ? 'Rate, Low to High' : 'Labour, Low to High') + '</small><b>' + money(llo) + ' to ' + money(lhi) + '</b></div>' +
+        '<div class="asm-res"><small>The line</small><b>' + money(qn * (pp + llo)) + ' to ' + money(qn * (pp + lhi)) + '</b></div></div>' +
+        '<p class="small muted">' + (lab ? 'Amount &times; (product + labour), where labour is the rate minus the product it includes.' : RI.v3 && isAllin(a) ? 'Amount &times; rate. The rate includes the product.' : 'Amount &times; (product + labour).') + ' Always a Low and a High, never one number.</p></section>';
     }
     /* Side: rooms, what the homeowner reads, versions */
     var side = '<aside class="asm-side"><section class="c-card asm-card"><header><h2>Rooms it can go in</h2><span class="small muted">' + a.rooms.length + '</span></header><div class="asm-rooms">' + a.rooms.filter(function(x){ return compRooms(a.comp).indexOf(x) > -1; }).map(function(x){ return '<span class="c-chip">' + esc(x) + '</span>'; }).join('') + '</div></section>' +

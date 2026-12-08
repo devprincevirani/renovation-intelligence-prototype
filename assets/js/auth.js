@@ -150,7 +150,7 @@
         RI.users.put({email:email, pw:F.hash(sp.value), type:type, verified:false, trial:!!(pre && inv), news:$('su-news').checked, at:Date.now()});
         if(refBy) RI.Ref.attach(P.ref, email); else if(codeOwner) RI.Ref.attach(codeIn.value.trim().toUpperCase(), email);
         RI.track('signup_completed', {type:type});
-        location.href = '../verify-email/?email=' + encodeURIComponent(email) + (P.plan === 'pro' ? '&plan=pro' : '');
+        location.href = RI.keepV('../verify-email/?email=' + encodeURIComponent(email) + (P.plan === 'pro' ? '&plan=pro' : ''));
       });
     });
 
@@ -187,7 +187,7 @@
           var at = Date.now();
           RI.users.put({email:inv.email, pw:F.hash(p1.value), type:inv.type, verified:true, trial:true, trialEnds:at + inv.days * DAY, news:false, at:at});
           RI.track('signup_completed', {type:inv.type, trial:inv.days});
-          location.href = '../verify-email/?email=' + encodeURIComponent(inv.email);
+          location.href = RI.keepV('../verify-email/?email=' + encodeURIComponent(inv.email));
         });
       });
     }
@@ -223,7 +223,7 @@
           '<button type="button" class="btn btn-primary btn-block btn-lg" id="ve-go">Enter my first house ' + RI.icon('arrow','i-sm i-arrow') + '</button><p class="fx-alt"><a href="../login/">Log in later</a></p>'), 2);
       $('ve-go').addEventListener('click', function(){
         RI.store.set('session', {role:(u && (u.type === 'builder' || u.type === 'agent')) ? 'builder' : 'homeowner', name:email.split('@')[0], email:email, type:u ? u.type : 'homeowner', demo:false, at:Date.now()});
-        location.href = proNext ? '../app/#/pro' : '../app/#/houses/new';
+        location.href = RI.keepV(proNext ? '../app/#/pro' : '../app/#/houses/new');
       });
       var skip = $('ve-skip'); if(skip) skip.addEventListener('click', function(e){ e.preventDefault(); proNext = false; $('ve-go').click(); });
     }
@@ -231,7 +231,7 @@
       render(RI.fxTop('Create your account', '2 of 3', 'clock', {warn:true}),
         '<div class="fx-head"><h1>This link has expired</h1><p class="muted">Confirmation links work for 24 hours, so this one has run out. We can send a fresh one to</p>' + who + '</div>' +
         '<button type="button" class="btn btn-primary btn-block btn-lg" id="ve-new">Send a new link</button><p class="fx-alt">Already confirmed? <a href="../login/">Log in</a></p>', 1);
-      $('ve-new').addEventListener('click', function(){ F.busy(this, true, 'Sending'); wait(700).then(function(){ history.replaceState(null, '', '?email=' + encodeURIComponent(email)); sent(); RI.toast('A new link is on its way.', 'mail'); }); });
+      $('ve-new').addEventListener('click', function(){ F.busy(this, true, 'Sending'); wait(700).then(function(){ history.replaceState(null, '', RI.keepV('?email=' + encodeURIComponent(email))); sent(); RI.toast('A new link is on its way.', 'mail'); }); });
     }
     if(P.state === 'expired') expired(); else if(u && u.verified) verified(); else sent();
   }
@@ -273,10 +273,10 @@
           alert.className = 'notice notice-warn'; alert.innerHTML = RI.icon('mail') + '<span>Confirm your email first. <a href="../verify-email/?email=' + encodeURIComponent(u.email) + '">Open the confirmation step</a>.</span>';
           alert.hidden = false; return;
         }
-        if(u.role === 'staff'){ RI.store.set('session', {role:'staff', name:u.email.split('@')[0], email:u.email, type:'Staff', demo:false, at:Date.now()}); RI.toast('Logged in.'); setTimeout(function(){ location.href = '../admin/'; }, 400); return; }
+        if(u.role === 'staff'){ RI.store.set('session', {role:'staff', name:u.email.split('@')[0], email:u.email, type:'Staff', demo:false, at:Date.now()}); RI.toast('Logged in.'); setTimeout(function(){ location.href = RI.keepV('../admin/'); }, 400); return; }
         RI.store.set('session', {role:(u.type === 'builder' || u.type === 'agent') ? 'builder' : 'homeowner', name:u.email.split('@')[0], email:u.email, type:u.type, demo:false, at:Date.now()});
         var nx = RI.store.get('next', ''); RI.store.del('next');
-        RI.toast('Logged in.'); setTimeout(function(){ location.href = '../app/' + (nx || ''); }, 400);
+        RI.toast('Logged in.'); setTimeout(function(){ location.href = RI.keepV('../app/' + (nx || '')); }, 400);
       });
     });
   }
