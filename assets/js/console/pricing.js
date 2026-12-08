@@ -85,7 +85,12 @@
     ['Shower valve', 'Pressure balanced, trim included', 'each', null, null, 'R-PL-SHV-EA', 'Plumbing'],
     ['Outlets and switches', 'Device and plate, standard', 'each', 45, 85, 'R-EL-DEV-EA', 'Electrical'],
     ['Drywall patch', 'Patch, tape, finish and prime', 'each', 180, 340, 'R-DW-PATCH-EA', 'Drywall']
-  ];
+  ].concat(RI.v2 ? [   /* v2 (?v2=1): rates the sample assemblies use (assemblies.js) */
+    ['Backsplash tile', 'Set and grout on the wall', 'sq ft', 14, 24, 'R-CT-BACK-SF', 'Cabinets'],
+    ['Countertop install', 'Template, set and seal', 'sq ft', 18, 32, 'R-CT-TOP-SF', 'Cabinets'],
+    ['Cabinet installation', 'Set, level and fix, with hardware', 'linear ft', 95, 160, 'R-CB-INST-LF', 'Cabinets'],
+    ['Sheet vinyl', 'Take up and glue down new', 'sq ft', 3.4, 5.8, 'R-FL-VNL-SF', 'Flooring']
+  ] : []);
   var RT_NOTE = ['Back-test clean on 12 houses', 'Checked against two supplier quotes', 'Back-test clean; no double charges', 'Matches the lab house invoices', 'Back-test clean on the lab houses'];
   var RT_WHY = ['Supplier list for the quarter', 'Two installers raised their prices', 'The lab house back-test showed High too low', 'Matched to Sam\'s price book', 'Measured jobs ran larger than the guide'];
   /* Rates seeded before this screen lacked a code and a trade; add them, and the extra lines, once */
@@ -99,6 +104,7 @@
   var rtRound = function(v){ return v == null ? null : v >= 100 ? Math.round(v / 5) * 5 : Math.round(v * 20) / 20; };
   var rtISO = function(t){ var d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   var rtParse = function(v){ return v ? new Date(v + 'T00:00:00').getTime() : null; };
+  C.ratesAll = function(){ return rtList(); };   /* Assemblies reads the rates from here (assemblies.js) */
   function rtList(){
     var list = C.get('rates', []), changed = false;
     list.forEach(function(r){ if(Object.prototype.hasOwnProperty.call(RT_OLD, r.region)){ r.region = RT_OLD[r.region] || 'Set aside: ' + r.region; changed = true; } });

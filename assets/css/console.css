@@ -1027,6 +1027,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.78rem}
 .rt-in{width:72px;min-height:36px;padding:0 8px;border:1px solid var(--border-strong);border-radius:4px;background:var(--raised);font:inherit;font-size:16px;font-variant-numeric:tabular-nums;color:var(--text)}
 .rt-in::placeholder{color:var(--muted);font-size:.8rem}
 .rt-in:focus{outline:none;border-color:var(--deep-forest);box-shadow:0 0 0 3px rgba(32,59,56,.12)}
+.rt-edit .rt-in.rt-one{width:96px}   /* v2: one fixed count, wide enough for "Not set" */
 .rt-diff{list-style:none;margin:-4px 0 16px;padding:10px 14px;display:grid;gap:6px;border:1px solid var(--border);border-top:0;border-radius:0 0 8px 8px;font-size:.86rem}
 .rt-diff li{display:flex;align-items:center;gap:8px}
 .rt-diff .lb{flex:none;min-width:72px;justify-content:center}
