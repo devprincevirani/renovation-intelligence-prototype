@@ -149,7 +149,14 @@
     var plan;
     var selRoom = est.rooms[0].key;
     function roomRange(r){ var t = RI.totals(h.pk, h.off, r.key), hh = r.items.some(RI.isHeld); return (t.high ? RI.range(t.low, t.high) : '<span class="muted">No cost</span>') + (hh ? ' <span class="state state-partial">Partial</span>' : ''); }
-    function roomPhoto(key){ var ps = []; Object.keys(h.photos || {}).forEach(function(k){ if(k === key || k.indexOf(key + '-') === 0) h.photos[k].forEach(function(p){ if(p.state === 'done') ps.push(p.src); }); }); return ps[0] || null; }
+    /* Every photo the homeowner added to the room, in order (user, Dec 3): the bedrooms room has every bedroom's photos
+       (bedrooms, bedrooms-2, ...). ph is 'key|index', for the full size dialog ([data-ph]) */
+    function roomPhotos(key){
+      var ps = []; Object.keys(h.photos || {}).forEach(function(k){ if(k !== key && k.indexOf(key + '-') !== 0) return; h.photos[k].filter(function(p){ return p.state === 'done'; }).forEach(function(p, i){ ps.push({src:p.src, ph:k + '|' + i}); }); });
+      return ps;
+    }
+    /* The photo on show in each room, kept while they switch room, package or end */
+    var shot = {};
     /* Before and after on the room's own photo (user, Dec 2): the left of the slider is the room's cover photo, the
        right the same room after the work in the chosen package, with that package's products. In the product an image
        AI draws the after picture from the homeowner's photo; here RI.AFTER_PHOTOS (data.js) holds one per package for
@@ -159,7 +166,8 @@
       return k ? m[k] : null;
     }
     function cardOpts(r){
-      var o = {photo:roomPhoto(r.key), range:roomRange(r), buysHtml:buysHtml(r), ends:endsFor(r)}, p = afterFor(o.photo), a = p && p[h.pk];
+      var ps = roomPhotos(r.key), i = Math.max(0, Math.min(shot[r.key] || 0, ps.length - 1));
+      var o = {photos:ps, shot:i, photo:ps[i] ? ps[i].src : null, range:roomRange(r), buysHtml:buysHtml(r), ends:endsFor(r)}, p = afterFor(o.photo), a = p && p[h.pk];
       if(a){ var pk = RI.PACKAGES.filter(function(x){ return x.key === h.pk; })[0]; o.after = RI.img(a); o.afterLabel = 'After, ' + (pk ? pk.name : 'your package'); o.afterAlt = 'The same ' + p.what + ' after the ' + (pk ? pk.name : '') + ' work, an illustration'; }
       return o;
     }
@@ -182,6 +190,24 @@
       if(plan) plan.update(h.pk, h.off, r.key);
       /* before and after follows the room: a pair only for rooms that have one */
       RI.RoomCard.swap(box, function(){ var o = box.querySelector('.wb'), y = o && how !== 'room' ? o.scrollTop : 0; box.innerHTML = RI.RoomCard.html(r, h.pk, cardOpts(r)); RI.fillIcons(box); var n = box.querySelector('.wb'); if(n && y) n.scrollTop = y; }, {sk:how === 'room' ? 'room' : null, keep:'.rc-photo img'});
+    }
+    /* Another photo of the room (user, Dec 3): only the big photo and the strip change; the list and its scroll stay */
+    function showShot(i, focusIt, keepSel){
+      var r = est.rooms.filter(function(x){ return x.key === selRoom; })[0] || est.rooms[0], box = pv.querySelector('#pv-card'), ps = roomPhotos(r.key), n = ps.length;
+      if(!box || n < 2) return;
+      i = (i + n) % n; shot[r.key] = i;
+      var old = box.querySelector('.rc-photo'), strip = box.querySelector('.rc-shots');
+      if(!old || !strip){ drawCard('shot'); return; }
+      var tmp = document.createElement('div'); tmp.innerHTML = RI.RoomCard.photo(r, cardOpts(r)); var nu = tmp.firstElementChild;
+      old.replaceWith(nu); RI.fillIcons(nu);
+      /* previous or next was pressed: the focus stays on it on the new photo */
+      if(keepSel){ var kb = nu.querySelector(keepSel); if(kb) kb.focus({preventScroll:true}); }
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches) nu.querySelectorAll('img').forEach(function(img){ img.animate([{opacity:0}, {opacity:1}], {duration:220, easing:'ease-out'}); });
+      strip.querySelectorAll('[data-shot]').forEach(function(b){ b.setAttribute('aria-pressed', +b.getAttribute('data-shot') === i); });
+      strip.querySelector('.rc-shots-l span').textContent = '· ' + (i + 1) + ' of ' + n;
+      var on = strip.querySelector('[data-shot="' + i + '"]'), row = strip.querySelector('.rc-shots-row');
+      if(on && row){ var l = on.offsetLeft - row.offsetLeft; if(l < row.scrollLeft || l + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = l - (row.clientWidth - on.offsetWidth) / 2; }
+      if(focusIt && on) on.focus({preventScroll:true});
     }
     /* Low end or High end: the two buttons switch at once, the list under them fades in with that end's products */
     function drawEnd(){
@@ -245,12 +271,6 @@
     }
     function viewSys(){
       pv.innerHTML = '<p class="small muted tab-intro">The roof, heating and cooling, water heater and electrical panel are never scored and never part of a package total. Education only; have each one inspected. <span class="state state-sample">Sample guidance</span></p><div class="mech">' + est.mechanicals.map(RI.mechCard).join('') + '</div>';
-    }
-    /* Each room with its photos (guide p59) */
-    function roomPhotos(key){
-      /* The bedrooms room shows every bedroom's photos: bedrooms, bedrooms-2, ... */
-      var ps = []; Object.keys(h.photos || {}).forEach(function(k){ if(k !== key && k.indexOf(key + '-') !== 0) return; h.photos[k].filter(function(p){ return p.state === 'done'; }).forEach(function(p, i){ ps.push([k, i, p]); }); });
-      return ps.length ? '<div class="room-photos">' + ps.slice(0, 8).map(function(x, i){ return '<button type="button" class="rp" data-ph="' + x[0] + '|' + x[1] + '" aria-label="Open photo ' + (i + 1) + '"><img src="' + x[2].src + '" alt="" loading="lazy"></button>'; }).join('') + (ps.length > 8 ? '<span class="rp-more">+' + (ps.length - 8) + '</span>' : '') + '</div>' : '';
     }
     function productImg(it){ var m = RI.PRODUCT_IMG[it.id]; return m && m[h.pk] ? RI.img(m[h.pk]) : null; }
     /* Products: a clean card per item, so the user sees what the money buys (guide p59) */
@@ -321,7 +341,7 @@
       var fill = function(){ ({where:viewWhere, rooms:viewRooms, trades:viewTrades, products:viewProducts, unk:viewUnk, extras:viewExtras, notinc:viewNotInc, sys:viewSys, tasks:viewTasks})[v](); RI.fillIcons(pv); };
       if(!how) return fill();
       if(how === 'fade' && v === 'rooms' && pv.querySelector('#pv-card')) return drawCard();
-      RI.RoomCard.swap(pv, fill, {sk:how === 'sk' ? (v === 'rooms' ? 'rooms' : 'list') : null});
+      RI.RoomCard.swap(pv, fill, {sk:how === 'sk' ? (v === 'rooms' ? 'rooms' : 'list') : null, side:v === 'rooms'});
     }
     view.querySelector('#views').addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if(b && b.getAttribute('data-v') !== tab) show(b.getAttribute('data-v'), 'sk'); });
     A.fitTabs(view.querySelector('#views'));
@@ -335,9 +355,15 @@
       var wa = e.target.closest('[data-wh-rooms]'); if(wa){ var rt = view.querySelector('#views [data-v="rooms"]'); rt.click(); RI.Report.goTo(view.querySelector('#views'), [doc.querySelector('.app-top'), view.querySelector('#pr-bar')]); rt.focus({preventScroll:true}); return; }
       /* the close row at the end of an open trade: closes it, keeps its header in view and the focus on it */
       var tc = e.target.closest('[data-tv-close]'); if(tc){ var dg = tc.closest('details'), sm = dg.querySelector('summary'); dg.open = false; if(sm.getBoundingClientRect().top < 80) sm.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); sm.focus({preventScroll:true}); return; }
+      var sh = e.target.closest('[data-shot],[data-shot-step]'); if(sh){ showShot(sh.hasAttribute('data-shot') ? +sh.getAttribute('data-shot') : (shot[selRoom] || 0) + +sh.getAttribute('data-shot-step'), false, sh.classList.contains('rc-next') ? '.rc-next' : sh.classList.contains('rc-prev') ? '.rc-prev' : null); return; }
       var ph = e.target.closest('[data-ph]'); if(ph){ var kk = ph.getAttribute('data-ph').split('|'), pp = (h.photos[kk[0]] || []).filter(function(x){ return x.state === 'done'; })[+kk[1]]; if(pp) A.dialog(RI.esc(est.rooms.filter(function(r){ return r.key === kk[0]; })[0].name), '<img class="plan-view" src="' + pp.src + '" alt="' + RI.esc(pp.name) + '">', {wide:true}); return; }
       var pick = e.target.closest('[data-pick]'); if(pick){ if(pick.getAttribute('data-pick') !== selRoom){ selRoom = pick.getAttribute('data-pick'); drawCard('room'); } return; }
       var en = e.target.closest('[data-end]'); if(en){ if(en.getAttribute('data-end') !== end){ end = en.getAttribute('data-end'); h.end = end; save(); drawEnd(); } }
+    });
+    /* The strip of a room's photos: the arrow keys move along it and show the photo */
+    pv.addEventListener('keydown', function(e){
+      var b = e.target.closest && e.target.closest('.rc-shot'); if(!b || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault(); showShot(+b.getAttribute('data-shot') + (e.key === 'ArrowRight' ? 1 : -1), true);
     });
     pv.addEventListener('change', function(e){
       var id = e.target.getAttribute('data-id'); if(!id) return;

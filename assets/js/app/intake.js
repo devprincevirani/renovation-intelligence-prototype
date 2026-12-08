@@ -412,7 +412,7 @@
         '<aside class="bk-aside" aria-label="Before you start">' +
           '<section class="bk-box bk-rbox" id="bk-rbox"><h2>Your <span id="bk-want-n"></span> rooms</h2><p class="bk-rsub">From your answers. Photograph each one.</p>' +
             '<p class="bk-rsum"><span id="bk-rsum"></span> <button type="button" class="linkbtn small" id="bk-rmore" aria-expanded="false" aria-controls="bk-want">Show all</button></p><ul class="bk-chips" id="bk-want"></ul></section>' +
-          '<section class="bk-box bk-tbox"><h2>Good photos</h2><ul class="bk-tips2">' + TIPS.map(function(t){ return '<li><svg viewBox="0 0 96 64" aria-hidden="true">' + t[1] + '</svg><span>' + t[0] + '</span></li>'; }).join('') + '</ul></section>' +
+          '<section class="bk-box bk-tbox"><div class="tv-h"><h2>Good photos</h2><button type="button" class="tv-open" id="tv-open" aria-haspopup="dialog"><span class="tv-open-ic">' + RI.icon('play','i-sm') + '</span>Watch video <span class="tv-open-l">0:30</span></button></div><ul class="bk-tips2">' + TIPS.map(function(t){ return '<li><svg viewBox="0 0 96 64" aria-hidden="true">' + t[1] + '</svg><span>' + t[0] + '</span></li>'; }).join('') + '</ul></section>' +
         '</aside></div>' +
         /* While the first photos are sorted: Spatial intelligence (user, Nov 2026). Your photos -> the orb -> Your rooms */
         '<section class="bk-stage" id="bk-stage" aria-label="Reading your photos">' +
@@ -926,9 +926,12 @@
     function totals(){
       var c = counters(), inRooms = A.photoCount(h), added = inRooms + c.unsorted;
       if(main.querySelector('#ph-total')) main.querySelector('#ph-total').innerHTML = added ? '<span class="up3-ok"><span class="c">' + RI.icon('check') + '</span>' + added + ' photo' + (added === 1 ? '' : 's') + ' added · ' + (c.unsorted ? inRooms + ' in rooms' : 'all in rooms') + '</span>' : '';
+      /* "looks like another photo" goes once that other photo is gone */
+      Object.keys(h.photos).forEach(function(k){ (h.photos[k] || []).forEach(function(p){ if((p.flags || []).indexOf('near') > -1 && !photoTwin(p)) p.flags = p.flags.filter(function(x){ return x !== 'near'; }); }); });
       var fl = {small:0, blurry:0, near:0}; Object.keys(h.photos).forEach(function(k){ (h.photos[k] || []).forEach(function(p){ (p.flags || []).forEach(function(x){ if(fl[x] != null) fl[x]++; }); }); });
       var parts = []; if(fl.blurry) parts.push(fl.blurry + ' may be blurry'); if(fl.small) parts.push(fl.small + ' too small'); if(fl.near) parts.push(fl.near + ' look' + (fl.near > 1 ? '' : 's') + ' like another photo');
-      main.querySelector('#flags-sum').innerHTML = parts.length ? '<p class="rp2-flags">' + RI.icon('eye','i-sm') + '<span><b>' + parts.join(', ') + '.</b> They are kept. ' + (fl.near && !fl.blurry && !fl.small ? 'You can remove extras.' : 'A sharper photo helps.') + '</span></p>' : '';
+      /* which photos (user, Dec 4): See which ones opens them in one window, to keep or remove each */
+      main.querySelector('#flags-sum').innerHTML = parts.length ? '<p class="rp2-flags">' + RI.icon('eye','i-sm') + '<span><b>' + parts.join(', ') + '.</b> They are kept. ' + (fl.near && !fl.blurry && !fl.small ? 'You can remove extras.' : 'A sharper photo helps.') + '</span><button type="button" class="btn btn-secondary btn-sm ck-mini-btn rp2-see" data-flags-see>' + RI.icon('eye','i-sm') + 'See which ones</button></p>' : '';
       RI.fillIcons(main.querySelector('#flags-sum'));
       drawPhase();
     }
@@ -938,6 +941,11 @@
        the photos, or not sure it is there); and Something else we missed. Items are accepted when the room is
        confirmed (no press per item). How each item looks is never shown here. findings.js prices the answers. ---------- */
     var ckPh = 0, ckEd = null, ckDraft = '', ckMore = false, ckMoreN = '', ckV = null, againMsg = '';
+    /* Something else we missed: the item picked from our list, its kind of work, the search, and Not in our list (typed) */
+    var ckPick = '', ckPickC = '', ckPkQ = '', ckTyped = false;
+    var ckMoreC = '', ckMoreF = null, ckMoreSrc = ''; /* the typed form: its work, and its photo held until Add it (user, Dec 4) */
+    /* The item just added, confirmed by a card where the list was (user, Dec 4): {id, n, key, src, photo} */
+    var ckDone = null;
     /* Which component rows are open, by 'room|component' (user, Dec 2): a row with a question starts open, the rest
        closed; after that the homeowner's own clicks count, so a row never closes when its question is answered */
     var ckOpen = {};
@@ -950,7 +958,7 @@
     function startReread(){
       var fr = freshAll(); if(!fr.length) return;
       if(working()){ RI.toast('A few photos are still uploading. One moment.', 'clock'); return; }
-      h.again = {rooms:[], n:fr.length, read:0}; h.sortedOnce = false; ckEd = null; ckMore = false;
+      h.again = {rooms:[], n:fr.length, read:0}; h.sortedOnce = false; ckEd = null; ckMore = false; ckDone = null;
       if(stg) stg.finishing = false;
       fr.forEach(function(x){ if(x[0] === 'unsorted'){ delete x[1].fresh; read(x[1]); } });
       saved(h); totals();
@@ -964,7 +972,7 @@
       var names = ag.rooms.map(function(k){ return ckName(roomOf(k)).toLowerCase(); });
       againMsg = (ag.n === 1 ? 'Your new photo is read.' : 'Your ' + ag.n + ' new photos are read.') + (names.length ? ' Have a look at the ' + (names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]) + '.' : '');
     }
-    var CK_SRC = {seen:'seen in your photos', room:'from the room size', you:'your number'};
+    var CK_SRC = {seen:'seen in your photos', room:'from the room size', you:'your number', allow:'4 per room, not asked', lib:'from your new photo'};
     function ckRooms(){ return rooms.filter(function(r){ return r[0] !== 'other' || A.photoCount(h, 'other'); }); }
     function ckC(k){ h.check = h.check || {}; return h.check[k] = h.check[k] || {}; }
     function ckName(r){ var c = h.check && h.check[r[0]]; return c && c.type && c.type !== A.Find.baseType(h, r) ? A.Find.typeName(c.type) : r[1]; }
@@ -985,12 +993,54 @@
       rs.forEach(function(r){ var v = A.Find.view(h, r[0]); if(!v || !v.photos.length) return; v.items.forEach(function(it){ if(it.status !== 'seen') out.push({r:r, v:v, it:it}); }); });
       return out;
     }
-    function ckA(w){ return (/s$/.test(w) ? '' : /^[aeiou]/i.test(w) ? 'an ' : 'a ') + w; }
+    /* a or an, none for a plural ("interior doors", and "walls and ceiling" by its first word) */
+    function ckA(w){ return (/s$/.test(w) || /^\S+s\b/.test(w) ? '' : /^[aeiou]/i.test(w) ? 'an ' : 'a ') + w; }
     function ckThumb(v, it){
       var p = it.ph > -1 && v.photos[it.ph];
       if(p && it.box){ var b = it.box, sw = 100 / b[2] * 100, px = b[2] >= 100 ? 0 : b[0] / (100 - b[2]) * 100, py = b[3] >= 100 ? 0 : b[1] / (100 - b[3]) * 100; return '<span class="ck-th" style="background-image:url(\'' + p.src + '\');background-size:' + sw.toFixed(1) + '% auto;background-position:' + px.toFixed(1) + '% ' + py.toFixed(1) + '%"></span>'; }
       if(p) return '<img class="ck-th" src="' + p.src + '" alt="">';
       return '<span class="ck-th none">' + RI.icon('camera','i-sm') + '</span>';
+    }
+    /* ---------- What an assembly includes (user, Dec 7): so Sam sees Room > Component > Assembly > Items, like the
+       architecture PDF's "Included materials & labor". Each found thing (Sam's assembly) lists the items its job uses:
+       the product, the extra materials and the labor, with amounts. One list, not per goal (user); no prices, they come
+       on the price step. No level labels on the screen (user). "View details" opens it as a tooltip on hover or keyboard
+       focus, and on a tap where there is no hover (user, Dec 7); Esc closes it. Sample data. ---------- */
+    /* [name, amount, kind]. Amount: '{q}' = what was found; {k:per unit, u:unit, w:waste} works it out */
+    var CK_INC = {
+      k1:[['Base and wall cabinets', '{q}', 'prod'], ['Pulls and hinges', '18 positions', 'prod'], ['Primer and paint, or trim and fillers', 'in the job', 'mat'], ['Labor', '{q}', 'lab']],
+      k2:[['Countertop', '{q}', 'prod'], ['Sink cutout', '1 each', 'mat'], ['Edges, end caps and adhesive', 'in the job', 'mat'], ['Labor: take off the old top, set the new', '{q}', 'lab']],
+      k3:[['Sink and faucet', '1 set', 'prod'], ['Drain kit and supply lines', 'in the job', 'mat'], ['Labor: take out, fit and test', '1 each', 'lab']],
+      k4:[['Backsplash tile', {k:1, u:'sq ft', w:.1}, 'prod'], ['Thinset mortar', {k:.08, u:'bags', w:.1}, 'mat'], ['Grout', {k:.15, u:'lb', w:.1}, 'mat'], ['Labor: set and grout', '{q}', 'lab']],
+      k6:[['Light fixture', '{q}', 'prod'], ['Mounting kit and wire nuts', 'in the job', 'mat'], ['Labor: take down, wire and hang', '{q}', 'lab']]
+    };
+    /* Everything else: the usual items for that kind of work */
+    function ckIncList(it){
+      if(CK_INC[it.id]) return CK_INC[it.id];
+      var light = /light/i.test(it.n);
+      return ({
+        floor:[['Flooring', {k:1, u:'sq ft', w:.1}, 'prod'], ['Underlayment or adhesive', '{q}', 'mat'], ['Transitions', 'one per doorway', 'mat'], ['Labor: take up the old, lay the new', '{q}', 'lab']],
+        paint:[['Paint', 'for {q}', 'prod'], ['Primer on patches', 'spot prime only', 'mat'], ['Labor: patch, two coats', '{q}', 'lab']],
+        trim:[[it.n, '{q}', 'prod'], ['Nails, caulk and paint', 'in the job', 'mat'], ['Labor: take off the old, fit, caulk, paint', '{q}', 'lab']],
+        doors:[[it.n, '{q}', 'prod'], ['Hinges and handle', 'one set per door', 'mat'], ['Labor: hang, fit and adjust', '{q}', 'lab']],
+        elec:light ? [[it.n, '{q}', 'prod'], ['Mounting kit and wire nuts', 'in the job', 'mat'], ['Labor: take down, wire and hang', '{q}', 'lab']]
+          : [['Device and cover plate', '{q}', 'prod'], ['Labor: swap device and plate', '{q}', 'lab']]
+      })[it.comp] || [[it.n, '{q}', 'prod'], ['Fittings and materials that go with it', 'in the job', 'mat'], ['Labor', '{q}', 'lab']];
+    }
+    function ckAmt(a, it){
+      var q = it.q, qt = q == null ? '' : A.Find.qtyText(q, it.u) + (it.u ? '' : ' each');
+      if(a && typeof a === 'object'){ if(q == null) return 'needs the size'; var n = q * (1 + (a.w || 0)) * a.k; n = a.u === 'sq ft' ? Math.round(n) : Math.max(1, Math.ceil(n)); return n + ' ' + a.u + (a.w ? ', with ' + Math.round(a.w * 100) + '% waste' : ''); }
+      a = String(a || ''); if(a.indexOf('{q}') < 0) return a;
+      return q == null ? 'needs the size' : a.replace('{q}', qt);
+    }
+    function ckTip(v, it){
+      var tid = 'ck-tip-' + RI.esc(v.key + '-' + it.id), KIC = {prod:['tag', 'Product'], mat:['tool', 'Material'], lab:['hammer', 'Labor']};
+      var body = it.named ? '<span class="ck-inc-n">' + (it.lib ? 'From our list. Its materials and labor are set when it is priced.' : 'Named by you. A contractor prices it.') + '</span>'
+        : '<span class="ck-inc-l">' + ckIncList(it).map(function(y){ var k = KIC[y[2]] || KIC.mat;
+            return '<span class="ck-inc-i"><span class="ic" aria-hidden="true">' + RI.icon(k[0], 'i-sm') + '</span><b>' + RI.esc(y[0]) + '</b><small>' + k[1] + ' · ' + RI.esc(ckAmt(y[1], it)) + '</small></span>'; }).join('') + '</span>' +
+          '<span class="ck-inc-n">Products and prices come on the next step.</span>';
+      return '<span class="ck-tipw"><button type="button" class="ck-link ck-inc" data-ck="inc" aria-expanded="false" aria-describedby="' + tid + '">' + RI.icon('info', 'i-sm') + 'View details</button>' +
+        '<span class="ck-tip" role="tooltip" id="' + tid + '"><span class="ck-tip-t">Materials and labor</span>' + body + '</span></span>';
     }
     function ckRow(v, it){
       var a = it.a || {}, nm = RI.esc(it.n), id = RI.esc(it.id), kind = v.name.replace(/\s*\d+$/, ''), rk = ' data-ckkey="' + v.key + '"';
@@ -1007,14 +1057,19 @@
           ({no:'It leaves the price. Undo if it is there.', unsure:'"Not sure" is never counted as $0. It stays listed so a contractor checks it.', yes:'It is in the price.', photo:'It is in the price. Your photo is read with your new photos.'})[a.ans] + '</small></span>' +
           '<span class="ck-res"><span class="ck-st' + (okA ? ' ok' : '') + '">' + ({no:'Not in this room', unsure:'Needs checking, not in the total', yes:'Yes, it is there', photo:'Photo added'})[a.ans] + '</span><button type="button" class="ck-link" data-ck="undo">' + RI.icon('refresh','i-sm') + 'Undo</button></span></li>';
       }
-      var tag = a.ans === 'photo' ? 'From your new photo' : a.ans === 'yes' ? 'You said it is there' : it.named ? 'Named by you' : a.q != null ? 'Changed by you' : '';
-      var src = it.named ? 'a contractor prices it' : CK_SRC[it.src] || '';
-      var hh = '<li class="ck-it" data-ckit="' + id + '"' + rk + ' tabindex="0">' + ckThumb(v, it) + '<span class="ck-nm"><b>' + nm + (tag ? '<span class="ck-tag">' + tag + '</span>' : '') + '</b><small>' + RI.esc(it.d || '') + '</small></span>' +
-        '<span class="ck-q">' + (it.q == null ? '<b class="ck-q0">Needs the size</b>' : '<b>' + A.Find.qtyText(it.q, it.u) + '</b>') + '<small class="' + (it.src === 'you' ? 'you' : '') + '">' + src + '</small></span>' +
+      /* Allowance (Sam, doc section 5): never asked, marked so it is clear where the number came from */
+      var tag = it.src === 'allow' ? 'Allowance' : it.lib ? 'From our list' : a.ans === 'photo' ? 'From your new photo' : a.ans === 'yes' ? 'You said it is there' : it.named ? 'Named by you' : a.q != null ? 'Changed by you' : '';
+      var src = it.lib ? CK_SRC.lib : it.named ? 'a contractor prices it' : CK_SRC[it.src] || '';
+      /* picked from our list with a photo: their photo, and "Not read yet" until the new photos are read */
+      var own = it.lib && it.fp ? ckPhotoFp(v.key, it.fp) : null, wait = own && (own.fresh || own.state !== 'done');
+      if(wait) src = 'read with your new photos';
+      var hh = '<li class="ck-it" data-ckit="' + id + '"' + rk + ' tabindex="0">' + (it.allow ? '<span class="ck-th none ck-th-allow" aria-hidden="true">' + RI.icon('tag','i-sm') + '</span>' : own ? '<img class="ck-th" src="' + own.src + '" alt="">' : ckThumb(v, it)) + '<span class="ck-nm"><b>' + nm + (tag ? '<span class="ck-tag">' + tag + '</span>' : '') + '</b><small>' + RI.esc(it.d || '') + '</small>' +
+          (RI.v2 ? ckTip(v, it) : '') + '</span>' +
+        '<span class="ck-q">' + (wait ? '<b class="ck-q0">Not read yet</b>' : it.q == null ? '<b class="ck-q0">Needs the size</b>' : '<b>' + A.Find.qtyText(it.q, it.u) + '</b>') + '<small class="' + (it.src === 'you' ? 'you' : '') + '">' + src + '</small></span>' +
         '<button type="button" class="ck-chg" data-ck="edit" aria-expanded="' + (ckEd === it.id) + '" aria-label="Change ' + nm + '">' + RI.icon('pencil','i-sm') + 'Change</button>';
       if(ckEd === it.id){
-        var was = it.q0 != null ? it.q0 : it.q, seen = was == null ? 'No size yet.' : it.src === 'room' ? 'From the room size: ' + A.Find.qtyText(was, it.u) + '.' : 'We saw ' + A.Find.qtyText(was, it.u) + ' in your photos.';
-        hh += '<div class="ck-ed" role="group" aria-label="Change ' + nm + '">' + (it.named ? '<p class="small muted">Named by you. A contractor prices it.</p>' :
+        var was = it.q0 != null ? it.q0 : it.q, seen = was == null ? 'No size yet.' : it.allow ? 'An allowance of ' + was + ' per room. Change it if you know the number.' : it.src === 'room' ? 'From the room size: ' + A.Find.qtyText(was, it.u) + '.' : 'We saw ' + A.Find.qtyText(was, it.u) + ' in your photos.';
+        hh += '<div class="ck-ed" role="group" aria-label="Change ' + nm + '">' + (it.named ? '<p class="small muted">' + (it.lib ? 'From our list. Its photo is read to check it.' : 'Named by you. A contractor prices it.') + '</p>' :
           '<div class="row"><label class="lb" for="ck-q">How many or how much</label><input type="number" min="0" step="any" inputmode="decimal" id="ck-q" value="' + RI.esc(ckDraft) + '" aria-describedby="ck-err"><span>' + (it.u || 'item' + (it.q === 1 ? '' : 's')) + '</span><span class="hint">' + seen + '</span></div><p class="err" id="ck-err" role="alert"></p>') +
           '<div class="acts"><button type="button" class="ck-link ck-rmv" data-ck="remove">Not in this room</button><div><button type="button" class="btn btn-secondary btn-sm" data-ck="cancel">Cancel</button>' + (it.named ? '' : '<button type="button" class="btn btn-primary btn-sm" data-ck="save">Save</button>') + '</div></div></div>';
       }
@@ -1039,28 +1094,32 @@
       var upN = (pending[k] || []).filter(function(p){ return p.state === 'up'; }).length, flN = (pending[k] || []).filter(function(p){ return p.state === 'fail'; }).length;
       var upHtml = (upN ? '<p class="ck-up"><span class="bk-sp" aria-hidden="true"></span>Adding ' + upN + ' photo' + (upN === 1 ? '' : 's') + '…</p>' : '') +
         (flN ? '<p class="ck-up ck-upfail">' + RI.icon('warn','i-sm') + '<span>' + flN + ' did not upload</span><button type="button" class="ck-link" data-retryall="' + k + '">Retry</button><button type="button" class="ck-link" data-dropfail="' + k + '">Remove</button></p>' : '');
-      var newPh = upHtml + (fr.length ? '<div class="ck-fresh"><span class="ck-fresh-t">' + RI.icon('clock','i-sm') + '<span><b>' + fr.length + ' new photo' + (fr.length === 1 ? '' : 's') + ', not read yet</b></span></span><span class="ck-fresh-ph">' + fr.map(function(p){ return '<img src="' + p.src + '" alt="">'; }).join('') + '</span></div>' : '');
+      var newPh = upHtml + (fr.length ? '<div class="ck-fresh" tabindex="-1"><span class="ck-fresh-t">' + RI.icon('clock','i-sm') + '<span><b>' + fr.length + ' new photo' + (fr.length === 1 ? '' : 's') + ', not read yet</b></span><button type="button" class="btn btn-secondary btn-sm ck-mini-btn" data-ck-review>' + RI.icon('eye','i-sm') + 'Check them</button></span><span class="ck-fresh-ph">' + fr.map(function(p){ var sh = (p.flags || []).indexOf('shot') > -1; return '<span class="ck-fresh-i' + (sh ? ' warn' : '') + '"' + (sh ? ' title="This may not be a photo of the room"' : '') + '><img src="' + p.src + '" alt="">' + (sh ? '<i aria-hidden="true">!</i>' : '') + '</span>'; }).join('') + '</span></div>' : '');
       var photos = !ps.length && !fr.length && (upN || flN) ? '<div class="ck-photos">' + newPh + '</div>'
         : !ps.length && fr.length
         ? '<div class="ck-photos"><div class="ck-ph"><img id="ck-ph" src="' + fr[0].src + '" alt="' + nm + ', new photo"><span class="ck-ph-n ck-ph-new">Not read yet</span></div>' + newPh + '</div>'
         : ps.length
-        ? '<div class="ck-photos"><div class="ck-ph"><img id="ck-ph" src="' + ps[ckPh].src + '" alt="' + nm + ', photo ' + (ckPh + 1) + ' of ' + ps.length + '"><span class="ck-ph-n">' + RI.icon('camera','i-sm') + '<span id="ck-phn">' + (ckPh + 1) + ' of ' + ps.length + '</span></span><div class="ck-box" id="ck-box"><span id="ck-boxt"></span></div></div>' +
-          (ps.length > 1 ? '<div class="ck-thumbs">' + ps.map(function(p, i){ return '<button type="button" data-ckph="' + i + '" aria-pressed="' + (i === ckPh) + '" aria-label="Photo ' + (i + 1) + '"><img src="' + p.src + '" alt=""></button>'; }).join('') + '</div>' : '') + newPh + '</div>'
+        ? '<div class="ck-photos"><div class="ck-ph"><img id="ck-ph" src="' + ps[ckPh].src + '" alt="' + nm + ', photo ' + (ckPh + 1) + ' of ' + ps.length + '" draggable="true" data-ckdrag="' + k + '|' + ps[ckPh].id + '"><span class="ck-ph-n">' + RI.icon('camera','i-sm') + '<span id="ck-phn">' + (ckPh + 1) + ' of ' + ps.length + '</span></span><div class="ck-box" id="ck-box"><span id="ck-boxt"></span></div>' + ckMoveCtl(k, ps[ckPh].id) + '</div>' +
+          (ps.length > 1 ? '<div class="ck-thumbs">' + ps.map(function(p, i){ var fq = flagWords(p); return '<button type="button" data-ckph="' + i + '" draggable="true" data-ckdrag="' + k + '|' + p.id + '" aria-pressed="' + (i === ckPh) + '" aria-label="Photo ' + (i + 1) + (fq ? ', ' + fq : '') + '"' + (fq ? ' class="warn" title="' + fq + '"' : '') + '><img src="' + p.src + '" alt="">' + (fq ? '<i aria-hidden="true">!</i>' : '') + '</button>'; }).join('') + '</div>' : '') + newPh + '</div>'
         : '<div class="ck-photos"><div class="ck-empty"><span class="ck-e-ic">' + RI.icon(iconFor(r)) + '</span><b>No photos yet</b><span>Without photos this room shows as unverified.</span>' +
           '<span class="ck-e-btns"><label class="btn btn-primary btn-sm file-btn">' + RI.icon('upload','i-sm') + 'Add photos<input type="file" accept="' + ACCEPT + '" multiple data-room="' + k + '" aria-label="Add photos of ' + nm + '"></label><label class="btn btn-secondary btn-sm file-btn">' + RI.icon('camera','i-sm') + 'Camera<input type="file" accept="image/*" capture="environment" data-room="' + k + '" aria-label="Take a photo of ' + nm + '"></label></span>' +
           (noRoomOk(k) ? '<button type="button" class="ck-link" data-noroom="' + k + '">There is no ' + nm + '</button>' : '') + '</div></div>';
       function opt(t){ return '<option value="' + t[0] + '"' + (t[0] === v.type ? ' selected' : '') + '>' + t[1] + '</option>'; }
-      var lw = v.name.toLowerCase();
+      var lw = v.name.toLowerCase(), fn;
       var facts = '<div class="ck-facts"><div class="ck-fact"><label for="ck-type">Room type</label><select class="ck-sel" id="ck-type"><optgroup label="Inside">' + RI.ROOM_TYPES.inside.map(opt).join('') + '</optgroup><optgroup label="Outside">' + RI.ROOM_TYPES.outside.map(opt).join('') + '</optgroup></select>' +
           (v.changed ? '<p class="ck-note">' + RI.icon('info','i-sm') + '<span>We read ' + (ps.length === 1 ? 'this photo' : 'these ' + ps.length + ' photos') + ' again as ' + ckA(RI.esc(lw)) + ' and list the work ' + ckA(RI.esc(lw)) + ' has. Nothing else is read again.</span></p>' : '') + '</div>' +
         (sizeable(r) && ps.length ? '<div class="ck-fact">' + ckSize(k) + '</div>' : '') +
-        (ps.length ? '<div class="ck-fact"><span class="l">Photos</span><button type="button" class="ck-link" data-edit="' + k + '">' + RI.icon('arrow','i-sm') + 'A photo in the wrong room? Move it</button></div>' : '') + '</div>';
+        /* How to move a photo, below Edit size (user, Dec 4): drag on a computer (Your rooms is there), Move on a phone */
+        (ps.length ? '<p class="ck-mvhint">' + RI.icon('arrow','i-sm') + '<span class="ck-mvh-d">Wrong room? Drag the photo onto a room, or use Move.</span><span class="ck-mvh-m">Wrong room? Tap Move on the photo.</span></p>' : '') +
+        /* Photos: only what a ! on a photo means (the wrong-room line and its Move it were removed, user Dec 4: Move is on the photo) */
+        (ps.length && (fn = ckFlagNote(k, ps)) ? '<div class="ck-fact"><span class="l">Photos</span>' + fn + '</div>' : '') + '</div>';
       return '<section class="ck-side" aria-label="' + nm + '">' + photos + facts + '</section>';
     }
-    function ckWork(v){
-      var lw = RI.esc(v.name.toLowerCase());
-      if(!v.photos.length && freshOf(v.key).length) return '<section class="ck-work"><p class="ck-nowork">' + RI.icon('clock','i-sm') + '<span>These photos are not read yet. Add everything you want, then press Read new photos; we list the work in the ' + lw + ' then.</span></p></section>';
-      if(!v.photos.length) return '<section class="ck-work"><p class="ck-nowork">' + RI.icon('camera','i-sm') + '<span>Add photos of the ' + lw + ' and we list the work in it. Without photos it shows as unverified.</span></p></section>';
+    /* foot: the Next room button, on the same line as "Something else we missed?" at the foot of the card (user, Dec 4) */
+    function ckWork(v, foot){
+      var lw = RI.esc(v.name.toLowerCase()), only = foot ? '<div class="ck-more has-next">' + foot + '</div>' : '';
+      if(!v.photos.length && freshOf(v.key).length) return '<section class="ck-work"><p class="ck-nowork">' + RI.icon('clock','i-sm') + '<span>These photos are not read yet. Add everything you want, then press Read new photos; we list the work in the ' + lw + ' then.</span></p>' + only + '</section>';
+      if(!v.photos.length) return '<section class="ck-work"><p class="ck-nowork">' + RI.icon('camera','i-sm') + '<span>Add photos of the ' + lw + ' and we list the work in it. Without photos it shows as unverified.</span></p>' + only + '</section>';
       var order = A.Find.COMP.filter(function(c){ return v.items.some(function(it){ return it.comp === c.k; }); });
       var html = order.map(function(c){
         var its = v.items.filter(function(it){ return it.comp === c.k; }), n = its.filter(function(it){ return (it.status === 'seen' || it.a.ans === 'yes' || it.a.ans === 'photo') && it.a.ans !== 'no'; }).length;
@@ -1071,12 +1130,262 @@
         return '<details class="ck-comp" data-ckcomp="' + RI.esc(ok) + '"' + (ckOpen[ok] ? ' open' : '') + '><summary class="ck-ch"><span class="ck-ci">' + A.Find.icon(c.k) + '</span><h3>' + c.t + (c.sub ? '<small>' + c.sub + '</small>' : '') + '</h3>' +
           (q ? '<span class="ck-cq">' + q + ' to answer</span>' : '') + '<span class="n">' + n + ' item' + (n === 1 ? '' : 's') + '</span>' + RI.icon('chev', 'i-sm ck-chev') + '</summary><ul class="ck-list">' + its.map(function(it){ return ckRow(v, it); }).join('') + '</ul></details>';
       }).join('');
-      var more = ckMore ? '<div class="ck-more-f"><p class="small">Add a photo of it if you can, and say what it is. We read only the new photo.</p><div class="row"><label class="ck-mini file-btn">' + RI.icon('camera','i-sm') + 'Add a photo <span class="opt">(optional)</span><input type="file" accept="' + ACCEPT + '" data-room="' + v.key + '" aria-label="Add a photo of it"></label>' +
-          '<label class="ck-fl">What is it?<input class="input" id="ck-mn" maxlength="60" placeholder="For example, open shelves" value="' + RI.esc(ckMoreN) + '" aria-describedby="ck-merr"></label><label class="ck-fl">Which work?<select class="ck-sel" id="ck-mc">' + A.Find.COMP.map(function(c){ return '<option value="' + c.k + '">' + c.t + '</option>'; }).join('') + '</select></label></div>' +
-          '<p class="err" id="ck-merr" role="alert"></p><div class="row"><button type="button" class="btn btn-primary btn-sm" data-ck-add>Add it</button><button type="button" class="btn btn-secondary btn-sm" data-ck-mcancel>Cancel</button></div></div>'
+      /* after an add: the card, and "Something else we missed?" stays under it to add another (user, Dec 4) */
+      /* the done card goes full width above the foot row; "Something else we missed?" and Next room share the row under it (user, Dec 4) */
+      var doneC = ckDone && ckDone.key === v.key && !ckMore ? ckDoneCard(v) : '';
+      var more = doneC ? '<button type="button" class="btn btn-secondary" data-ck-more>' + RI.icon('plus','i-sm') + 'Something else we missed?</button>' : ckMore && !ckTyped ? ckPicker(v) : ckMore ? ckTypedForm(v)
         : '<button type="button" class="btn btn-secondary" data-ck-more>' + RI.icon('plus','i-sm') + 'Something else we missed?</button>';
       var title = v.room[0] === 'exterior' ? 'What we found outside' : 'What we found in the ' + lw;
-      return '<section class="ck-work" aria-labelledby="ck-wh"><header class="ck-wh"><h2 id="ck-wh">' + title + '</h2><div class="ck-sum"><span>' + order.length + ' kind' + (order.length === 1 ? '' : 's') + ' of work</span><span>' + v.found + ' item' + (v.found === 1 ? '' : 's') + '</span><span class="ask' + (v.open ? '' : ' zero') + '">' + (v.open ? v.open + ' to answer' : 'All answered') + '</span></div></header>' + html + '<div class="ck-more">' + more + '</div></section>';
+      return '<section class="ck-work" aria-labelledby="ck-wh"><header class="ck-wh"><h2 id="ck-wh">' + title + '</h2><div class="ck-sum"><span>' + order.length + ' kind' + (order.length === 1 ? '' : 's') + ' of work</span><span>' + v.found + ' item' + (v.found === 1 ? '' : 's') + '</span><span class="ask' + (v.open ? '' : ' zero') + '">' + (v.open ? v.open + ' to answer' : 'All answered') + '</span></div></header>' + html + '<div class="ck-more' + (foot ? ' has-next' : '') + '">' + doneC + '<div class="ck-more-l">' + more + '</div>' + (foot || '') + '</div></section>';
+    }
+    /* ---------- Something else we missed: pick it from our list (Sam, Dec 1; doc 4.7 proposed) ----------
+       Our assembly library, grouped by component: every assembly in our room templates and a few common ones Sam would
+       confirm (sample data). Only what this room does not have yet is offered. A photo is required: it is read on its own,
+       to check the assembly. "Not in our list?" keeps the typed form (doc section 8: does the list replace typing?) */
+    var LIB_EXTRA = {kitchen:['Range hood', 'Dishwasher', 'Kitchen island', 'Pantry shelves', 'Garbage disposal'], bath:['Shower door', 'Mirror and cabinet'], floor:['Stair treads'],
+      paint:['Ceiling repair'], doors:['Pantry door'], trim:['Crown molding'], elec:['Under-cabinet lights']};
+    function ckLib(v){
+      var have = {}; v.items.forEach(function(it){ have[it.n.toLowerCase()] = 1; });
+      return A.Find.COMP.map(function(c){
+        var names = [];
+        Object.keys(A.Find.TPL).forEach(function(t){ A.Find.TPL[t].forEach(function(row){ if(row[1] === c.k && names.indexOf(row[2]) < 0) names.push(row[2]); }); });
+        (LIB_EXTRA[c.k] || []).forEach(function(n){ if(names.indexOf(n) < 0) names.push(n); });
+        return {c:c, names:names.filter(function(n){ return !have[n.toLowerCase()]; })};
+      }).filter(function(g){ return g.names.length; });
+    }
+    function ckPkList(v){
+      var q = ckPkQ.trim().toLowerCase();
+      var html = ckLib(v).map(function(g){
+        var ns = g.names.filter(function(n){ return !q || n.toLowerCase().indexOf(q) > -1; }); if(!ns.length) return '';
+        return '<div class="ck-pk-g" role="group" aria-label="' + g.c.t + '"><span class="ck-pk-gh">' + A.Find.icon(g.c.k) + g.c.t + '</span>' + ns.map(function(n){
+          var on = n === ckPick && g.c.k === ckPickC;
+          return '<button type="button" class="ck-pk-o' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-pk="' + RI.esc(n) + '" data-pkc="' + g.c.k + '"><span>' + RI.esc(n) + '</span>' + (on ? RI.icon('check','i-sm') : '') + '</button>';
+        }).join('') + '</div>';
+      }).join('');
+      return html || '<p class="ck-pk-none">Nothing in our list matches "' + RI.esc(ckPkQ.trim()) + '". Try another word, or use Not in our list.</p>';
+    }
+    function ckPkGo(v){
+      var lw = RI.esc(ckPick.toLowerCase());
+      return '<label class="btn btn-primary btn-sm file-btn ck-pk-photo' + (ckPick ? '' : ' is-off') + '">' + RI.icon('camera','i-sm') + '<span>' + (ckPick ? 'Add a photo of the ' + lw : 'Pick it, then add a photo') + '</span>' +
+        '<input type="file" accept="' + ACCEPT + '" data-room="' + v.key + '" data-ckpick aria-label="' + (ckPick ? 'Add a photo of the ' + lw : 'Pick it from the list first') + '"' + (ckPick ? '' : ' disabled') + '></label>';
+    }
+    function ckPicker(v){
+      return '<div class="ck-more-f ck-pk"><p class="small"><b>Pick it from our list</b>, then add a photo of it. We read only the new photo, to check it.</p>' +
+        '<label class="ck-pk-s">' + RI.icon('search','i-sm') + '<span class="sr">Search our list</span><input class="input" id="ck-pks" type="search" placeholder="Search, for example hood" autocomplete="off" value="' + RI.esc(ckPkQ) + '"></label>' +
+        '<div class="ck-pk-l" id="ck-pkl" role="group" aria-label="Our list">' + ckPkList(v) + '</div>' +
+        '<div class="ck-pk-acts"><span id="ck-pkgo">' + ckPkGo(v) + '</span><button type="button" class="btn btn-secondary btn-sm" data-ck-mcancel>Cancel</button><button type="button" class="ck-link ck-pk-alt" data-ck-typed>Not in our list?</button></div></div>';
+    }
+    /* The photo a photo looks like (same small fingerprint), as [room, photo], or null */
+    function photoTwin(p){ var out = null; if(!p.hash) return null; Object.keys(h.photos).some(function(k2){ return (h.photos[k2] || []).some(function(q){ if(q !== p && q.hash && hamming(q.hash, p.hash) <= 6){ out = [k2, q]; return true; } }); }); return out; }
+    /* A photo's quality flags in plain words (too small, may be blurry, looks like another photo), or '' */
+    var QF = ['small', 'blurry', 'near'];
+    function flagWords(p){ var f = (p.flags || []).filter(function(x){ return QF.indexOf(x) > -1; }); return f.map(function(x){ return {small:'too small', blurry:'may be blurry', near:'looks like another photo'}[x]; }).join(', '); }
+    /* See which ones (user, Dec 4; redesigned): the photos the notice counts, grouped by what is wrong, explained once per
+       group; one white row per photo with its room and detail, Keep it or Remove; a look-alike shown once, as a pair.
+       Done stays in view at the bottom */
+    var FL_G = [['small', 'Too small', 'Some details may be missed. A bigger photo helps.'], ['blurry', 'May be blurry', 'Some details may be missed. A sharper photo helps.'],
+      ['near', 'Looks like another photo', 'Two photos of the same view. One is enough.']];
+    function flagsWindow(){
+      var d = A.dialog('Photos to look at', '<div id="fl-rv"></div>', {wide:true}); d.classList.add('fl-dlg');
+      function rn(k){ return RI.esc(k === 'unsorted' ? 'Not sorted yet' : nameOf(k)); }
+      function draw(){
+        var box = d.querySelector('#fl-rv'); if(!box) return;
+        var all = []; Object.keys(h.photos).forEach(function(k){ (h.photos[k] || []).forEach(function(p){ if(flagWords(p)) all.push([k, p]); }); });
+        if(!all.length){ d.close(); RI.toast('Every photo looks fine now.', 'check'); return; }
+        var shown = {}, groups = FL_G.map(function(g){
+          var rows = all.filter(function(x){ var f = x[1].flags || []; if(f.indexOf(g[0]) < 0 || shown[x[1].id]) return false; /* each photo in its first group only */
+            return !FL_G.some(function(o){ return o[0] !== g[0] && FL_G.indexOf(o) < FL_G.indexOf(g) && f.indexOf(o[0]) > -1; }); });
+          var html = rows.map(function(x){
+            var k = x[0], p = x[1], f = p.flags || [], more = f.filter(function(y){ return y !== g[0] && QF.indexOf(y) > -1; }).map(function(y){ return {small:'too small', blurry:'may be blurry', near:'looks like another photo'}[y]; });
+            if(g[0] === 'near'){
+              var tw = photoTwin(p); if(tw && shown[tw[1].id]) return ''; shown[p.id] = 1; if(tw) shown[tw[1].id] = 1;
+              return '<li class="fl-row"><span class="fl-pair"><img class="fl-th" src="' + p.src + '" alt="This photo"><span class="fl-eq" aria-hidden="true">≈</span>' + (tw ? '<img class="fl-th" src="' + tw[1].src + '" alt="The photo it looks like">' : '') + '</span>' +
+                '<span class="fl-info"><b>' + rn(k) + (tw && tw[0] !== k ? ' and ' + rn(tw[0]).toLowerCase() : '') + '</b><small>Same view in both photos' + (more.length ? ' · ' + more.join(', ') : '') + '</small></span>' +
+                '<span class="fl-acts"><button type="button" class="btn btn-secondary btn-sm ck-mini-btn" data-flkeep="' + k + '|' + p.id + '"' + (tw ? ' data-fltwin="' + tw[0] + '|' + tw[1].id + '"' : '') + '>' + RI.icon('check','i-sm') + 'Keep both</button><button type="button" class="fl-rm" data-fldel="' + k + '|' + p.id + '">' + RI.icon('trash','i-sm') + 'Remove this one</button></span></li>';
+            }
+            shown[p.id] = 1;
+            return '<li class="fl-row"><img class="fl-th" src="' + p.src + '" alt="' + rn(k) + ' photo"><span class="fl-info"><b>' + rn(k) + '</b><small>' + (g[0] === 'small' ? (p.px ? RI.esc(p.px) + ' px' : 'A small photo') : 'Looks soft or out of focus') + (more.length ? ' · ' + more.join(', ') : '') + '</small></span>' +
+              '<span class="fl-acts"><button type="button" class="btn btn-secondary btn-sm ck-mini-btn" data-flkeep="' + k + '|' + p.id + '">' + RI.icon('check','i-sm') + 'Keep it</button><button type="button" class="fl-rm" data-fldel="' + k + '|' + p.id + '">' + RI.icon('trash','i-sm') + 'Remove</button></span></li>';
+          }).join('');
+          var n = (html.match(/class="fl-row"/g) || []).length;
+          return n ? '<section class="fl-g"><h3 class="fl-gh"><span class="fl-gt">' + RI.icon('warn','i-sm') + g[1] + '<b>' + n + '</b></span><small>' + g[2] + '</small></h3><ul class="fl-rows">' + html + '</ul></section>' : '';
+        }).join('');
+        box.innerHTML = '<p class="fl-lead">These photos are kept and read as they are. Fix the ones you can.</p>' + groups + '<div class="fl-foot"><button type="button" class="btn btn-primary" data-dlg-close>Done</button></div>';
+        RI.fillIcons(box);
+      }
+      draw();
+      d.addEventListener('click', function(e){
+        var kp = e.target.closest('[data-flkeep]'), dl = e.target.closest('[data-fldel]');
+        var clear = function(ref){ if(!ref) return; var kk = ref.split('|'), p = (h.photos[kk[0]] || []).filter(function(x){ return x.id === kk[1]; })[0]; if(p) p.flags = (p.flags || []).filter(function(x){ return QF.indexOf(x) < 0; }); };
+        if(kp){ clear(kp.getAttribute('data-flkeep')); clear(kp.getAttribute('data-fltwin')); saved(h); totals(); draw(); return; }
+        if(dl){ var kk = dl.getAttribute('data-fldel').split('|'); delPhoto(kk[0], kk[1]); RI.toast('Photo removed.', 'check'); draw(); }
+      });
+    }
+    /* What the ! on a photo means (user, Dec 4: Move it did not clear the !). The ! is a photo problem, not a wrong
+       room: the Photos part of the card says what it is for the photo on show, with Keep it (the ! goes) or Remove
+       (with Undo). When the photo on show is fine but another one here has a !, Show it brings that one up */
+    function ckFlagNote(k, ps){
+      var cur = ps[ckPh]; if(!cur) return '';
+      var f = (cur.flags || []).filter(function(x){ return QF.indexOf(x) > -1; });
+      if(!f.length){
+        var bad = ps.map(function(p, i){ return flagWords(p) ? i : -1; }).filter(function(i){ return i > -1; });
+        return bad.length ? '<div class="ck-flag is-other"><i aria-hidden="true">!</i><span><b>' + (bad.length === 1 ? 'Another photo here' : bad.length + ' other photos here') + ' ' + (bad.length === 1 ? 'needs' : 'need') + ' a look.</b></span><button type="button" class="btn btn-secondary btn-sm ck-mini-btn" data-ckph="' + bad[0] + '">' + RI.icon('eye','i-sm') + 'Show it</button></div>' : '';
+      }
+      var g = FL_G.filter(function(x){ return f.indexOf(x[0]) > -1; })[0], near = g[0] === 'near', tw = near ? photoTwin(cur) : null, ref = k + '|' + cur.id;
+      var t = near ? 'This photo looks like another photo' + (tw ? (tw[0] === k ? ' in this room' : ' in the ' + RI.esc(nameOf(tw[0]).toLowerCase())) : '') + '.'
+        : g[0] === 'small' ? 'This photo is too small.' : 'This photo may be blurry.';
+      var more = f.filter(function(x){ return x !== g[0]; }).map(function(x){ return {small:'It is also small.', blurry:'It may also be blurry.', near:'It also looks like another photo.'}[x]; }).join(' ');
+      return '<div class="ck-flag" role="note"><i aria-hidden="true">!</i><span><b>' + t + '</b><small>' + g[2] + (more ? ' ' + more : '') + '</small></span>' +
+        '<span class="ck-flag-acts"><button type="button" class="btn btn-secondary btn-sm ck-mini-btn" data-ckfkeep="' + ref + '"' + (tw ? ' data-fltwin="' + tw[0] + '|' + tw[1].id + '"' : '') + '>' + RI.icon('check','i-sm') + (near ? 'Keep both' : 'Keep it') + '</button>' +
+        '<button type="button" class="fl-rm" data-ckfdel="' + ref + '">' + RI.icon('trash','i-sm') + (near ? 'Remove this one' : 'Remove') + '</button></span></div>';
+    }
+    function ckFlagKeep(ref, twin){
+      var kk = ref.split('|'), p = (h.photos[kk[0]] || []).filter(function(x){ return x.id === kk[1]; })[0]; if(!p) return;
+      p.flags = (p.flags || []).filter(function(x){ return QF.indexOf(x) < 0; });
+      if(twin){ var tt = twin.split('|'), q = (h.photos[tt[0]] || []).filter(function(x){ return x.id === tt[1]; })[0]; if(q) q.flags = (q.flags || []).filter(function(x){ return x !== 'near'; }); }
+      saved(h); totals(); drawCheck(); RI.toast('Kept. We read it as it is.', 'check');
+    }
+    function ckFlagDel(ref){
+      var kk = ref.split('|'), k = kk[0], list = h.photos[k] || [], at = list.map(function(x){ return x.id; }).indexOf(kk[1]), p = list[at]; if(!p) return;
+      var cov = !!(h.covers && h.covers[k] === p.id), marks = {};
+      Object.keys(h.photos).forEach(function(k2){ (h.photos[k2] || []).forEach(function(x){ marks[x.id] = (x.flags || []).slice(); }); });
+      delPhoto(k, p.id); ckPh = Math.max(0, Math.min(ckPh, (h.photos[k] || []).length - 1)); drawCheck();
+      ckUndo('Photo removed.', function(){
+        var l = h.photos[k] = h.photos[k] || []; l.splice(Math.min(at, l.length), 0, p); if(p.fp && h.fps.indexOf(p.fp) < 0) h.fps.push(p.fp);
+        Object.keys(h.photos).forEach(function(k2){ (h.photos[k2] || []).forEach(function(x){ if(marks[x.id]) x.flags = marks[x.id]; }); }); /* its look-alike gets its ! back */
+        if(cov){ h.covers = h.covers || {}; h.covers[k] = p.id; } saved(h); ckPh = Math.min(at, l.length - 1); totals(); drawCheck(); RI.toast('Photo put back.', 'refresh');
+      });
+    }
+    /* ---------- Moving a photo to another room, made easy (Sam, Dec 4: "very easy to move photos to other rooms") ----------
+       Move on the photo itself (pick the room, done, no window and no Save), or drag a photo onto a room in Your rooms.
+       It counts for that room at once; Undo puts it back */
+    function ckMoveCtl(k, id){
+      var to = rooms.filter(function(r){ return r[0] !== k && (r[0] !== 'other' || A.photoCount(h, 'other')); });
+      return '<label class="ck-ph-mv">' + RI.icon('arrow','i-sm') + '<span>Move</span><select data-mvph="' + k + '|' + id + '" aria-label="Move this photo to another room"><option value="" selected disabled>Move this photo to…</option>' +
+        to.map(function(r){ return '<option value="' + r[0] + '">' + RI.esc(ckName(r)) + '</option>'; }).join('') + '</select></label>';
+    }
+    function ckMovePhoto(from, id, to){
+      if(!to || to === from) return;
+      var at = (h.photos[from] || []).map(function(x){ return x.id; }).indexOf(id), cov = !!(h.covers && h.covers[from] === id), was = ckPh;
+      move(from, id, to); ckPh = 0; drawCheck();
+      ckUndo('Moved to the ' + RI.esc(ckName(roomOf(to)).toLowerCase()) + '.', function(){
+        move(to, id, from);
+        var l = h.photos[from] || [], i = l.map(function(x){ return x.id; }).indexOf(id); if(i > -1 && at > -1 && i !== at) l.splice(at, 0, l.splice(i, 1)[0]);
+        if(cov){ h.covers = h.covers || {}; h.covers[from] = id; } saved(h); ckPh = Math.min(was, l.length - 1); drawCheck(); RI.toast('Moved back.', 'refresh');
+      });
+    }
+    /* A short message with Undo (6 seconds) */
+    function ckUndo(msg, fn){
+      var host = doc.querySelector('.toasts'); if(!host){ host = doc.createElement('div'); host.className = 'toasts'; host.setAttribute('role', 'status'); host.setAttribute('aria-live', 'polite'); doc.body.appendChild(host); }
+      var t = doc.createElement('div'), gone = false; t.className = 'toast toast-undo'; t.innerHTML = RI.icon('check') + '<span>' + msg + '</span><button type="button" class="toast-act">Undo</button>';
+      host.appendChild(t);
+      var close = function(){ if(gone) return; gone = true; t.classList.add('out'); setTimeout(function(){ t.remove(); }, 260); };
+      t.querySelector('.toast-act').addEventListener('click', function(){ if(gone) return; fn(); close(); });
+      setTimeout(close, 6000);
+    }
+    /* Drag a photo onto a room in Your rooms (a computer): the rooms show they can take it, the one under it lights up */
+    var ckDrag = null;
+    main.addEventListener('dragstart', function(e){
+      var c = e.target.closest && e.target.closest('#ck [data-ckdrag]'); if(!c) return;
+      ckDrag = c.getAttribute('data-ckdrag'); e.dataTransfer.setData('text/plain', 'ck:' + ckDrag); e.dataTransfer.effectAllowed = 'move';
+      /* What follows the pointer is a small copy of the photo, thumbnail size, so the rooms stay in view; the photo itself fades */
+      var im = c.tagName === 'IMG' ? c : c.querySelector('img');
+      if(im && im.naturalWidth && e.dataTransfer.setDragImage){
+        var W = 88, H = 60, r = window.devicePixelRatio || 1, g = doc.createElement('div'), cv = doc.createElement('canvas'), x2 = cv.getContext('2d');
+        cv.width = W * r; cv.height = H * r; var sc = Math.max(W / im.naturalWidth, H / im.naturalHeight), sw = W / sc, sh = H / sc;
+        x2.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, 0, 0, W * r, H * r);
+        g.className = 'ck-ghost'; g.appendChild(cv); doc.body.appendChild(g);
+        e.dataTransfer.setDragImage(g, W / 2, H / 2); setTimeout(function(){ g.remove(); }, 0);
+      }
+      c.classList.add('ck-lifted');
+      var ck = main.querySelector('#ck'); if(ck) ck.classList.add('ck-dragging');
+    });
+    function ckDragOff(){ ckDrag = null; var ck = main.querySelector('#ck'); if(ck) ck.classList.remove('ck-dragging'); main.querySelectorAll('#ck .ck-lifted').forEach(function(x){ x.classList.remove('ck-lifted'); }); main.querySelectorAll('#ck .ck-rm.drop-on').forEach(function(x){ x.classList.remove('drop-on'); }); }
+    main.addEventListener('dragend', ckDragOff);
+    main.addEventListener('dragover', function(e){
+      if(!ckDrag) return; var rm = e.target.closest && e.target.closest('#ck .ck-rm[data-ckroom]');
+      main.querySelectorAll('#ck .ck-rm.drop-on').forEach(function(x){ if(x !== rm) x.classList.remove('drop-on'); });
+      if(!rm || rm.getAttribute('data-ckroom') === ckDrag.split('|')[0]) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move'; rm.classList.add('drop-on');
+    });
+    main.addEventListener('drop', function(e){
+      if(!ckDrag) return; var rm = e.target.closest && e.target.closest('#ck .ck-rm[data-ckroom]'), dd = ckDrag.split('|');
+      ckDragOff(); if(!rm) return; e.preventDefault(); e.stopPropagation();
+      ckMovePhoto(dd[0], dd[1], rm.getAttribute('data-ckroom'));
+    }, true);
+    /* A room chip in the new-photos banner: that room opens and the page glides to its new photos */
+    function ckToNew(k){
+      if(k === 'unsorted'){ ckReview(); return; }
+      if(ckCur() !== k){
+        h.checkAt = k; ckPh = 0; ckEd = null; ckMore = false; ckDone = null; A.put(h); drawCheck();
+        var cm = main.querySelector('#ck .ck-main'); if(cm && !A.reduce){ cm.classList.remove('ck-in'); void cm.offsetWidth; cm.classList.add('ck-in'); A.later(function(){ cm.classList.remove('ck-in'); }, 450); }
+      }
+      var fb = main.querySelector('#ck .ck-fresh'); if(fb) ckLand(fb, true);
+    }
+    /* Check them: every new photo in one window, by room, to remove one or move it to the right room before anything is
+       read (user, Dec 4). Then Read from here */
+    function ckReview(){
+      var d = A.dialog('Check your new photos', '<div id="ck-rv"></div>', {wide:true}); d.classList.add('ck-rv-dlg');
+      var opts = rooms.filter(function(r){ return r[0] !== 'other' || A.photoCount(h, 'other'); });
+      function draw(){
+        var fr = freshAll(), box = d.querySelector('#ck-rv'); if(!box) return;
+        if(!fr.length){ d.close(); RI.toast('No new photos left to read.', 'info'); return; }
+        var by = {}, order = []; fr.forEach(function(x){ if(!by[x[0]]){ by[x[0]] = []; order.push(x[0]); } by[x[0]].push(x[1]); });
+        box.innerHTML = '<p class="ck-rv-lead">Before we read them, make sure each photo shows its room. Remove one, or move it to the right room.</p>' +
+          order.map(function(k){
+            return '<section class="ck-rv-g" aria-label="' + RI.esc(k === 'unsorted' ? 'Not sorted yet' : ckName(roomOf(k))) + '"><h3>' + RI.esc(k === 'unsorted' ? 'Not sorted yet' : ckName(roomOf(k))) + '<span>' + by[k].length + '</span></h3><ul class="ck-rv-l">' + by[k].map(function(p, i){
+              var sh = (p.flags || []).indexOf('shot') > -1;
+              return '<li class="ck-rv-p' + (sh ? ' warn' : '') + '"><span class="ck-rv-im"><img src="' + p.src + '" alt="New photo ' + (i + 1) + '">' + (sh ? '<span class="ck-rv-flag">' + RI.icon('warn','i-sm') + 'Not a room photo?</span>' : '') + '</span>' +
+                '<span class="ck-rv-m"><label class="ck-rv-mv"><span class="sr">Move this photo to</span><select class="ck-sel" data-rvmove="' + k + '|' + p.id + '">' + (k === 'unsorted' ? '<option value="unsorted" selected>Not sorted yet</option>' : '') + opts.map(function(r){ return '<option value="' + r[0] + '"' + (r[0] === k ? ' selected' : '') + '>' + RI.esc(ckName(r)) + '</option>'; }).join('') + '</select></label>' +
+                '<button type="button" class="ck-rv-x" data-rvdel="' + k + '|' + p.id + '">' + RI.icon('trash','i-sm') + 'Remove</button></span></li>';
+            }).join('') + '</ul></section>';
+          }).join('') +
+          '<div class="cta-row ck-rv-acts"><button type="button" class="btn btn-secondary" data-dlg-close>Done</button><button type="button" class="btn btn-primary" data-rvread>' + RI.icon('eye','i-sm') + 'Read ' + fr.length + ' new photo' + (fr.length === 1 ? '' : 's') + '</button></div>';
+        RI.fillIcons(box);
+      }
+      draw();
+      d.addEventListener('click', function(e){
+        var x = e.target.closest('[data-rvdel]'); if(x){ var kk = x.getAttribute('data-rvdel').split('|'); delPhoto(kk[0], kk[1]); RI.toast('Photo removed. It is not read.', 'check'); drawCheck(); draw(); return; }
+        if(e.target.closest('[data-rvread]')){ d.close(); startReread(); }
+      });
+      d.addEventListener('change', function(e){
+        var sv = e.target.closest('[data-rvmove]'); if(!sv) return; var kk = sv.getAttribute('data-rvmove').split('|');
+        if(sv.value !== kk[0]){ move(kk[0], kk[1], sv.value); RI.toast('Moved to ' + nameOf(sv.value).toLowerCase() + '.', 'check'); drawCheck(); draw(); }
+      });
+    }
+    /* A photo of this room by its fingerprint: in the room (read or new) or still uploading */
+    function ckPhotoFp(k, fp){ return (h.photos[k] || []).concat(pending[k] || []).filter(function(p){ return p.fp === fp; })[0] || null; }
+    /* Added: a card where the list was, so they see it worked without scrolling (user, Dec 4): their photo, where it went,
+       what happens next, and one button, See it in the list */
+    /* Not in our list: what is it, which work, and an optional photo. The photo waits in the form (a preview, Change,
+       Remove) and goes to the room only with Add it, together with the item (user, Dec 4: it was added at once) */
+    function ckTypedForm(v){
+      var cur = ckMoreC || A.Find.COMP[0].k;
+      var ph = ckMoreF
+        ? '<div class="ck-mf-ph">' + (ckMoreSrc ? '<img src="' + ckMoreSrc + '" alt="Your photo of it">' : '') + '<span class="ck-mf-pn">' + RI.esc(ckMoreF.name) + '<small>Added with it when you press Add it</small></span>' +
+          '<span class="ck-mf-pa"><label class="btn btn-secondary btn-sm ck-mini-btn file-btn">' + RI.icon('refresh','i-sm') + 'Change<input type="file" accept="' + ACCEPT + '" data-ckmph aria-label="Change the photo"></label>' +
+          '<button type="button" class="fl-rm" data-ckmph-x>' + RI.icon('trash','i-sm') + 'Remove</button></span></div>'
+        : '<label class="ck-mf-up file-btn">' + RI.icon('camera','i-sm') + '<span>Add a photo</span><input type="file" accept="' + ACCEPT + '" data-ckmph aria-label="Add a photo of it, optional"></label>';
+      return '<div class="ck-more-f"><p class="small">Say what it is, and add a photo if you can. We read only the new photo.</p>' +
+        '<div class="ck-mf-grid"><label class="ck-fl">What is it?<input class="input" id="ck-mn" maxlength="60" placeholder="For example, open shelves" value="' + RI.esc(ckMoreN) + '" aria-describedby="ck-merr"></label>' +
+          '<label class="ck-fl">Which work?<select class="ck-sel" id="ck-mc">' + A.Find.COMP.map(function(c){ return '<option value="' + c.k + '"' + (c.k === cur ? ' selected' : '') + '>' + c.t + '</option>'; }).join('') + '</select></label>' +
+          '<div class="ck-fl ck-mf-phf"><span>Photo <span class="opt">(optional)</span></span>' + ph + '</div></div>' +
+        '<p class="err" id="ck-merr" role="alert"></p><div class="row ck-mf-acts"><button type="button" class="btn btn-primary btn-sm" data-ck-add>' + RI.icon('plus','i-sm') + 'Add it</button><button type="button" class="btn btn-secondary btn-sm" data-ck-mcancel>Cancel</button><button type="button" class="ck-link ck-pk-alt" data-ck-list>Back to our list</button></div></div>';
+    }
+    function ckMfClear(){ if(ckMoreSrc && window.URL && URL.revokeObjectURL) URL.revokeObjectURL(ckMoreSrc); ckMoreF = null; ckMoreSrc = ''; }
+    function ckDoneCard(v){
+      var d = ckDone, where = v.room[0] === 'exterior' ? 'outside' : 'to the ' + RI.esc(v.name.toLowerCase());
+      var own = d.fp ? ckPhotoFp(v.key, d.fp) : null, src = (own && own.src) || d.src;
+      return '<div class="ck-done" role="status" tabindex="-1">' + (d.photo && src ? '<img class="ck-done-ph" src="' + src + '" alt="Your photo of the ' + RI.esc(d.n.toLowerCase()) + '">' : '<span class="ck-done-ph none" aria-hidden="true">' + RI.icon('check') + '</span>') +
+        '<div class="ck-done-t"><b>' + RI.icon('check','i-sm') + RI.esc(d.n) + ' added ' + where + '</b><span>' + (d.typed ? 'Named by you. A contractor prices it.' + (d.photo ? ' Your photo goes with it.' : '') : d.photo ? 'Its photo is waiting to be read, together with your other new photos.' : 'Named by you. A contractor prices it.') + '</span></div>' +
+        /* one action (user, Dec 4): reading is in the bottom bar, and "Something else we missed?" comes back when the card folds */
+        '<button type="button" class="btn ck-done-go" data-ck-seeit>' + RI.icon('eye','i-sm') + 'See it in the list</button></div>';
+    }
+    /* The list and the photo button change in place, so the search box and the picked item keep the focus */
+    function ckPkSync(focusName){
+      var l = main.querySelector('#ck-pkl'), g = main.querySelector('#ck-pkgo'); if(!ckV || !l) return;
+      l.innerHTML = ckPkList(ckV); RI.fillIcons(l); if(g){ g.innerHTML = ckPkGo(ckV); RI.fillIcons(g); }
+      if(focusName) [].some.call(l.querySelectorAll('[data-pk]'), function(b){ if(b.getAttribute('data-pk') === focusName){ b.focus(); return true; } });
     }
     function ckBar(rs, openN){
       var bar = doc.getElementById('sub-sum'), nb = doc.getElementById('next'), nf = freshAll().length, lab;
@@ -1098,34 +1407,86 @@
       var v = ckV = A.Find.view(h, cur), idx = rs.findIndex(function(r){ return r[0] === cur; }), st = {};
       rs.forEach(function(r){ st[r[0]] = ckState(r); });
       var qs = ckAllQs(rs), openN = qs.filter(function(x){ return !x.it.a.ans; }).length, nx = ckNextKey(cur);
-      var keepQ = doc.activeElement && doc.activeElement.id === 'ck-q', keepM = doc.activeElement && doc.activeElement.id === 'ck-mn';
+      var keepQ = doc.activeElement && doc.activeElement.id === 'ck-q', keepM = doc.activeElement && doc.activeElement.id === 'ck-mn', keepS = doc.activeElement && doc.activeElement.id === 'ck-pks';
       var rail = '<nav class="ck-rail" aria-label="Your rooms"><h2>Your rooms</h2><ol class="ck-rlist">' + rs.map(function(r){
           var s0 = st[r[0]], cv = coverOf(r[0]);
           return '<li><button type="button" class="ck-rm ' + s0[0] + '" data-ckroom="' + r[0] + '"' + (r[0] === cur ? ' aria-current="true"' : '') + '>' + (cv ? '<img src="' + cv.src + '" alt="">' : '<span class="none">' + RI.icon(iconFor(r),'i-sm') + '</span>') + '<b>' + RI.esc(ckName(r)) + '</b><small>' + s0[1] + '</small></button></li>';
         }).join('') + '</ol><div class="ck-rprog">' + (openN ? '<b>' + openN + '</b> to answer, the rest is ready' : '<b>All rooms ready</b>') + '</div></nav>';
       var pick = '<div class="ck-rpick"><label for="ck-pick">Room ' + (idx + 1) + ' of ' + rs.length + '</label><select class="ck-sel" id="ck-pick">' + rs.map(function(r){ return '<option value="' + r[0] + '"' + (r[0] === cur ? ' selected' : '') + '>' + RI.esc(ckName(r)) + ': ' + st[r[0]][1].toLowerCase() + '</option>'; }).join('') + '</select></div>';
       var nf = freshAll().length, inRooms = freshAll().filter(function(x){ return x[0] !== 'unsorted'; }).length;
-      var banner = nf ? '<div class="ck-new" role="status"><span class="ck-new-ic">' + RI.icon('image') + '</span><span class="ck-new-t"><b>' + nf + ' new photo' + (nf === 1 ? '' : 's') + ', not read yet.</b> Add or change everything you want first; then we read ' + (nf === 1 ? 'it' : 'them together') + '. ' + (inRooms === nf ? 'You picked the room, so we only read the work and items.' : 'We sort the ones without a room.') + '</span><button type="button" class="btn btn-primary" data-ck-read>' + RI.icon('eye','i-sm') + 'Read ' + nf + ' new photo' + (nf === 1 ? '' : 's') + '</button></div>' : '';
-      var nextL = nx ? '<p class="ck-nextroom"><button type="button" class="ck-link" data-ckroom="' + nx + '">Next room: ' + RI.esc(ckName(roomOf(nx))) + RI.icon('arrow','i-sm') + '</button></p>' : '';
-      el.innerHTML = banner + pick + '<div class="ck-room">' + rail + '<div class="ck-main">' + ckCard(v) + ckWork(v) + nextL + '</div></div>';
+      /* The new photos say where they are (user, Dec 4): a chip per room opens it at its new photos, and Check them shows
+         all of them in one window to remove or move a wrong one before anything is read. A photo that looks like a
+         screenshot is flagged */
+      var frR = {}, frOrder = [], nShot = 0;
+      freshAll().forEach(function(x){ if(!frR[x[0]]){ frR[x[0]] = 0; frOrder.push(x[0]); } frR[x[0]]++; if((x[1].flags || []).indexOf('shot') > -1) nShot++; });
+      var chips = frOrder.map(function(k){ return '<button type="button" class="ck-new-chip" data-cknew="' + k + '">' + RI.esc(k === 'unsorted' ? 'Not sorted yet' : ckName(roomOf(k))) + '<b>' + frR[k] + '</b></button>'; }).join('');
+      var banner = nf ? '<div class="ck-new" role="status"><span class="ck-new-ic">' + RI.icon('image') + '</span><span class="ck-new-t"><b>' + nf + ' new photo' + (nf === 1 ? '' : 's') + ', not read yet.</b> Check ' + (nf === 1 ? 'it' : 'them') + ' first; then we read ' + (nf === 1 ? 'it' : 'them together') + '.' +
+        (nShot ? ' <span class="ck-new-warn">' + RI.icon('warn','i-sm') + nShot + (nShot === 1 ? ' may not be a room photo' : ' may not be room photos') + '</span>' : '') +
+        '<span class="ck-new-rooms">' + chips + '</span></span><span class="ck-new-acts"><button type="button" class="btn btn-secondary" data-ck-review>' + RI.icon('image','i-sm') + 'Check them</button><button type="button" class="btn btn-primary" data-ck-read>' + RI.icon('eye','i-sm') + 'Read ' + nf + ' new photo' + (nf === 1 ? '' : 's') + '</button></span></div>' : '';
+      /* Next room as a real button (user, Dec 4): "Next room" small, the room's name, an arrow */
+      /* just "Next room" (user, Dec 4); the room's name is in its label for screen readers and its tooltip. Hidden while
+         "Something else we missed?" is open */
+      var nxN = nx ? RI.esc(ckName(roomOf(nx))) : '';
+      var nextL = nx && !ckMore ? '<p class="ck-nextroom ck-next-in"><button type="button" class="ck-next-btn" data-ckroom="' + nx + '" aria-label="Next room: ' + nxN + '" title="Next room: ' + nxN + '"><b>Next room</b>' + RI.icon('arrow','i-sm') + '</button></p>' : '';
+      /* The card that confirms an added item stays where it is on the screen while the page redraws around it (the photo
+         uploading, the new-photo notice above), and keeps the focus (user, Dec 4) */
+      var anc = el.querySelector('.ck-done, .ck-pk'), ancTop = anc ? anc.getBoundingClientRect().top : null, ancFocus = !!anc && doc.activeElement === anc;
+      el.innerHTML = banner + pick + '<div class="ck-room">' + rail + '<div class="ck-main">' + ckCard(v) + ckWork(v, nextL) + '</div></div>';
       RI.fillIcons(el);
+      if(ckDone && ancTop != null){ var na = el.querySelector('.ck-done'); if(na){ var dy = na.getBoundingClientRect().top - ancTop; if(Math.abs(dy) > 1) window.scrollTo({top:scrollY + dy, behavior:'instant'}); if(ancFocus) na.focus({preventScroll:true}); } }
       main.querySelector('#rp3-k').textContent = 'Screen 2 of 2 · Check what we found';
       if(keepQ){ var q = el.querySelector('#ck-q'); if(q) q.focus(); }
       if(keepM){ var m = el.querySelector('#ck-mn'); if(m) m.focus(); }
+      if(keepS){ var sx = el.querySelector('#ck-pks'); if(sx){ sx.focus(); sx.setSelectionRange(sx.value.length, sx.value.length); } }
       ckBar(rs, openN);
     }
     /* The bar's "questions left" and Submit's "Answer them now": the first room with a question open, at that question */
-    function ckToQs(){
-      var x = ckAllQs(ckRooms()).filter(function(q){ return !q.it.a.ans; })[0]; if(!x) return;
-      if(ckCur() !== x.r[0]){ h.checkAt = x.r[0]; ckPh = 0; ckEd = null; ckMore = false; ckMoreN = ''; A.put(h); drawCheck(); }
+    /* to: 'room|item' for one question (a row in the Submit list, user Dec 4); none: the first one open */
+    function ckToQs(to){
+      var open = ckAllQs(ckRooms()).filter(function(q){ return !q.it.a.ans; }), tk = to ? to.split('|') : null;
+      var x = (tk && open.filter(function(q){ return q.r[0] === tk[0] && q.it.id === tk[1]; })[0]) || open[0]; if(!x) return;
+      var moved = ckCur() !== x.r[0];
+      if(moved){ h.checkAt = x.r[0]; ckPh = 0; ckEd = null; ckMore = false; ckMoreN = ''; A.put(h); drawCheck(); }
       var row = main.querySelector('#ck .ck-work [data-ckit="' + x.it.id + '"][data-ckkey="' + x.r[0] + '"]'); if(!row) return;
+      /* Smooth, not a blink (user, Dec 4): another room slides softly in, then ckLand */
+      var cm = moved && main.querySelector('#ck .ck-main');
+      if(cm && !A.reduce){ cm.classList.remove('ck-in'); void cm.offsetWidth; cm.classList.add('ck-in'); A.later(function(){ cm.classList.remove('ck-in'); }, 450); }
+      ckLand(row);
+    }
+    /* Take them to a row: its component opens, the page glides to it, and only once it has arrived does a soft glow come
+       up, hold and fade; then the focus moves to its first answer (self: to the row itself) */
+    function ckLand(row, self){
       var cd = row.closest('details.ck-comp'); if(cd && !cd.open){ cd.open = true; ckOpen[cd.getAttribute('data-ckcomp')] = true; }   /* a closed row opens first */
-      row.scrollIntoView({block:'center', behavior:A.reduce ? 'auto' : 'smooth'});
-      row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); A.later(function(){ row.classList.remove('flash'); }, 1600);
-      var f = row.querySelector('.ck-ans input, .ck-ans button'); if(f) A.later(function(){ f.focus({preventScroll:true}); }, A.reduce ? 0 : 350);
+      var landed = false, land = function(){
+        if(landed || !row.isConnected) return; landed = true;
+        row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); A.later(function(){ row.classList.remove('flash'); }, 2400);
+        var f = self ? row : row.querySelector('.ck-ans input, .ck-ans button'); if(f) f.focus({preventScroll:true});
+      };
+      var rb = row.getBoundingClientRect(), inView = rb.top >= 90 && rb.bottom <= innerHeight - 110;
+      if(A.reduce || inView){ if(!inView) row.scrollIntoView({block:'center'}); A.later(land, A.reduce ? 0 : 180); }
+      else ckGlide(row, land);
+    }
+    /* A slower glide than the browser's own smooth scroll (user, Dec 4: "you scroll too fast"): 1 to 1.6 seconds by
+       distance, easing in and out, so the homeowner sees the page travel to the question. It stops if they scroll
+       themselves. Each step is instant, since the page's CSS asks for smooth scrolling. */
+    function ckGlide(el, done){
+      var r = el.getBoundingClientRect(), max = doc.documentElement.scrollHeight - innerHeight;
+      var from = scrollY, to = Math.max(0, Math.min(max, from + r.top - (innerHeight - r.height) / 2)), dist = to - from;
+      if(Math.abs(dist) < 4){ done(); return; }
+      var dur = Math.max(1000, Math.min(1600, 600 + Math.abs(dist) * 0.9)), t0 = null, stop = false;
+      var cancel = function(){ stop = true; }; window.addEventListener('wheel', cancel, {once:true, passive:true}); window.addEventListener('touchstart', cancel, {once:true, passive:true});
+      var ease = function(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+      (function step(now){
+        if(stop){ done(); return; }
+        if(t0 == null) t0 = now;
+        var p = Math.min(1, (now - t0) / dur);
+        window.scrollTo({top:from + dist * ease(p), behavior:'instant'});
+        if(p < 1) requestAnimationFrame(step);
+        else { window.removeEventListener('wheel', cancel); window.removeEventListener('touchstart', cancel); A.later(done, 120); }
+      })(performance.now());
     }
     function ckTop(){ var el = main.querySelector('#ck'); if(el && el.getBoundingClientRect().top < 120) el.scrollIntoView({block:'start', behavior:A.reduce ? 'auto' : 'smooth'}); }
-    function ckGo(k){ h.checkAt = k; ckPh = 0; ckEd = null; ckMore = false; ckMoreN = ''; A.put(h); drawCheck(); ckTop(); }
+    function ckGo(k){ h.checkAt = k; ckPh = 0; ckEd = null; ckMore = false; ckMoreN = ''; ckDone = null; A.put(h); drawCheck(); ckTop(); }
     /* Point at an item, or focus it: it is marked on the room's photo, when we know where */
     function ckMark(id){
       var bx = main.querySelector('#ck-box'), img = main.querySelector('#ck-ph'); if(!bx || !img || !ckV) return;
@@ -1138,6 +1499,12 @@
     function ckAct(btn){
       var a = btn.getAttribute('data-ck'), row = btn.closest('[data-ckit]'), k = (row && row.getAttribute('data-ckkey')) || ckCur(), c = ckC(k), id = row && row.getAttribute('data-ckit');
       var v = k === ckCur() && ckV ? ckV : A.Find.view(h, k), it = v.items.filter(function(x){ return x.id === id; })[0]; if(!it) return;
+      if(a === 'inc'){
+        /* A tap or a click pins the tooltip open (no hover on a phone); again closes it */
+        var tw = btn.closest('.ck-tipw'), on = !tw.classList.contains('open');
+        ckTipClose(); if(on){ tw.classList.add('open'); tw.classList.remove('esc'); btn.setAttribute('aria-expanded', 'true'); } else tw.classList.add('esc');
+        return;
+      }
       c.items = c.items || {}; var ans = c.items[id] = c.items[id] || {}, back = null;
       if(a === 'edit'){ ckEd = ckEd === id ? null : id; ckDraft = it.q != null ? String(it.q) : ''; if(!ckEd) back = 'edit'; }
       else if(a === 'cancel'){ ckEd = null; back = 'edit'; }
@@ -1205,6 +1572,8 @@
           if(Math.max(r.w, r.h) < 800) flags.push('small');
           if(r.sharp < 18) flags.push('blurry');
           if(existingHashes().some(function(x){ return hamming(x, r.hash) <= 6; })) flags.push('near');
+          /* Prototype: a screenshot by its name. In the product the reading checks each new photo shows the room it is in */
+          if(/screen ?shot|screenshot|cleanshot|screen recording/i.test(file.name)) flags.push('shot');
           upload({id:A.uid('p'), name:file.name, src:r.src, fp:fp, hash:r.hash, flags:flags, px:r.w + ' by ' + r.h, suggest:sug}, key);
         }, function(){ RI.toast(file.name + ' could not be opened as an image, so it was not added.', 'warn'); });
       });
@@ -1355,6 +1724,7 @@
       var t = e.target, k;
       if(t.id === 'ck-q'){ ckDraft = t.value; var ce = main.querySelector('#ck-err'); if(ce) ce.textContent = ''; t.removeAttribute('aria-invalid'); return; }
       if(t.id === 'ck-mn'){ ckMoreN = t.value; var me = main.querySelector('#ck-merr'); if(me) me.textContent = ''; t.removeAttribute('aria-invalid'); return; }
+      if(t.id === 'ck-pks'){ ckPkQ = t.value; ckPkSync(); return; }
       /* Anything else in Check what we found (a select's input comes before its change): no redraw here, so the
          change handler still finds the control and its new value */
       if(t.closest && t.closest('#ck')) return;
@@ -1376,8 +1746,23 @@
         var ty = main.querySelector('#ck-type'); if(ty) ty.focus(); return;
       }
       if(t.id === 'ck-pick'){ ckGo(t.value); var pk2 = main.querySelector('#ck-pick'); if(pk2) pk2.focus(); return; }
+      if(t.hasAttribute && t.hasAttribute('data-mvph')){ var mm = t.getAttribute('data-mvph').split('|'); if(t.value) ckMovePhoto(mm[0], mm[1], t.value); return; }
       if(t.type === 'file' && t.hasAttribute('data-ckfor') && t.files.length){ var fc = ckC(t.getAttribute('data-room')); fc.items = fc.items || {}; fc.items[t.getAttribute('data-ckfor')] = {ans:'photo'}; saved(h); }
       if(t.id === 'plans' || t.hasAttribute('data-plans')){ addPlans(t.files); t.value = ''; return; }
+      if(t.type === 'file' && t.hasAttribute('data-ckmph')){
+        if(t.files.length){ ckMfClear(); ckMoreF = t.files[0]; ckMoreSrc = window.URL && URL.createObjectURL ? URL.createObjectURL(ckMoreF) : ''; }
+        t.value = ''; drawCheck(); var mn2 = main.querySelector('#ck-mn'); if(mn2 && !mn2.value.trim()) mn2.focus(); else { var ad2 = main.querySelector('[data-ck-add]'); if(ad2) ad2.focus(); }
+        return;
+      }
+      if(t.id === 'ck-mc'){ ckMoreC = t.value; return; }
+      if(t.type === 'file' && t.hasAttribute('data-ckpick') && t.files.length && ckPick){
+        var pr = t.getAttribute('data-room'), pc = ckC(pr), pn = ckPick, f0 = t.files[0], nid = 'n' + A.uid('');
+        var pfp = f0.name + '|' + f0.size + '|' + f0.lastModified;
+        pc.added = (pc.added || []).concat([{id:nid, n:pn, comp:ckPickC, lib:true, fp:pfp}]);
+        ckDone = {id:nid, n:pn, key:pr, fp:pfp, src:window.URL && URL.createObjectURL ? URL.createObjectURL(f0) : '', photo:true};
+        ckMore = false; ckPick = ''; ckPickC = ''; ckPkQ = ''; saved(h); drawCheck();
+        var dc = main.querySelector('#ck .ck-done'); if(dc) dc.focus({preventScroll:true});
+      }
       if(t.type === 'file' && t.getAttribute('data-room')){ addFiles(t.files, t.getAttribute('data-room')); t.value = ''; return; }
       if(t.id === 'bulk-to') bulkTo = t.value;
       if(t.id === 'bk-rights'){ main.querySelector('#bk-ok').classList.remove('is-err'); main.querySelector('#bk-ok-err').textContent = ''; }
@@ -1396,16 +1781,40 @@
       if(e.target.closest('#bk-rmore')){ var rb = main.querySelector('#bk-rbox'), op = !rb.classList.contains('is-open'); rb.classList.toggle('is-open', op); e.target.closest('#bk-rmore').setAttribute('aria-expanded', String(op)); e.target.closest('#bk-rmore').textContent = op ? 'Show less' : 'Show all'; return; }
       /* Check what we found */
       if(e.target.closest('[data-ck-read]')){ startReread(); return; }
+      if(e.target.closest('[data-ck-review]')){ ckReview(); return; }
+      if(e.target.closest('[data-flags-see]')){ flagsWindow(); return; }
+      var nw = e.target.closest('[data-cknew]'); if(nw){ ckToNew(nw.getAttribute('data-cknew')); return; }
       var ckr = e.target.closest('[data-ckroom]'); if(ckr){ ckGo(ckr.getAttribute('data-ckroom')); var rb0 = main.querySelector('#ck [data-ckroom="' + ckr.getAttribute('data-ckroom') + '"]'); if(rb0) rb0.focus({preventScroll:true}); return; }
+      var fk = e.target.closest('[data-ckfkeep]'); if(fk){ ckFlagKeep(fk.getAttribute('data-ckfkeep'), fk.getAttribute('data-fltwin')); return; }
+      var fdl = e.target.closest('[data-ckfdel]'); if(fdl){ ckFlagDel(fdl.getAttribute('data-ckfdel')); return; }
       var ckp = e.target.closest('[data-ckph]'); if(ckp){ ckPh = +ckp.getAttribute('data-ckph'); drawCheck(); var pb0 = main.querySelector('#ck [data-ckph="' + ckPh + '"]'); if(pb0) pb0.focus(); return; }
       var cka = e.target.closest('[data-ck]'); if(cka && cka.closest('#ck')){ ckAct(cka); return; }
-      if(e.target.closest('[data-ck-more]')){ ckMore = true; drawCheck(); var mn = main.querySelector('#ck-mn'); if(mn) mn.focus(); return; }
-      if(e.target.closest('[data-ck-mcancel]')){ ckMore = false; ckMoreN = ''; drawCheck(); var mb = main.querySelector('[data-ck-more]'); if(mb) mb.focus(); return; }
+      /* See it in the list (user, Dec 4): the page glides to the item while the card, no longer needed, fades and folds
+         away; "Something else we missed?" under it stays */
+      if(e.target.closest('[data-ck-seeit]')){
+        var sr = ckDone && main.querySelector('#ck .ck-work [data-ckit="' + ckDone.id + '"][data-ckkey="' + ckDone.key + '"]'), card = main.querySelector('#ck .ck-done');
+        ckDone = null;
+        var back = function(){ if(card && card.parentNode) card.parentNode.removeChild(card); };
+        if(card && !A.reduce){ var ch = card.offsetHeight; card.style.overflow = 'hidden'; card.animate([{opacity:1, height:ch + 'px', marginBottom:'12px'}, {opacity:0, height:'0px', paddingTop:'0px', paddingBottom:'0px', borderWidth:'0px', marginBottom:'0px'}], {duration:400, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards'}).onfinish = back; }
+        else back();
+        if(sr) ckLand(sr, true);
+        return;
+      }
+      if(e.target.closest('[data-ck-more]')){ ckDone = null; ckMore = true; ckPick = ''; ckPickC = ''; ckPkQ = ''; ckTyped = false; drawCheck(); var ps0 = main.querySelector('#ck-pks'); if(ps0) ps0.focus(); return; }
+      var pko = e.target.closest('[data-pk]'); if(pko){ ckPick = pko.getAttribute('data-pk'); ckPickC = pko.getAttribute('data-pkc'); ckPkSync(ckPick); return; }
+      if(e.target.closest('[data-ck-typed]')){ ckTyped = true; drawCheck(); var mn = main.querySelector('#ck-mn'); if(mn) mn.focus(); return; }
+      if(e.target.closest('[data-ck-list]')){ ckTyped = false; drawCheck(); var ps1 = main.querySelector('#ck-pks'); if(ps1) ps1.focus(); return; }
+      if(e.target.closest('[data-ckmph-x]')){ ckMfClear(); drawCheck(); var up2 = main.querySelector('.ck-mf-up input'); if(up2) up2.focus(); return; }
+      if(e.target.closest('[data-ck-mcancel]')){ ckMore = false; ckMoreN = ''; ckMoreC = ''; ckMfClear(); drawCheck(); var mb = main.querySelector('[data-ck-more]'); if(mb) mb.focus(); return; }
       if(e.target.closest('[data-ck-add]')){
         var mi = main.querySelector('#ck-mn'), n0 = mi.value.trim();
         if(!n0){ main.querySelector('#ck-merr').textContent = 'Say what it is.'; mi.setAttribute('aria-invalid', 'true'); mi.focus(); return; }
-        var ac = ckC(ckCur()); ac.added = (ac.added || []).concat([{id:'n' + A.uid(''), n:n0, comp:main.querySelector('#ck-mc').value}]);
-        ckMore = false; ckMoreN = ''; saved(h); drawCheck(); RI.toast(n0 + ' added. A contractor prices it.', 'check'); return;
+        var ak = ckCur(), ac = ckC(ak), tid = 'n' + A.uid(''), f1 = ckMoreF, afp = f1 ? f1.name + '|' + f1.size + '|' + f1.lastModified : null, ait = {id:tid, n:n0, comp:main.querySelector('#ck-mc').value};
+        if(afp) ait.fp = afp; ac.added = (ac.added || []).concat([ait]);
+        ckDone = {id:tid, n:n0, key:ak, photo:!!f1, fp:afp, src:ckMoreSrc, typed:true};
+        ckMore = false; ckMoreN = ''; ckMoreC = ''; ckMoreF = null; ckMoreSrc = ''; /* the preview URL stays for the done card */
+        saved(h); drawCheck(); if(f1) addFiles([f1], ak);
+        var dc2 = main.querySelector('#ck .ck-done'); if(dc2) dc2.focus({preventScroll:true}); return;
       }
       var tk = e.target.closest('[data-pick]');
       if(!tk){ var ph = e.target.closest('.us-ph'); if(ph && !e.target.closest('.th-x,[data-retry]')) tk = ph.querySelector('[data-pick]'); }
@@ -1459,10 +1868,30 @@
       if(t.id === 'ck-q' && e.key === 'Enter'){ e.preventDefault(); var sv = main.querySelector('#ck [data-ck="save"]'); if(sv) sv.click(); }
       else if(t.closest && t.closest('#ck .ck-ed') && e.key === 'Escape'){ e.preventDefault(); var cx = main.querySelector('#ck [data-ck="cancel"]'); if(cx) cx.click(); }
       else if(t.id === 'ck-mn' && e.key === 'Enter'){ e.preventDefault(); var ad = main.querySelector('[data-ck-add]'); if(ad) ad.click(); }
+      else if(t.id === 'ck-pks' && (e.key === 'ArrowDown' || e.key === 'Enter')){
+        var opts = main.querySelectorAll('#ck-pkl [data-pk]'); if(!opts.length) return; e.preventDefault();
+        if(e.key === 'Enter' && opts.length === 1) opts[0].click(); else opts[0].focus();
+      }
+      else if(t.closest && t.closest('#ck-pkl') && /^(ArrowDown|ArrowUp|ArrowRight|ArrowLeft|Home|End)$/.test(e.key)){
+        var all = [].slice.call(main.querySelectorAll('#ck-pkl [data-pk]')), i0 = all.indexOf(t); if(i0 < 0) return; e.preventDefault();
+        var to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : i0 + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1);
+        if(to < 0){ var sb = main.querySelector('#ck-pks'); if(sb) sb.focus(); return; }
+        if(all[Math.min(to, all.length - 1)]) all[Math.min(to, all.length - 1)].focus();
+      }
     });
     main.addEventListener('mouseover', function(e){ if(!ckV || !e.target.closest) return; var r = e.target.closest('#ck .ck-work [data-ckit]'); ckMark(r ? r.getAttribute('data-ckit') : null); });
     main.addEventListener('focusin', function(e){ if(!ckV || !e.target.closest) return; var r = e.target.closest('#ck .ck-work [data-ckit]'); if(r) ckMark(r.getAttribute('data-ckit')); });
     /* A component row opened or closed by the homeowner is kept that way through every redraw (toggle does not bubble) */
+    /* The details tooltips: Esc hides one (and it stays hidden until the pointer or focus leaves); a tap elsewhere closes a pinned one */
+    function ckTipClose(){ main.querySelectorAll('#ck .ck-tipw.open').forEach(function(x){ x.classList.remove('open'); var b = x.querySelector('[data-ck="inc"]'); if(b) b.setAttribute('aria-expanded', 'false'); }); }
+    main.addEventListener('keydown', function(e){
+      if(e.key !== 'Escape') return; var hit = false;
+      main.querySelectorAll('#ck .ck-tipw').forEach(function(x){ if(x.classList.contains('open') || x.matches(':hover') || x.matches(':focus-within')){ hit = true; x.classList.add('esc'); } });
+      if(hit){ ckTipClose(); e.stopPropagation(); }
+    });
+    main.addEventListener('mouseout', function(e){ var x = e.target.closest && e.target.closest('.ck-tipw'); if(x && !x.contains(e.relatedTarget) && !x.matches(':focus-within')) x.classList.remove('esc'); });
+    main.addEventListener('focusout', function(e){ var x = e.target.closest && e.target.closest('.ck-tipw'); if(x && !x.contains(e.relatedTarget)){ x.classList.remove('esc'); if(x.classList.contains('open')) ckTipClose(); } });
+    main.addEventListener('click', function(e){ if(!e.target.closest('.ck-tipw')) ckTipClose(); });
     main.addEventListener('toggle', function(e){ var d = e.target; if(d && d.matches && d.matches('details.ck-comp[data-ckcomp]')) ckOpen[d.getAttribute('data-ckcomp')] = d.open; }, true);
     /* Drag and drop: files from the computer onto the tray or a room; sorted photos from the tray onto a room */
     main.addEventListener('dragstart', function(e){ var th = e.target.closest('[data-drag]'); if(th){ e.dataTransfer.setData('text/plain', 'ri:' + th.getAttribute('data-drag')); e.dataTransfer.effectAllowed = 'move'; } });
@@ -1572,8 +2001,11 @@
       if(n){
         title = 'Submit with ' + n + ' question' + (n === 1 ? '' : 's') + ' open?';
         body = '<div class="ck-dw"><span class="ck-dw-ic">' + RI.icon('warn') + '</span><p><b>Your total leaves ' + (n === 1 ? 'it' : 'them') + ' out.</b> ' + (n === 1 ? 'It is' : 'They are') + ' marked "needs checking" until a contractor looks, so your estimate may come in lower than the real cost.</p></div>' +
-          '<ul class="ck-dl">' + open.slice(0, 4).map(function(x){ return '<li>' + ckThumb(x.v, x.it) + '<span><small>' + RI.esc(x.v.name) + '</small><b>' + RI.esc(x.it.n) + (x.it.status === 'unsure' ? '?' : '') + '</b></span></li>'; }).join('') + (n > 4 ? '<li class="more">and ' + (n - 4) + ' more</li>' : '') + '</ul>' +
-          '<p class="ck-dnote">' + RI.icon('clock','i-sm') + '<span>Most take one tap.</span></p>' + cons +
+          /* Every open question, one compact line each; more than four scroll in their own box, so the window fits
+             on one screen without scrolling (user, Dec 3) */
+          '<div class="ck-dq"><p class="ck-dlh"><b>' + n + ' open</b><span aria-hidden="true">·</span>' + RI.icon('clock','i-sm') + 'Most take one tap</p>' +
+          /* each question opens its room at that question (user, Dec 4) */
+          '<ul class="ck-dl' + (n > 4 ? ' ck-dl-scroll' : '') + '" aria-label="Open questions">' + open.map(function(x){ return '<li class="go"><button type="button" class="ck-dq-go" data-goq="' + x.r[0] + '|' + RI.esc(x.it.id) + '" aria-label="Answer ' + RI.esc(x.it.n) + ' in the ' + RI.esc(x.v.name.toLowerCase()) + '">' + ckThumb(x.v, x.it) + '<span><small>' + RI.esc(x.v.name) + '</small><b>' + RI.esc(x.it.n) + (x.it.status === 'unsure' ? '?' : '') + '</b></span>' + RI.icon('arrow','i-sm ck-dq-arrow') + '</button></li>'; }).join('') + '</ul></div>' + cons +
           '<div class="cta-row ck-dlb"><button type="button" class="btn btn-secondary" id="c-ok">Submit anyway</button><button type="button" class="btn btn-primary" id="c-alt">Answer ' + (n === 1 ? 'it' : 'them') + ' now</button></div>';
       } else {
         var items = rs.reduce(function(t, r){ var v = A.Find.view(h, r[0]); return t + (v && v.photos.length ? v.found : 0); }, 0), np = A.photoCount(h);
@@ -1588,7 +2020,9 @@
           '<div class="cta-row ck-dlb"><button type="button" class="btn btn-secondary" data-dlg-close>Check again</button><button type="button" class="btn btn-primary" id="c-ok">Submit my house</button></div>';
       }
       var d = A.dialog(title, body);
+      d.classList.add('ck-sub');   /* both Submit windows fit on one screen (user, Dec 3) */
       var alt = d.querySelector('#c-alt'); if(alt) alt.addEventListener('click', function(){ d.close(); ckToQs(); });
+      d.addEventListener('click', function(e){ var g = e.target.closest('[data-goq]'); if(g){ d.close(); ckToQs(g.getAttribute('data-goq')); } });
       d.querySelector('#c-ok').addEventListener('click', function(){
         if(!consentsOk(d)) return;
         consentsSave();
@@ -1618,6 +2052,61 @@
         consentsSave(); saved(h); d.close(); finish();
       });
     }
+    /* ---------- Photo tips video (Sam's comment, Dec 4): a 30-second video on taking good photos, in a window.
+       It opens by itself once per house, half a second after this screen loads, while no photo is added yet; not again
+       for that house however it is closed, and on no house after "Don't show this again" (this browser). The Good photos
+       card opens it any time, without the tick. Nothing plays or downloads before Play. The files in assets/video/ are
+       made by mockups/photo-tips-video/previous/v1-30s/source/prototype-assets.sh ---------- */
+    var TV = '../assets/video/';
+    function tipsVideo(auto){
+      var on = false;
+      var d = A.dialog('<span class="tv-k">Before you take photos</span><span class="tv-t">How to photograph your rooms</span>',
+        '<p class="tv-sub">Five quick tips. Better photos give you a closer estimate.</p>' +
+        '<div class="tv-frame">' +
+          '<video class="tv-v" src="' + TV + 'photo-tips.mp4" preload="none" playsinline poster="' + TV + 'photo-tips-poster.jpg" aria-label="How to photograph your rooms, a 30-second video">' +
+            '<track kind="captions" src="' + TV + 'photo-tips.vtt" srclang="en" label="English"></video>' +
+          '<button type="button" class="tv-play" data-tv="play" aria-label="Play the video"><span class="tv-play-c">' + RI.icon('play') + '</span></button>' +
+          '<span class="tv-len" aria-hidden="true">0:30</span>' +
+          '<button type="button" class="btn btn-secondary tv-again" data-tv="again" hidden>' + RI.icon('refresh','i-sm') + 'Watch again</button>' +
+        '</div>' +
+        '<p class="tv-err" role="alert"></p>' +
+        '<div class="tv-foot">' + (auto ? '<label class="tv-off"><input type="checkbox" id="tv-off"><span>Don\'t show this again</span></label>' : '') +
+          '<div class="tv-btns"><button type="button" class="btn btn-secondary" data-tv="skip">Skip</button></div></div>',
+        {wide:true, onClose:function(){
+          v.pause();
+          var off = d.querySelector('#tv-off');
+          if(off && off.checked){ RI.store.set('photoTips.off', true); RI.track('photo_tips_off'); }
+          if(!on) RI.track('photo_tips_skipped', {auto:auto});
+        }});
+      d.classList.add('tv-dlg'); d.setAttribute('aria-label', 'How to photograph your rooms');
+      var v = d.querySelector('video'), skip = d.querySelector('[data-tv="skip"]'), err = d.querySelector('.tv-err');
+      function fail(){ d.classList.remove('is-on'); v.controls = false; err.textContent = 'The video did not load. Check your connection and try again.'; }
+      function play(){
+        err.textContent = ''; d.classList.add('is-on'); d.classList.remove('is-end'); d.querySelector('.tv-again').hidden = true; v.controls = true; skip.textContent = 'Skip';
+        var p = v.play(); if(p && p.catch) p.catch(function(e){ if(!e || e.name !== 'AbortError') fail(); });
+      }
+      /* One footer button (user, Dec 4): Skip, and Close once the video has ended; the play button on the video starts it */
+      v.addEventListener('playing', function(){ if(on) return; on = true; RI.track('photo_tips_played', {auto:auto}); });
+      v.addEventListener('ended', function(){
+        d.classList.add('is-end'); v.controls = false; d.querySelector('.tv-again').hidden = false;
+        skip.textContent = 'Close'; RI.track('photo_tips_finished', {auto:auto}); skip.focus();
+      });
+      v.addEventListener('error', fail);
+      d.addEventListener('click', function(e){
+        var b = e.target.closest('[data-tv]'); if(!b) return;
+        var k = b.getAttribute('data-tv');
+        if(k === 'play' || k === 'again') play();
+        else if(k === 'skip') d.close();
+      });
+      d.querySelector('.tv-play').focus();
+    }
+    main.querySelector('#tv-open').addEventListener('click', function(){ RI.track('photo_tips_opened'); tipsVideo(false); });
+    var tvSeen = RI.store.get('photoTips.seen', []);
+    if(tvSeen.indexOf(h.id) < 0 && !RI.store.get('photoTips.off', false) && phase() === 'empty') A.later(function(){
+      if(!main.isConnected || phase() !== 'empty' || doc.querySelector('dialog[open]')) return;
+      RI.store.set('photoTips.seen', [h.id].concat(RI.store.get('photoTips.seen', []).filter(function(x){ return x !== h.id; })).slice(0, 100));
+      RI.track('photo_tips_shown'); tipsVideo(true);
+    }, 500);
     return function(){
       /* Review: leave the sorting board for the room cards, like Place them later */
       if(phase() === 'sorting'){

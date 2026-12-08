@@ -270,7 +270,7 @@
     var ht = h1 && h1.cloneNode(true); if(ht) ht.querySelectorAll('.h-aside').forEach(function(x){ x.remove(); });
     doc.title = (ht ? ht.textContent.trim() + ' | ' : '') + 'Console | Renovation Intelligence';
   };
-  function permName(p){ if(Array.isArray(p)) return p.map(permName).join(', or '); var x = C.PERMS.filter(function(q){ return q[0] === p; })[0]; return x ? p + ' (' + x[1].charAt(0).toLowerCase() + x[1].slice(1) + ')' : p; }
+  function permName(p){ if(Array.isArray(p)) return p.map(permName).join(', or '); var x = C.PERMS.concat(C.ADMIN_CAPS).filter(function(q){ return q[0] === p; })[0]; return x ? p + ' (' + x[1].charAt(0).toLowerCase() + x[1].slice(1) + ')' : p; }
   function gate(){
     return '<div class="c-gate"><div class="c-gate-card"><span class="c-gate-ic">' + RI.icon('lock') + '</span><h1>The console is for Sam and his staff</h1><p class="muted">Log in with your staff account to continue.</p><div class="cta-row" style="justify-content:center"><a class="btn btn-primary" href="' + RI.url('login/') + '">Log in</a></div></div></div>';
   }
@@ -280,6 +280,8 @@
 
   /* Pages menu targets: the first priced house's inspector or decision tree */
   C.route('/go/:what', function(view, p){
+    /* Back-test ids are made when the samples are, so the Pages menu asks for the newest finished report this way */
+    if(p.what === 'backtest'){ var bt = C.backtests().filter(function(x){ return !C.btRunning(x); })[0] || C.backtests()[0]; location.replace(bt ? '#/backtests/' + bt.id : '#/backtests'); return; }
     var h = A.all().filter(function(x){ var s = A.status(x); return s === 'ready' || s === 'open'; })[0];
     if(!h){ location.replace('#/houses'); return; }
     location.replace('#/houses/' + h.id + (p.what === 'tree' ? '/tree' : ''));
@@ -311,8 +313,10 @@
     ['Content', [['guidance', 'Guidance', '#/guidance', 'info', 'rulebook.view'], ['resources', 'Builder documents', '#/resources', 'file', 'content.edit'], ['blog', 'Blog', '#/blog', 'pencil', 'blog.edit']]],
     ['Changes', [['publish', 'Publish queue', '#/publish', 'refresh', ['rulebook.edit', 'pricing.edit', 'content.edit']], ['backtests', 'Back-tests', '#/backtests', 'clock', 'backtests.run']]],
     ['Customers', [['feedback', 'Contacts and feedback', '#/feedback', 'mail', 'contacts.export'], ['funnel', 'Funnel', '#/funnel', 'sliders', 'funnel.view'], ['referrals', 'Referrals', '#/referrals', 'share', 'users.view']]],
-    ['Admin', [['users', 'Users and staff', '#/users', 'user', 'users.view'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view']]]
+    ['Admin', [['users', 'Users and staff', '#/users', 'user', 'users.view'], ['aimodel', 'AI model', '#/ai-model', 'ai', 'publish'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view']]]
   ];
+  /* v2 (RI.v2, site.js): Rulebook > Assemblies, after Room templates */
+  if(RI.v2) C.SCREENS.forEach(function(g){ if(g[0] === 'Rulebook') g[1].splice(3, 0, ['assemblies', 'Assemblies', '#/assemblies', 'hammer', 'rulebook.view']); });
   function shell(active, bare){
     var side = doc.getElementById('con-side'), top = doc.getElementById('con-top'), m = C.me();
     var q = C.queued().filter(C.mine).length, seeQ = C.can(['rulebook.edit', 'pricing.edit', 'content.edit']);

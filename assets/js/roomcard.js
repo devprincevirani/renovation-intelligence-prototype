@@ -41,9 +41,31 @@
       '<span class="rc-tn"><b>' + RI.esc(t.name) + '</b><span>' + RI.esc(t.type) + '</span></span></li>';
   }
 
+  /* Every photo of the room (user, Dec 3, 2026): opts.photos is each photo the homeowner added to the room, [{src, ph}]
+     (ph: 'key|index' for the full size dialog), and opts.shot the one on show. The one on show is big; with more than
+     one photo it gets previous and next and a full size button, and shotsHtml() draws all of them in a strip under it.
+     The buttons sit beside the slider's figure, never in it, so they do not move the slider. */
+  var FULL = '<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function shotButtons(room, opts){
+    var ps = opts.photos || [], cur = ps[opts.shot || 0];
+    if(ps.length < 2 || !cur) return '';
+    return '<button type="button" class="rc-nav rc-prev" data-shot-step="-1" aria-label="Previous photo">' + RI.icon('arrow', 'i-sm') + '</button>' +
+      '<button type="button" class="rc-nav rc-next" data-shot-step="1" aria-label="Next photo">' + RI.icon('arrow', 'i-sm') + '</button>' +
+      '<button type="button" class="rc-full" data-ph="' + RI.esc(cur.ph) + '" aria-label="View this photo full size">' + FULL + '</button>';
+  }
+  function shotsHtml(room, opts){
+    var ps = opts.photos || [], i = opts.shot || 0;
+    if(ps.length < 2) return '';
+    return '<div class="rc-shots"><p class="rc-shots-l">Your photos <span>· ' + (i + 1) + ' of ' + ps.length + '</span></p>' +
+      '<div class="rc-shots-row" role="group" aria-label="Your photos of the ' + RI.esc(room.name.toLowerCase()) + '">' +
+      ps.map(function(p, k){ return '<button type="button" class="rc-shot" data-shot="' + k + '" aria-pressed="' + (k === i) + '" aria-label="Photo ' + (k + 1) + ' of ' + ps.length + '"><img src="' + p.src + '" alt="" loading="lazy" decoding="async"></button>'; }).join('') +
+      '</div></div>';
+  }
+
   function photoHtml(room, opts){
     var src = opts.photo || (PHOTOS[room.key] && RI.img(PHOTOS[room.key]));
     if(!src) return '<div class="rc-photo rc-nophoto" aria-hidden="true">' + RI.icon('camera', 'i-lg') + '<span>' + RI.esc(room.name) + '</span></div>';
+    var ps = opts.photos || [], n = ps.length, k = (opts.shot || 0) + 1;
     /* Before and after on one photo (user, Dec 2): left of the handle is the person's own photo, right of it the same
        room after the work, as an illustration. Dragging is in ba-slider.js; the handle keeps its place when the
        package changes. */
@@ -56,8 +78,12 @@
         '<span class="cmp-line" aria-hidden="true"></span>' +
         '<span class="cmp-knob" role="slider" tabindex="0" aria-label="Compare your photo of the ' + nm + ' with the room after the work" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pos) + '">' + RI.icon('arrow','i-sm cmp-l') + RI.icon('arrow','i-sm') + '</span>' +
         '<span class="rc-ba-note">Illustration<span class="rc-ba-more">. The finished ' + (room.key === 'exterior' ? 'house' : 'room') + ' will differ.</span></span>' +
-      '</figure></div>';
+      '</figure>' + shotButtons(room, opts) + '</div>';
     }
+    /* A photo without an after picture in the presentation (one of several, or the only one): the photo itself, in the
+       same 3:2 box as the slider, so every room's photo has the same size (user, Dec 3) */
+    if(n >= 1) return '<div class="rc-photo rc-ba rc-plain"><img src="' + src + '" alt="Your photo of the ' + RI.esc(room.name.toLowerCase()) + ', ' + k + ' of ' + n + '" decoding="async">' +
+      '<span class="rc-own">Your photo</span>' + shotButtons(room, opts) + '</div>';
     var pins = '';
     if(room.key === 'kitchen' && !opts.photo){
       var n = 0; room.items.forEach(function(it){ if(PINS[it.id] && !RI.isHeld(it)){ n++; pins += '<span class="rc-pin" data-pin="' + it.id + '" style="left:' + PINS[it.id][0] + '%;top:' + PINS[it.id][1] + '%">' + n + '</span>'; } });
@@ -72,10 +98,13 @@
     /* A room with a before and after slider (user, Dec 2: "we have to scroll down to see products"): the room's heading
        and its two ends, then the slider under them (user, Dec 2: "put above image") on the left, the products on the
        right, side by side on a wide card (app.css) */
-    if(opts.after && opts.buysHtml){
+    /* The same side layout for every room of the presentation (opts.photos is set there; user, Dec 3): the photo has
+       one size in every room and the card keeps its shape while they flip through photos; the strip of all the room's
+       photos goes under the photo */
+    if((opts.after || opts.photos) && opts.buysHtml){
       return '<article class="rc rc-has-ba" data-room="' + room.key + '"><div class="rc-side">' +
         '<div class="rc-sidebody"><header class="rc-head"><div><h3>' + RI.esc(room.name) + '</h3>' + (ends ? '<p class="rc-sub">' + RI.esc(roomSub(room, pk)) + '</p>' : '') + '</div>' +
-          (!ends && opts.range ? '<span class="range-txt rc-range">' + opts.range + '</span>' : '') + '</header>' + ends + '</div>' + photoHtml(room, opts) + '</div>' +
+          (!ends && opts.range ? '<span class="range-txt rc-range">' + opts.range + '</span>' : '') + '</header>' + ends + '</div>' + photoHtml(room, opts) + shotsHtml(room, opts) + '</div>' +
         '<div class="rc-body">' + opts.buysHtml + '</div></article>';
     }
     return '<article class="rc" data-room="' + room.key + '">' + photoHtml(room, opts) +
@@ -270,10 +299,15 @@
      shown (another tab, another room), new numbers for the same thing fade in softly, a photo that is the same
      picture stays put, and a photo still loading waits on a calm placeholder. Reduced motion: everything at once. */
   function calm(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
-  function skel(kind){
+  function skel(kind, side){
     var row = function(){ return '<div class="sk-row"><span class="sk-b sk-th"></span><span class="sk-lines"><span class="sk-l w60"></span><span class="sk-l w80"></span></span></div>'; };
     if(kind === 'list') return '<div class="sk-view" aria-hidden="true"><span class="sk-l sk-h w40"></span>' + [0,1,2,3].map(row).join('') + '</div>';
-    var card = '<article class="rc sk-rc" aria-hidden="true"><div class="rc-photo sk-b"></div><div class="rc-body"><span class="sk-l sk-h w40"></span><span class="sk-l w60"></span><span class="sk-b sk-ends"></span>' + [0,1,2].map(row).join('') + '</div></article>';
+    /* side: the presentation's card (user, Dec 3): the room's name and ends, the 3:2 photo and the photo strip on the
+       left, the list on the right */
+    var card = side ? '<article class="rc rc-has-ba sk-rc" aria-hidden="true"><div class="rc-side"><div class="rc-sidebody"><span class="sk-l sk-h w40"></span><span class="sk-l w60"></span><span class="sk-b sk-ends"></span></div>' +
+        '<div class="rc-photo rc-ba sk-b"></div><div class="rc-shots"><span class="sk-l w40"></span><div class="rc-shots-row">' + [0,1,2,3].map(function(){ return '<span class="sk-b sk-shot"></span>'; }).join('') + '</div></div></div>' +
+        '<div class="rc-body"><span class="sk-l sk-h w40"></span>' + [0,1,2,3].map(row).join('') + '</div></article>'
+      : '<article class="rc sk-rc" aria-hidden="true"><div class="rc-photo sk-b"></div><div class="rc-body"><span class="sk-l sk-h w40"></span><span class="sk-l w60"></span><span class="sk-b sk-ends"></span>' + [0,1,2].map(row).join('') + '</div></article>';
     return kind === 'rooms' ? '<div class="sk-chips" aria-hidden="true">' + [0,1,2,3,4].map(function(){ return '<span class="sk-b"></span>'; }).join('') + '</div>' + card : card;
   }
   function settle(root){
@@ -284,10 +318,11 @@
     });
   }
   /* el: the box that changes; fill(): puts the new content in; o.sk: a skeleton first ('room', 'rooms' or 'list');
-     o.keep: a selector for a photo kept when the new one is the same picture */
+     o.keep: a selector for a photo kept when the new one is the same picture; o.side: the skeleton of the
+     presentation's card (also when the card on show is one) */
   function swap(el, fill, o){
     o = o || {};
-    var waiting = !!el._swT, still = calm();
+    var waiting = !!el._swT, still = calm(), side = o.side || !!el.querySelector('.rc-has-ba');
     clearTimeout(el._swT); clearTimeout(el._swR); el._swT = null;
     if(!waiting){ el._swKeep = o.keep ? el.querySelector(o.keep) : null; el.style.minHeight = el.offsetHeight + 'px'; }
     function put(){
@@ -300,7 +335,7 @@
       el._swR = setTimeout(function(){ el.style.minHeight = ''; el.classList.remove('sw-in'); }, 240);
     }
     if(still || !o.sk){ put(); return; }
-    el.setAttribute('aria-busy', 'true'); el.innerHTML = skel(o.sk);
+    el.setAttribute('aria-busy', 'true'); el.innerHTML = skel(o.sk, side);
     el._swT = setTimeout(put, 280);
   }
   /* One part of the card (What this buys) changes in place and fades in */
@@ -311,5 +346,5 @@
     return nu;
   }
 
-  RI.RoomCard = {split:split, qtyText:qtyText, swap:swap, swapEl:swapEl, settle:settle, skel:skel, html:html, locked:locked, kind:kind, endsSwitch:endsSwitch, endImg:endImg, buyRow:buyRow, buysHead:buysHead, heldRow:heldRow, sampleNote:sampleNote, partName:partName, tiles:tiles, change:change, counts:counts, wire:wire, photoFor:function(k){ return PHOTOS[k] ? RI.img(PHOTOS[k]) : null; }};
+  RI.RoomCard = {photo:photoHtml, shots:shotsHtml, split:split, qtyText:qtyText, swap:swap, swapEl:swapEl, settle:settle, skel:skel, html:html, locked:locked, kind:kind, endsSwitch:endsSwitch, endImg:endImg, buyRow:buyRow, buysHead:buysHead, heldRow:heldRow, sampleNote:sampleNote, partName:partName, tiles:tiles, change:change, counts:counts, wire:wire, photoFor:function(k){ return PHOTOS[k] ? RI.img(PHOTOS[k]) : null; }};
 })();

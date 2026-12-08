@@ -87,16 +87,17 @@
      a draft can always be saved, half written. */
   function checks(f, self){
     var low = (f.title + ' ' + f.summary + ' ' + f.body).toLowerCase(), out = [];
-    function add(ok, hard, label, fix){ out.push({ok:ok, hard:hard, label:label, fix:fix}); }
+    /* A blocking check names the field it belongs to and says what to do, so a blocked publish can point at it */
+    function add(ok, hard, label, fix, field, todo){ out.push({ok:ok, hard:hard, label:label, fix:fix, field:field || '', todo:todo || ''}); }
     var others = all().filter(function(p){ return p.id !== self; }).map(function(p){ return p.slug; });
-    add(f.title.trim().length > 0, true, 'Title is filled in', 'Readers and search engines see it first.');
+    add(f.title.trim().length > 0, true, 'Title is filled in', 'Readers and search engines see it first.', 'bg-t', 'Give the article a title.');
     add(f.title.length <= 70, false, 'Title fits in search results', 'Keep it to 70 characters or fewer.');
-    add(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.slug) && others.indexOf(f.slug) < 0 && f.slug !== 'article', true, 'Web address is short and unique', 'Lowercase words joined by hyphens, not used by another article.');
-    add(f.summary.trim().length > 0, true, 'Summary is filled in', 'It shows on the blog card and in search results.');
+    add(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.slug) && others.indexOf(f.slug) < 0 && f.slug !== 'article', true, 'Web address is short and unique', 'Lowercase words joined by hyphens, not used by another article.', 'bg-s', 'Use a web address of lowercase words joined by hyphens that no other article uses.');
+    add(f.summary.trim().length > 0, true, 'Summary is filled in', 'It shows on the blog card and in search results.', 'bg-sm', 'Write a summary. It shows on the blog card and in search results.');
     add(f.summary.length <= 160, false, 'Summary fits in search results', 'Keep it to 160 characters or fewer.');
-    add(!f.img || f.alt.trim().length > 0, true, 'The photo is described', 'Say what the photo shows, for people who cannot see it.');
+    add(!f.img || f.alt.trim().length > 0, true, 'The photo is described', 'Say what the photo shows, for people who cannot see it.', 'bg-alt', 'Describe the photo, for people who cannot see it.');
     add(B.words(f.body) >= 150, false, 'The article has 150 words or more', 'Short pages rarely help readers or search.');
-    add(!/\bquotes?\b/.test(low), true, 'Never says quote', 'Say estimate.');
+    add(!/\bquotes?\b/.test(low), true, 'Never says quote', 'Say estimate.', '', 'Use the word estimate instead.');
     add(!/[—–!]/.test(f.title + f.summary + f.body), false, 'No dashes or exclamation marks', 'Use a period or a comma.');
     var hype = HYPE.filter(function(w){ return low.indexOf(w) > -1; });
     add(!hype.length, false, hype.length ? 'Avoid: ' + hype.join(', ') : 'Plain words, no hype', 'These words read as machine written.');
@@ -284,16 +285,18 @@
       return '<div class="gu-f field"><div class="gu-f-h"><span class="gu-n">' + n + '</span>' + (forId ? '<label for="' + forId + '">' + label + '</label>' : '<span class="gu-f-l">' + label + '</span>') + '</div>' +
         (help ? '<p class="gu-help">' + help + '</p>' : '') + inner + (count ? '<span class="gu-count" id="' + count + '"></span>' : '') + '<span class="err"></span></div>';
     }
+    /* The photo, with a round X in its top right corner to remove it (shown on hover and on keyboard focus) */
+    function dvHTML(){ return f.img ? '<img src="' + B.imgSrc(f) + '" alt="">' + (RI.v2 ? '<button type="button" class="pf-rm" aria-label="Remove the photo">' + RI.icon('x') + '</button>' : '') : ''; }
     function formHTML(){
       return box(1, 'Title', 'bg-t', '<input class="input" id="bg-t" value="' + esc(f.title) + '" placeholder="For example: Refinish or replace kitchen cabinets?" autocomplete="off">', '', 'bg-tc') +
         box(2, 'Web address', 'bg-s', '<div class="bg-slug"><span>/blog/</span><input class="input" id="bg-s" value="' + esc(f.slug) + '" autocomplete="off" spellcheck="false"></div>', 'Lowercase words joined by hyphens. Made from the title until you change it. Changing it on a live article breaks old links.') +
         box(3, 'Topic', 'bg-tp', '<span class="c-select"><select id="bg-tp">' + B.topics().map(function(t){ return '<option value="' + t.key + '"' + (t.key === f.topic ? ' selected' : '') + '>' + esc(t.name) + (t.hidden ? ' (hidden from the blog tabs)' : '') + '</option>'; }).join('') + '</select></span>' +
           '<p class="small muted" id="bg-tph"' + (B.topic(f.topic).hidden ? '' : ' hidden') + '>This topic is hidden, so the article shows only under All.</p>') +
         box(4, 'Summary', 'bg-sm', '<textarea class="input" id="bg-sm" rows="3">' + esc(f.summary) + '</textarea>', 'Shows on the blog card and as the description in search results.', 'bg-smc') +
-        box(5, 'Photo', '', '<label class="pf-drop' + (f.img ? ' has' : '') + '" id="bg-drop" for="bg-file"><span class="pf-dv" id="bg-dv">' + (f.img ? '<img src="' + B.imgSrc(f) + '" alt="">' : '') + '</span><span class="pf-dt"><b id="bg-dt">' + (f.img ? 'Replace the photo' : 'Drop a photo here, or choose a file') + '</b><small>A wide photo of a real room or house. Up to 1.5 MB.</small></span></label><input type="file" id="bg-file" accept="image/*" class="sr">' +
+        box(5, 'Photo', '', '<label class="pf-drop' + (f.img ? ' has' : '') + '" id="bg-drop" for="bg-file"><span class="pf-dv" id="bg-dv">' + dvHTML() + '</span><span class="pf-dt"><b id="bg-dt">' + (f.img ? 'Replace the photo' : 'Drop a photo here, or choose a file') + '</b><small>A wide photo of a real room or house. Up to 1.5 MB.</small></span></label><input type="file" id="bg-file" accept="image/*" class="sr">' +
           '<div class="bg-lib"><label class="small" for="bg-libs">Or use a photo from the site</label><span class="c-select sm"><select id="bg-libs"><option value="">Choose a photo</option>' + LIBRARY.map(function(x){ return '<option value="' + x + '"' + (x === f.img ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></span></div>' +
           '<label class="small bg-altl" for="bg-alt">Describe the photo <span class="opt">(for people who cannot see it)</span></label><input class="input" id="bg-alt" value="' + esc(f.alt) + '" placeholder="For example: An older kitchen with white cabinets and a tile floor" autocomplete="off">' +
-          '<button type="button" class="linkbtn small" id="bg-rm"' + (f.img ? '' : ' hidden') + '>Remove the photo</button>') +
+          (RI.v2 ? '' : '<button type="button" class="linkbtn small" id="bg-rm"' + (f.img ? '' : ' hidden') + '>Remove the photo</button>')) +
         box(6, 'Article', '', rteHTML(f.body) + '<textarea id="bg-b" hidden>' + esc(f.body) + '</textarea>', 'Write as in any text editor. Use the toolbar for headings, bold, lists and links. Pasting keeps only the words.', 'bg-bc') +
         box(7, 'Author', 'bg-au', '<input class="input" id="bg-au" value="' + esc(f.author) + '" autocomplete="off">', 'The name readers see on the article.');
     }
@@ -315,7 +318,7 @@
     view.innerHTML = C.page({back:['#/blog', 'All articles'], kicker:'Blog', title:esc(f.title || 'New article'),
       sub:'<span id="bg-state">' + C.lbl(stateOf(p)) + '</span> <span id="bg-line">' + stateLine(p) + '</span>' + (p.sample ? ' ' + C.lbl('sample') : ''),
       actions:stateOf(p) === 'published' ? '<a class="btn btn-secondary" href="' + RI.url(B.urlFor(p)) + '" target="_blank" rel="noopener">' + RI.icon('eye', 'i-sm') + 'View on the site</a>' : '',
-      body:'<div class="gu-grid bg-ed"><div class="gu-form" id="bg-form">' + formHTML() + '</div>' +
+      body:'<div class="gu-grid bg-ed"><div class="gu-form' + (RI.v2 ? ' bg-form' : '') + '" id="bg-form">' + formHTML() + '</div>' +
         '<aside class="gu-side" aria-label="Preview and checks">' +
           '<section class="gu-pane"><header><h3>How readers see it</h3><span class="small muted">The blog card</span></header><div class="gu-pvbox" id="bg-pv">' + previewHTML() + '</div></section>' +
           '<section class="gu-pane"><header><h3>In search results</h3></header><div id="bg-serp">' + serpHTML() + '</div></section>' +
@@ -359,7 +362,7 @@
       f.slug = $('bg-s').value.trim();
       refresh();
     }
-    $('bg-form').addEventListener('input', function(e){ if(e.target.id === 'bg-s') slugTouched = true; if(e.target.type !== 'file') read(); });
+    $('bg-form').addEventListener('input', function(e){ if(RI.v2 && e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') fieldErr(e.target, ''); if(e.target.id === 'bg-s') slugTouched = true; if(e.target.type !== 'file') read(); });
 
     /* ---- Section 6, the rich text box: each change is written into the hidden #bg-b as the stored text,
        then read() picks it up like any other field ---- */
@@ -425,8 +428,8 @@
 
     /* ---- The photo: a file (kept as a data URL in this browser) or one of the site's photos ---- */
     function setImg(v){
-      f.img = v; $('bg-dv').innerHTML = v ? '<img src="' + B.imgSrc(f) + '" alt="">' : ''; $('bg-drop').classList.toggle('has', !!v);
-      $('bg-dt').textContent = v ? 'Replace the photo' : 'Drop a photo here, or choose a file'; $('bg-rm').hidden = !v;
+      f.img = v; $('bg-dv').innerHTML = dvHTML(); $('bg-drop').classList.toggle('has', !!v);
+      $('bg-dt').textContent = v ? 'Replace the photo' : 'Drop a photo here, or choose a file'; if($('bg-rm')) $('bg-rm').hidden = !v;
       if(!/^data:/.test(v || '')) $('bg-libs').value = v || ''; else $('bg-libs').value = '';
       refresh();
     }
@@ -440,7 +443,15 @@
     ['dragenter', 'dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
     ['dragleave', 'drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
     drop.addEventListener('drop', function(e){ readFile(e.dataTransfer && e.dataTransfer.files[0]); });
-    $('bg-rm').addEventListener('click', function(){ setImg(''); f.alt = ''; $('bg-alt').value = ''; refresh(); });
+    /* The X sits inside the drop box's label: stop the click there, or the file chooser opens */
+    if($('bg-rm')) $('bg-rm').addEventListener('click', function(){ setImg(''); f.alt = ''; $('bg-alt').value = ''; refresh(); });   /* v1 */
+    drop.addEventListener('click', function(e){
+      if(!e.target.closest('.pf-rm')) return;
+      e.preventDefault(); e.stopPropagation();
+      f.alt = ''; $('bg-alt').value = ''; fieldErr($('bg-alt'), '');
+      setImg('');
+      $('bg-file').focus();
+    });
 
     /* ---- Saving, scheduling, publishing ----
        SEO in production: publishing (or a scheduled article going live) adds the article to the sitemap; unpublishing
@@ -457,10 +468,19 @@
       return rec;
     }
     function blockers(){ return checks(f, p.id).filter(function(x){ return !x.ok && x.hard; }); }
+    function fieldErr(input, msg){
+      RI.form.setInvalid(input, msg);
+      var box = input.closest('.field'), err = box && box.querySelector('.err');
+      if(msg && err){ err.id = input.id + '-err'; input.setAttribute('aria-describedby', err.id); }
+      else input.removeAttribute('aria-describedby');
+    }
     function stopIfBlocked(){
       var b = blockers(); if(!b.length) return false;
-      RI.toast('Fix this first: ' + b[0].label.toLowerCase() + '.', 'warn');
-      $('bg-ck').scrollIntoView({block:'nearest', behavior:'smooth'});
+      var x = b[0], words = x.todo || x.label + '.', inp = x.field ? $(x.field) : null;
+      if(!RI.v2){ RI.toast('Fix this first: ' + x.label.toLowerCase() + '.', 'warn'); $('bg-ck').scrollIntoView({block:'nearest', behavior:'smooth'}); return true; }   /* v1 */
+      RI.toast('Fix this first: ' + words.charAt(0).toLowerCase() + words.slice(1), 'warn');
+      if(inp){ fieldErr(inp, words); inp.focus({preventScroll:true}); inp.scrollIntoView({block:'center'}); }
+      else $('bg-ck').scrollIntoView({block:'nearest', behavior:'smooth'});
       return true;
     }
     /* After saving, publishing, scheduling or unpublishing: back to the list (user, Nov 28), where the article now sits

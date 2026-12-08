@@ -8,8 +8,9 @@
   if(!A || !view) return;
   var S = RI.SAMPLE, F = {}; (S.facts || []).forEach(function(f){ F[f[0]] = f[1]; });
 
-  /* The sample house: the same lines as the app's demo house (exact: the sample itself), one photo per room. A room's
-     photo is the before photo of its before and after pair when there is one (RI.AFTER_PHOTOS), so the slider works. */
+  /* The sample house: the same lines as the app's demo house (exact: the sample itself). Each room's first photo is the
+     before photo of its before and after pair when there is one (RI.AFTER_PHOTOS), so the slider works; the other photos
+     of the room follow it (user, Dec 3: the sample shows every photo of a room, like the paid presentation). */
   var photos = {};
   Object.keys(RI.AFTER_PHOTOS || {}).forEach(function(k){ var m = /([a-z]+)-before\.jpg$/.exec(k); if(m) photos[m[1]] = k; });
   var H = {id:'sample', exact:true, sample:true, status:'submitted', paid:true, version:1,
@@ -17,9 +18,15 @@
     addr:{street:'Brick ranch, built 1986'}, facts:{year:1986, sqft:1686, beds:3, baths:1, halfBaths:1, stories:1, basement:'finished', basementSqft:300},
     photos:{}, sizes:{}, shares:[], client:'Sample house', run:{start:Date.now() - 6 * 86400000},
     pk:RI.store.get('sample.pk', 'S'), off:RI.store.get('sample.off', {}), end:RI.store.get('sample.end', 'lo')};
+  var MORE = {kitchen:['rooms/kitchen-oak-corner.jpg'], living:['rooms/living-arches.jpg'], hallway:['rooms/living-stair-wall.jpg', 'rooms/stairs.jpg'],
+    bedrooms:['rooms/bedroom-front.jpg', 'rooms/bedroom-closet.jpg', 'rooms/bedroom-back.jpg'], hallbath:['rooms/bath-tub.jpg', 'rooms/bath-pedestal.jpg'],
+    basement:['rooms/basement-finished.jpg', 'rooms/basement-utility.jpg'], exterior:['brick-ranch.jpg']};
   S.rooms.forEach(function(r){
     var src = photos[r.key] ? RI.img(photos[r.key]) : RI.RoomCard.photoFor(r.key);
-    if(src) H.photos[r.key] = [{id:'sp-' + r.key, name:r.key + '.jpg', src:src, state:'done'}];
+    if(!src) return;
+    H.photos[r.key] = [{id:'sp-' + r.key, name:r.key + '.jpg', src:src, state:'done'}].concat((MORE[r.key] || []).map(function(m, i){
+      return {id:'sp-' + r.key + '-' + (i + 2), name:r.key + '-' + (i + 2) + '.jpg', src:RI.img(m), state:'done'};
+    }));
   });
 
   /* The app reads and saves houses through A.get and A.put: here the sample house, kept in this browser only */

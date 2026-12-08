@@ -194,12 +194,12 @@
   function live(d){ return C.BEFORE[d.area] ? C.BEFORE[d.area](d) : null; }
   /* Recovery (SECURITY, RUNBOOK): the earlier values come back as a new draft, and go live as a new version once Sam publishes */
   function canRestore(d){
-    return d.status === 'published' && d.before && d.fromV != null && !C.retiredBy(d) && !C.draftFor(d.area, d.ref) &&
+    return !d.isNew && d.status === 'published' && d.before && d.fromV != null && !C.retiredBy(d) && !C.draftFor(d.area, d.ref) &&
       (C.can('publish') || C.can(C.AREA_PERM[d.area] || 'rulebook.edit'));
   }
   /* Where each kind of change is edited */
   var EDITOR = {templates:function(r){ return '#/room-templates?room=' + encodeURIComponent(r); }, sheets:function(r){ return '#/condition-sheets?fam=' + encodeURIComponent(r); }, rules:function(r){ return '#/rules/' + encodeURIComponent(r); },
-    products:function(){ return '#/products'; }, rates:function(){ return '#/rates'; }, guidance:function(){ return '#/guidance'; }, resources:function(){ return '#/resources'; }};
+    products:function(){ return '#/products'; }, rates:function(){ return '#/rates'; }, guidance:function(){ return '#/guidance'; }, resources:function(){ return '#/resources'; }, assemblies:function(r){ return '#/assemblies/' + encodeURIComponent(r); }};
   /* Where a waiting change stands: the back-test decides what Sam does next */
   var STAGE = {ready:['Ready to publish', 'Back-test clean', 'ok', 'check'], problems:['Found problems', 'Read the report first', 'warn', 'warn'], running:['Back-test running', 'Result shows when done', 'info', 'refresh'], untested:['Not back-tested', 'Run one before publishing', 'none', 'clock']};
   var STAGES = ['ready', 'problems', 'running', 'untested'];
@@ -209,7 +209,7 @@
     if(d.status === 'queued'){ var w = live(d); return w && w.v != null ? [w.v, w.v + 1] : null; }
     return d.toV != null ? [d.fromV, d.toV] : null;
   }
-  function verPill(d){ var v = vers(d); return v ? '<span class="qu-v">v' + v[0] + RI.icon('arrow','i-sm') + 'v' + v[1] + '</span>' : ''; }
+  function verPill(d){ if(d.isNew && d.area === 'rules') return '<span class="qu-v">New rule, v1</span>'; var v = vers(d); return v ? '<span class="qu-v">v' + v[0] + RI.icon('arrow','i-sm') + 'v' + v[1] + '</span>' : ''; }
   function dayOf(t){ var a = new Date(t), b = new Date(), y = new Date(Date.now() - 86400000); a = a.toDateString(); return a === b.toDateString() ? 'Today' : a === y.toDateString() ? 'Yesterday' : C.date(t); }
   var quMQ = window.matchMedia('(max-width: 899px)');
   function quOnMQ(){ if(/^#\/publish/.test(location.hash)) C.render(); }
@@ -275,7 +275,7 @@
       if(d.status === 'queued'){ tag = '<span class="qu-st s-' + STAGE[s][2] + '">' + (s === 'running' ? '<span class="pq-spin" aria-hidden="true"></span>' : RI.icon(STAGE[s][3], 'i-sm')) + STAGE[s][0] + '</span>'; when = esc(d.by) + ' · ' + C.ago(d.at); }
       else { var r = C.retiredBy(d); tag = r ? C.lbl('retired') : d.status === 'published' && d.toV ? C.lbl('published', 'v' + d.toV) : C.lbl(d.status); when = d.status === 'replaced' ? 'Never went live' : esc(d.doneBy || '') + ' · ' + C.ago(d.doneAt); }
       return '<a class="qu-row' + (d.id === sel && !phone ? ' on' : '') + '" href="' + hash({id:d.id}) + '" data-pick="' + d.id + '"' + (d.id === sel && !phone ? ' aria-current="true"' : '') + '>' +
-        '<span class="qu-ic">' + RI.icon(ar[1], 'i-sm') + '</span><span class="qu-rb"><span class="qu-rk">' + ar[0] + (vers(d) ? ' · v' + vers(d)[0] + ' to v' + vers(d)[1] : '') + '</span><b>' + esc(d.title) + '</b>' +
+        '<span class="qu-ic">' + RI.icon(ar[1], 'i-sm') + '</span><span class="qu-rb"><span class="qu-rk">' + ar[0] + (d.isNew && d.area === 'rules' ? ' · New, v1' : vers(d) ? ' · v' + vers(d)[0] + ' to v' + vers(d)[1] : '') + '</span><b>' + esc(d.title) + '</b>' +
         '<span class="qu-rm">' + tag + '<span>' + when + '</span></span></span><span class="qu-chev">' + RI.icon('chev', 'i-sm') + '</span></a>';
     }
     function side(){
@@ -320,13 +320,24 @@
       out.push(d.status === 'queued' ? ['now', 'Sam decides', isSam ? 'Your turn' : 'Waiting for Sam'] : d.status === 'published' ? ['done', 'Published', esc(d.doneBy || 'Sam') + ', ' + C.ago(d.doneAt)] :
         d.status === 'discarded' ? ['off', 'Discarded', esc(d.doneBy || 'Sam') + ', ' + C.ago(d.doneAt)] : ['off', 'Replaced', 'By a newer draft']);
       out.push(d.status === 'queued' ? ['todo', 'Goes live', v ? 'As version ' + v[1] : d.area === 'resources' ? 'For builders' : 'When published'] :
-        d.status === 'published' ? (r ? ['off', 'Retired', 'Version ' + (r.toV || 'newer') + ' is live'] : ['done', 'Live', v ? 'Version ' + v[1] + ', v' + v[0] + ' kept' : 'Now']) : ['off', 'Never live', 'Nothing changed']);
+        d.status === 'published' ? (r ? ['off', 'Retired', 'Version ' + (r.toV || 'newer') + ' is live'] : ['done', 'Live', v ? 'Version ' + v[1] + (d.isNew ? ', a new rule' : ', v' + v[0] + ' kept') : 'Now']) : ['off', 'Never live', 'Nothing changed']);
       return '<ol class="qu-steps" aria-label="Where this change is">' + out.map(function(x, i){
         var dot = x[0] === 'done' ? RI.icon('check', 'i-sm') : x[0] === 'warn' ? RI.icon('warn', 'i-sm') : x[0] === 'run' ? '<span class="pq-spin" aria-hidden="true"></span>' : x[0] === 'off' ? RI.icon('minus', 'i-sm') : String(i + 1);
         return '<li class="qs-' + x[0] + '"' + (x[0] === 'now' ? ' aria-current="step"' : '') + '><span class="qs-dot">' + dot + '</span><span class="qs-t"><b>' + x[1] + '</b><small>' + x[2] + '</small></span></li>';
       }).join('') + '</ol>';
     }
+    /* A new rule (tech lead, Dec 4): nothing was live before, so the whole rule shows instead of was and now */
+    function newRule(r){
+      var f = (C.FAMILIES || []).filter(function(x){ return x[0] === r.fam; })[0], t = r.tests || [], vs = r.vals || [], cl = (C.CLASSES || {})[r.cls] || [r.cls];
+      var row = function(k, v){ return '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>'; };
+      return '<div class="qu-newrule"><p class="qu-nr-top"><code>' + esc(r.code) + '</code><span>' + (f ? f[0] + ' ' + esc(f[1]) : esc(r.fam)) + '</span><span class="cls cls-' + r.cls + '">' + cl[0] + '</span></p>' +
+        '<b>' + esc(r.text) + '</b><p class="small muted">' + esc(r.plain) + '</p><dl class="qu-nr-dl">' + row('Why', esc(r.reason)) + row('Example', esc(r.ex)) +
+        (r.when ? row('When', esc(r.when)) + row('Then', esc(r.then)) + (r.unless ? row('Unless', esc(r.unless)) : '') : '') +
+        (vs.length ? row('Values', vs.map(function(x){ return esc(x.k) + ' <b>' + x.v + ' ' + esc(x.unit || '') + '</b>'; }).join('<br>')) : '') +
+        row('Tests', t.length ? t.map(function(x){ return '<code>' + esc(x) + '</code>'; }).join('<br>') : '<span class="qu-nr-warn">' + RI.icon('warn', 'i-sm') + 'None yet. It cannot be published without one.</span>') + '</dl></div>';
+    }
     function changes(d){
+      if(d.area === 'rules' && d.isNew && d.after) return newRule(d.after);
       if(d.area === 'resources') return '<p class="qu-quiet">A new builder document. Builders see it once it is published.</p>';
       if(d.status === 'published'){
         if(d.before && d.after && d.toV != null) return diffHTML(d.area, d.before, d.after, 'Version ' + d.fromV, 'Version ' + d.toV);
@@ -372,7 +383,10 @@
       }
       if(d.status === 'replaced') h += '<section class="qu-sec"><h3>Decision</h3>' + C.note('A newer draft of the same item replaced this one' + (d.doneAt ? ' ' + C.ago(d.doneAt) : '') + '. It never went live.', 'info') + '</section>';
       h += earlier(d);
-      if(d.status === 'queued') h += isSam ? '<div class="qu-bar"><button type="button" class="btn btn-secondary" data-discard="' + d.id + '">' + RI.icon('x', 'i-sm') + 'Discard</button><button type="button" class="btn btn-primary" data-pub="' + d.id + '">' + RI.icon('check', 'i-sm') + (vers(d) ? 'Publish as v' + vers(d)[1] : 'Publish') + '</button></div>'
+      /* A rule without a test cannot be published: Publish stays off, Discard still works */
+      if(d.status === 'queued' && isSam && C.ruleNeedsTest && C.ruleNeedsTest(d)) h += '<p class="qu-block">' + RI.icon('warn', 'i-sm') + '<span>A rule without a test cannot be published. Add its test to the draft first.' + (EDITOR[d.area] ? ' <a href="' + EDITOR[d.area](d.ref) + '">Open the draft</a>' : '') + '</span></p>' +
+        '<div class="qu-bar"><button type="button" class="btn btn-secondary" data-discard="' + d.id + '">' + RI.icon('x', 'i-sm') + 'Discard</button><button type="button" class="btn btn-primary" disabled>' + RI.icon('lock', 'i-sm') + 'Publish as v1</button></div>';
+      else if(d.status === 'queued') h += isSam ? '<div class="qu-bar"><button type="button" class="btn btn-secondary" data-discard="' + d.id + '">' + RI.icon('x', 'i-sm') + 'Discard</button><button type="button" class="btn btn-primary" data-pub="' + d.id + '">' + RI.icon('check', 'i-sm') + (vers(d) ? 'Publish as v' + vers(d)[1] : 'Publish') + '</button></div>'
         : '<div class="qu-bar lock">' + RI.icon('lock', 'i-sm') + '<span>Only Sam publishes or discards. The decision and its note show here.</span></div>';
       return h + '</article>';
     }
@@ -418,7 +432,7 @@
         pub && !d.bt ? '<p class="notice notice-warn">' + RI.icon('warn') + '<span>This draft has no back-test yet. Publishing without one is allowed, but the report shows what it changes across many houses.</span></p>' :
         pub && !d.bt.clean ? '<p class="notice notice-warn">' + RI.icon('warn') + '<span>The last back-test found problems.</span></p>' : '';
       var dlg = C.dialog(pub ? 'Publish this change?' : 'Discard this draft?', '<p><b>' + esc(d.title) + '</b><br><span class="small muted">' + esc(d.summary || '') + '</span></p>' + warn +
-        (pub ? '<p class="small muted">' + (v ? 'It goes live as version ' + v[1] + ', and version ' + v[0] + ' is kept. ' : '') + 'New runs use it from now on. Runs already delivered keep the versions they were made with.</p>' : '<p class="small muted">The draft is kept in the history, but never goes live.</p>') +
+        (pub ? '<p class="small muted">' + (v ? (d.isNew ? 'It goes live as version 1, a new rule. ' : 'It goes live as version ' + v[1] + ', and version ' + v[0] + ' is kept. ') : '') + 'New runs use it from now on. Runs already delivered keep the versions they were made with.</p>' : '<p class="small muted">The draft is kept in the history, but never goes live.</p>') +
         '<div class="field" id="pq-nf"><label for="pq-note">Note</label><input class="input" id="pq-note" aria-describedby="pq-nh" placeholder="' + (pub ? 'For example: back-test clean' : 'For example: wording not final') + '"><span class="err" id="pq-ne">' + RI.icon('warn','i-sm') + 'Add a short note. It is kept with the ' + (pub ? 'version' : 'draft') + ' and in the audit log.</span><span class="help" id="pq-nh">Say why, in a few words. Everyone who looks at this change later reads it.</span></div>' +
         '<div class="cta-row" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn ' + (pub ? 'btn-primary' : 'btn-danger') + '" id="pq-go">' + (pub ? 'Publish' : 'Discard') + '</button></div>');
       RI.fillIcons(dlg);

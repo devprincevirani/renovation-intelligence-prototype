@@ -27,7 +27,7 @@
   function av(){ return '<span class="bl-av" aria-hidden="true">' + RI.icon('house', 'i-sm') + '</span>'; }
   function lead(p){
     return '<a class="bl-lead" href="' + RI.url(B.urlFor(p)) + '">' + (p.img ? '<img src="' + B.imgSrc(p) + '" alt="">' : '') + '<span class="bl-go" aria-hidden="true">' + RI.icon('arrow', 'i-sm') + '</span>' +
-      '<span class="bl-panel"><span class="bl-tags"><span class="bl-tag">' + esc(B.topic(p.topic).name) + '</span><span class="bl-tag">' + B.mins(p.body) + ' min read</span>' + (p.sample ? '<span class="bl-tag s">Sample</span>' : '') + '</span>' +
+      '<span class="bl-panel"><span class="bl-tags">' + (RI.v2 ? '<span class="bl-tag latest">Latest</span>' : '') + '<span class="bl-tag">' + esc(B.topic(p.topic).name) + '</span><span class="bl-tag">' + B.mins(p.body) + ' min read</span>' + (p.sample ? '<span class="bl-tag s">Sample</span>' : '') + '</span>' +
         '<h2>' + esc(p.title) + '</h2><p>' + esc(p.summary) + '</p>' +
         '<span class="bl-pby"><span class="who">' + av() + esc(p.author || B.TEAM) + '</span><span class="when">' + RI.icon('clock', 'i-sm') + B.date(p.at) + '</span></span></span></a>';
   }
@@ -57,7 +57,7 @@
     }).join('');
     main.innerHTML =
       '<section class="bl-top"><div class="wrap">' + crumbs([['Home', ''], ['Blog']]) +
-        '<p class="label">Blog</p><h1>Plain guides for planning a renovation</h1>' +
+        '<p class="label">' + (RI.v2 ? 'Renovation guides' : 'Blog') + '</p><h1>Plain guides for planning a renovation</h1>' +
         '<p class="lede">Renovation costs, materials, buying a home and planning the work, for homeowners, buyers and the professionals who help them.</p>' +
       '</div></section>' +
       '<div class="wrap bl-list">' +
@@ -77,9 +77,12 @@
       if(cur === 'all' && !t) shown = shown.filter(function(p){ return p !== top; });
       var about = cur === 'all' ? '' : ' about ' + B.topic(cur).name.toLowerCase(), one = shown.length === 1;
       doc.getElementById('bl-count').textContent = t ? shown.length + (one ? ' article' : ' articles') + about + (one ? ' matches' : ' match') + ' “' + term.trim() + '”'
+        /* Under All with no search the latest article sits above the list and is counted too, so the number matches the All tab */
+        : RI.v2 && cur === 'all' ? (shown.length ? 'Showing ' + (shown.length + 1) + ' articles: the latest above, ' + shown.length + ' more below' : 'Showing 1 article: the latest above')
         : 'Showing ' + shown.length + (one ? ' article' : ' articles') + about;
       var out = doc.getElementById('bl-out');
-      out.innerHTML = shown.length ? shown.map(post).join('')
+      /* Under All with no search the latest article above is the whole blog: nothing to say below it */
+      out.innerHTML = shown.length ? shown.map(post).join('') : RI.v2 && cur === 'all' && !t ? ''
         : '<div class="bl-empty"><p><b>No article matches.</b></p><p class="muted">Try another word, or see every topic.</p><button type="button" class="btn btn-secondary btn-sm" id="bl-clear">Clear the search</button></div>';
       RI.fillIcons && RI.fillIcons(out);
     }

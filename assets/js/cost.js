@@ -45,7 +45,7 @@
       getsHtml(k) + '<a class="textlink" href="' + R + 'renovation-cost/house-types/' + k + '/">See everything a ' + t.name.toLowerCase() + ' <span class="nw">gets' + RI.icon('arrow','i-sm') + '</span></a></div></article>';
   }
   function block(title, sub, id){ return '<div class="stack" style="gap:18px;min-width:0"><div class="stack" style="gap:6px"><h2>' + title + '</h2>' + (sub ? '<p class="muted small">' + sub + '</p>' : '') + '</div><div id="' + id + '"></div></div>'; }
-  function closing(t){ return '<section style="padding-top:0"><div class="wrap"><hr class="rule" style="margin-bottom:clamp(40px,5vw,64px)"><div class="closing"><div class="stack" style="gap:12px"><h2>' + t + '</h2><p class="lede">The price by package is free.</p></div><div class="cta-row"><a class="textlink" href="' + R + 'sample/">See the sample first</a><a class="btn btn-primary" data-cta data-arrow href="' + R + 'waitlist/">Join the waitlist</a></div></div></div></section>'; }
+  function closing(t){ return '<section style="padding-top:0"><div class="wrap"><hr class="rule" style="margin-bottom:clamp(40px,5vw,64px)"><div class="closing"><div class="stack" style="gap:12px"><h2>' + t + '</h2><p class="lede">The price by package is free.</p></div><div class="cta-row"><a class="btn btn-secondary" href="' + R + 'sample/">' + RI.icon('file') + 'See the sample first</a><a class="btn btn-primary" data-cta data-arrow href="' + R + 'waitlist/">Join the waitlist</a></div></div></div></section>'; }
 
   /* ---------- Hub ---------- */
   if(main.hasAttribute('data-hub')){
