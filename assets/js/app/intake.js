@@ -1070,7 +1070,7 @@
       if(ckEd === it.id){
         var was = it.q0 != null ? it.q0 : it.q, seen = was == null ? 'No size yet.' : it.allow ? 'An allowance of ' + was + ' per room. Change it if you know the number.' : it.src === 'room' ? 'From the room size: ' + A.Find.qtyText(was, it.u) + '.' : 'We saw ' + A.Find.qtyText(was, it.u) + ' in your photos.';
         hh += '<div class="ck-ed" role="group" aria-label="Change ' + nm + '">' + (it.named ? '<p class="small muted">' + (it.lib ? 'From our list. Its photo is read to check it.' : 'Named by you. A contractor prices it.') + '</p>' :
-          '<div class="row"><label class="lb" for="ck-q">How many or how much</label><input type="number" min="0" step="any" inputmode="decimal" id="ck-q" value="' + RI.esc(ckDraft) + '" aria-describedby="ck-err"><span>' + (it.u || 'item' + (it.q === 1 ? '' : 's')) + '</span><span class="hint">' + seen + '</span></div><p class="err" id="ck-err" role="alert"></p>') +
+          '<div class="row"><label class="lb" for="ck-q">Estimated</label><input type="number" min="0" step="any" inputmode="decimal" id="ck-q" value="' + RI.esc(ckDraft) + '" aria-describedby="ck-err"><span>' + (it.u || 'item' + (it.q === 1 ? '' : 's')) + '</span><span class="hint">' + seen + '</span></div><p class="err" id="ck-err" role="alert"></p>') +
           '<div class="acts"><button type="button" class="ck-link ck-rmv" data-ck="remove">Not in this room</button><div><button type="button" class="btn btn-secondary btn-sm" data-ck="cancel">Cancel</button>' + (it.named ? '' : '<button type="button" class="btn btn-primary btn-sm" data-ck="save">Save</button>') + '</div></div></div>';
       }
       return hh + '</li>';

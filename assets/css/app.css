@@ -2789,8 +2789,12 @@ dialog.dlg.ck-sub{width:min(560px,calc(100vw - 32px))}
 /* Change: how many or how much, or not in this room */
 .ck-ed{grid-column:1/-1;display:grid;gap:10px;margin:6px 0 4px;padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);box-shadow:var(--shadow-float)}
 .ck-ed .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.ck-ed .lb{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--hl-text);font-weight:600;min-width:150px}
-.ck-ed input[type=number]{width:104px;min-height:44px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-md);font:inherit;font-weight:600}
+.ck-ed .lb{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--hl-text);font-weight:600}
+/* The number box (user, Dec 8): smaller, no spin arrows, one clean focus ring instead of the page's offset outline */
+.ck-ed input[type=number]{width:76px;min-height:36px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--r-md);font:inherit;font-weight:600;-moz-appearance:textfield;appearance:textfield}
+.ck-ed input[type=number]::-webkit-inner-spin-button,.ck-ed input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.ck-ed input[type=number]:focus-visible{outline:0;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+@media (pointer:coarse){.ck-ed input[type=number]{min-height:44px}}
 .ck-ed input[aria-invalid="true"]{border-color:var(--bad)}
 .ck-ed .hint{font-size:.84rem;color:var(--muted)}
 .ck-ed .err:empty{display:none}
