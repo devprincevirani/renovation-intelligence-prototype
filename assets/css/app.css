@@ -1774,6 +1774,7 @@ button.tz-more{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 .bt-ic img{width:100%;height:100%;object-fit:cover;display:block}
 .bt-row b{display:block;font-weight:600;line-height:1.35}
 .bt-row small{display:block;margin-top:1px;font-size:12px;color:var(--muted);line-height:1.4}
+.bt-row:not(:has(small)){align-items:center}   /* a row with no line under its name (Labor, user Dec 8) */
 .bt-v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-t{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:10px;border-top:1px solid var(--border-strong);font-weight:700}
 .bt-t .bt-v{font-size:1rem}

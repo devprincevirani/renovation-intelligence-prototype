@@ -91,10 +91,11 @@
     function add(ok, hard, label, fix, field, todo){ out.push({ok:ok, hard:hard, label:label, fix:fix, field:field || '', todo:todo || ''}); }
     var others = all().filter(function(p){ return p.id !== self; }).map(function(p){ return p.slug; });
     add(f.title.trim().length > 0, true, 'Title is filled in', 'Readers and search engines see it first.', 'bg-t', 'Give the article a title.');
-    add(f.title.length <= 70, false, 'Title fits in search results', 'Keep it to 70 characters or fewer.');
+    add(B.seoTitle(f).length <= B.SEO_TITLE_MAX, false, 'SEO title fits in search results', 'Keep it to ' + B.SEO_TITLE_MAX + ' characters or fewer: shorten the title, or change the SEO title in section 8.');
     add(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.slug) && others.indexOf(f.slug) < 0 && f.slug !== 'article', true, 'Web address is short and unique', 'Lowercase words joined by hyphens, not used by another article.', 'bg-s', 'Use a web address of lowercase words joined by hyphens that no other article uses.');
     add(f.summary.trim().length > 0, true, 'Summary is filled in', 'It shows on the blog card and in search results.', 'bg-sm', 'Write a summary. It shows on the blog card and in search results.');
-    add(f.summary.length <= 160, false, 'Summary fits in search results', 'Keep it to 160 characters or fewer.');
+    add(B.seoDesc(f).length <= B.SEO_DESC_MAX, false, 'Meta description fits in search results', 'Keep it to ' + B.SEO_DESC_MAX + ' characters or fewer.');
+    add(!!B.seoImg(f), false, 'Has an image for sharing', 'Add a photo in section 5, or choose an SEO image in section 8.');
     add(!f.img || f.alt.trim().length > 0, true, 'The photo is described', 'Say what the photo shows, for people who cannot see it.', 'bg-alt', 'Describe the photo, for people who cannot see it.');
     add(B.words(f.body) >= 150, false, 'The article has 150 words or more', 'Short pages rarely help readers or search.');
     add(!/\bquotes?\b/.test(low), true, 'Never says quote', 'Say estimate.', '', 'Use the word estimate instead.');
@@ -277,29 +278,70 @@
     var isNew = !p;
     var firstTopic = (B.topics().filter(function(t){ return !t.hidden; })[0] || B.topics()[0]).key;
     if(isNew) p = {id:C.uid('b'), slug:'', title:'', topic:firstTopic, summary:'', img:'', alt:'', body:'', related:[], author:me.name, status:'draft', at:null, updated:null};
-    var saved = JSON.stringify(pick(p)), slugTouched = !isNew && !!p.slug;
-    function pick(x){ return {title:x.title || '', slug:x.slug || '', topic:x.topic || 'costs', summary:x.summary || '', img:x.img || '', alt:x.alt || '', body:x.body || '', related:(x.related || []).slice(), author:x.author || ''}; }
-    var f = pick(p);
+    function pick(x){ return {title:x.title || '', slug:x.slug || '', topic:x.topic || 'costs', summary:x.summary || '', img:x.img || '', alt:x.alt || '', body:x.body || '', related:(x.related || []).slice(), author:x.author || '',
+      seoTitle:x.seoTitle || '', seoDesc:x.seoDesc || '', seoImg:x.seoImg || ''}; }
+    var f = pick(p), saved = JSON.stringify(f), live = stateOf(p) === 'published';
+    /* The URL slug follows the title until someone changes it. A live article keeps its address when the title
+       changes, so links to it keep working */
+    var slugTouched = !isNew && (live || f.slug !== B.slugify(f.title));
+    /* Section 8 rows showing an input (Change) rather than the automatic value. The URL slug row has none: it is typed
+       in section 2, Web address (user, Dec 8: "web address added that again also show at bottom as well") */
+    var open = {title:!!f.seoTitle, desc:!!f.seoDesc, img:!!f.seoImg};
+    /* A live article's automatic address is the one it has; a draft's is made from the title */
+    function slugAuto(){ return live ? p.slug : B.slugify(f.title); }
+    function slugTyped(){ return live ? f.slug !== p.slug : slugTouched; }
 
     function box(n, label, forId, inner, help, count){
       return '<div class="gu-f field"><div class="gu-f-h"><span class="gu-n">' + n + '</span>' + (forId ? '<label for="' + forId + '">' + label + '</label>' : '<span class="gu-f-l">' + label + '</span>') + '</div>' +
         (help ? '<p class="gu-help">' + help + '</p>' : '') + inner + (count ? '<span class="gu-count" id="' + count + '"></span>' : '') + '<span class="err"></span></div>';
     }
     /* The photo, with a round X in its top right corner to remove it (shown on hover and on keyboard focus) */
-    function dvHTML(){ return f.img ? '<img src="' + B.imgSrc(f) + '" alt="">' + (RI.v2 ? '<button type="button" class="pf-rm" aria-label="Remove the photo">' + RI.icon('x') + '</button>' : '') : ''; }
+    function dvHTML(){ return f.img ? '<img src="' + B.imgSrc(f) + '" alt="">' + '<button type="button" class="pf-rm" aria-label="Remove the photo">' + RI.icon('x') + '</button>' : ''; }
     function formHTML(){
       return box(1, 'Title', 'bg-t', '<input class="input" id="bg-t" value="' + esc(f.title) + '" placeholder="For example: Refinish or replace kitchen cabinets?" autocomplete="off">', '', 'bg-tc') +
         box(2, 'Web address', 'bg-s', '<div class="bg-slug"><span>/blog/</span><input class="input" id="bg-s" value="' + esc(f.slug) + '" autocomplete="off" spellcheck="false"></div>', 'Lowercase words joined by hyphens. Made from the title until you change it. Changing it on a live article breaks old links.') +
         box(3, 'Topic', 'bg-tp', '<span class="c-select"><select id="bg-tp">' + B.topics().map(function(t){ return '<option value="' + t.key + '"' + (t.key === f.topic ? ' selected' : '') + '>' + esc(t.name) + (t.hidden ? ' (hidden from the blog tabs)' : '') + '</option>'; }).join('') + '</select></span>' +
           '<p class="small muted" id="bg-tph"' + (B.topic(f.topic).hidden ? '' : ' hidden') + '>This topic is hidden, so the article shows only under All.</p>') +
-        box(4, 'Summary', 'bg-sm', '<textarea class="input" id="bg-sm" rows="3">' + esc(f.summary) + '</textarea>', 'Shows on the blog card and as the description in search results.', 'bg-smc') +
+        box(4, 'Summary', 'bg-sm', '<textarea class="input" id="bg-sm" rows="3">' + esc(f.summary) + '</textarea>', 'Shows on the blog card. The meta description in section 8 is made from it.', 'bg-smc') +
         box(5, 'Photo', '', '<label class="pf-drop' + (f.img ? ' has' : '') + '" id="bg-drop" for="bg-file"><span class="pf-dv" id="bg-dv">' + dvHTML() + '</span><span class="pf-dt"><b id="bg-dt">' + (f.img ? 'Replace the photo' : 'Drop a photo here, or choose a file') + '</b><small>A wide photo of a real room or house. Up to 1.5 MB.</small></span></label><input type="file" id="bg-file" accept="image/*" class="sr">' +
           '<div class="bg-lib"><label class="small" for="bg-libs">Or use a photo from the site</label><span class="c-select sm"><select id="bg-libs"><option value="">Choose a photo</option>' + LIBRARY.map(function(x){ return '<option value="' + x + '"' + (x === f.img ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></span></div>' +
-          '<label class="small bg-altl" for="bg-alt">Describe the photo <span class="opt">(for people who cannot see it)</span></label><input class="input" id="bg-alt" value="' + esc(f.alt) + '" placeholder="For example: An older kitchen with white cabinets and a tile floor" autocomplete="off">' +
-          (RI.v2 ? '' : '<button type="button" class="linkbtn small" id="bg-rm"' + (f.img ? '' : ' hidden') + '>Remove the photo</button>')) +
+          '<label class="small bg-altl" for="bg-alt">Describe the photo <span class="opt">(for people who cannot see it)</span></label><input class="input" id="bg-alt" value="' + esc(f.alt) + '" placeholder="For example: An older kitchen with white cabinets and a tile floor" autocomplete="off">') +
         box(6, 'Article', '', rteHTML(f.body) + '<textarea id="bg-b" hidden>' + esc(f.body) + '</textarea>', 'Write as in any text editor. Use the toolbar for headings, bold, lists and links. Pasting keeps only the words.', 'bg-bc') +
-        box(7, 'Author', 'bg-au', '<input class="input" id="bg-au" value="' + esc(f.author) + '" autocomplete="off">', 'The name readers see on the article.');
+        box(7, 'Author', 'bg-au', '<input class="input" id="bg-au" value="' + esc(f.author) + '" autocomplete="off">', 'The name readers see on the article.') +
+        box(8, 'Search and sharing', '', '<div class="bg-seo" id="bg-seo">' + seoHTML() + '</div>', 'Made from the article. Use Change only when search or sharing needs something different.');
     }
+    /* ---------- Section 8, Search and sharing (user, Dec 8): SEO title, meta description, SEO image and URL slug.
+       Each row shows the value made from the article with a Change button; Change opens an input (for the URL slug it
+       goes to section 2), and "Use the automatic one" goes back. The rules are in blog-data.js (seoTitle, seoDesc, seoImg) ---------- */
+    var SEO = {title:'SEO title', desc:'Meta description', img:'SEO image', slug:'URL slug'};
+    function cnt(n, max){ return '<span class="' + (n > max ? 'over' : '') + '">' + n + ' of ' + max + ' characters</span>'; }
+    function seoImgHTML(v){ return v ? '<img class="bg-seo-img" src="' + B.imgSrc({img:v}) + '" alt="">' : '<span class="bg-seo-img none">' + RI.icon('camera', 'i-sm') + 'No image</span>'; }
+    function seoVal(k){
+      var o = open[k];
+      if(k === 'title') return o ? '<input class="input" id="bg-seo-t" value="' + esc(f.seoTitle) + '" placeholder="' + esc(B.seoTitleAuto(f)) + '" autocomplete="off">'
+        : B.seoTitleAuto(f) ? esc(B.seoTitleAuto(f)) : '<span class="muted">Made from the title once it has one</span>';
+      if(k === 'desc') return o ? '<textarea class="input" id="bg-seo-d" rows="3" placeholder="' + esc(B.seoDescAuto(f)) + '">' + esc(f.seoDesc) + '</textarea>'
+        : B.seoDescAuto(f) ? esc(B.seoDescAuto(f)) : '<span class="muted">Made from the summary once it has one</span>';
+      if(k === 'img') return seoImgHTML(o ? f.seoImg || f.img : f.img) + (o ? '<span class="bg-seo-pick"><label class="btn btn-secondary btn-sm" for="bg-seo-file">' + RI.icon('camera', 'i-sm') + 'Choose a file</label><input type="file" id="bg-seo-file" accept="image/*" class="sr">' +
+        '<span class="c-select sm"><select id="bg-seo-lib" aria-label="Or use a photo from the site"><option value="">Or use a photo from the site</option>' + LIBRARY.map(function(x){ return '<option value="' + x + '"' + (x === f.seoImg ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></span></span>' : '');
+      return '<span class="bg-seo-u">/blog/' + esc(f.slug || B.slugify(f.title) || 'made-from-the-title') + '/</span>';
+    }
+    function seoState(k){
+      var o = open[k], gone = live && f.slug !== p.slug ? ' Links to /blog/' + esc(p.slug) + '/ stop working.' : '';
+      if(k === 'title') return (o ? (f.seoTitle.trim() ? 'Typed by you' : 'Empty, so the automatic one is used') : 'Automatic, from the title') + (B.seoTitle(f) ? ' · ' + cnt(B.seoTitle(f).length, B.SEO_TITLE_MAX) : '');
+      if(k === 'desc') return (o ? (f.seoDesc.trim() ? 'Typed by you' : 'Empty, so the automatic one is used') : f.summary.trim().length > B.SEO_DESC_MAX ? 'Automatic, from the summary, cut to fit' : 'Automatic, from the summary') + (B.seoDesc(f) ? ' · ' + cnt(B.seoDesc(f).length, B.SEO_DESC_MAX) : '');
+      if(k === 'img') return o ? (f.seoImg ? 'Chosen by you' : 'Choose a file or a photo from the site.' + (f.img ? ' Until then the article photo is used.' : '')) : f.img ? 'Automatic, the article photo' : 'No image yet. Add a photo in section 5, or choose one here.';
+      if(slugTyped()) return 'Typed by you in section 2, Web address.' + gone;
+      return live ? 'The live address. It stays the same when the title changes, so links keep working.' : 'Automatic, from the title';
+    }
+    function seoRow(k){
+      var o = k === 'slug' ? slugTyped() : open[k], lab = o && k !== 'img' && k !== 'slug' ? '<label class="bg-seo-l" for="' + ({title:'bg-seo-t', desc:'bg-seo-d'})[k] + '">' + SEO[k] + '</label>' : '<span class="bg-seo-l">' + SEO[k] + '</span>';
+      return '<div class="bg-seo-r field" data-seo="' + k + '"><div class="bg-seo-h">' + lab +
+        (o ? '<button type="button" class="linkbtn small" data-seo-act="auto">Use the automatic one</button>'
+           : '<button type="button" class="btn btn-secondary btn-sm" data-seo-act="change" aria-label="' + (k === 'slug' ? 'Change the web address, in section 2' : 'Change the ' + SEO[k].toLowerCase().replace('seo', 'SEO')) + '">' + RI.icon('pencil', 'i-sm') + 'Change</button>') + '</div>' +
+        '<div class="bg-seo-v">' + seoVal(k) + '</div><p class="bg-seo-s">' + seoState(k) + '</p><span class="err"></span></div>';
+    }
+    function seoHTML(){ return ['title', 'desc', 'img', 'slug'].map(seoRow).join(''); }
     function previewHTML(){
       var t = B.topic(f.topic), q = Object.assign({}, p, f, {at:p.at || Date.now()});
       return '<div class="bg-pv">' +
@@ -307,18 +349,18 @@
           '<span class="bl-pa"><span class="bl-av" aria-hidden="true">' + RI.icon('house', 'i-sm') + '</span><b>' + esc(f.author || B.TEAM) + '</b><span class="d">' + B.date(q.at) + '</span></span></span></span>' +
         '<details class="bg-pvart"><summary>See the whole article</summary><div class="bl-text">' + (f.body.trim() ? B.render(f.body) : '<p class="muted">The article text shows here.</p>') + '</div></details></div>';
     }
-    /* SEO in production: the title becomes the page title and the summary the meta description, as this preview shows.
-       The real build also writes the canonical link, share tags and structured data (BlogPosting, proposed) from these
-       fields, photo and alt text included. Not built in the prototype (docs/SEO_CONVERSION.md sections 5 and 6) */
+    /* The search result, from section 8's values. The article page sets the same title, description and share tags
+       (blog.js); the real build also writes the canonical link and structured data (BlogPosting, proposed) on the
+       server (docs/SEO_CONVERSION.md sections 5 and 6) */
     function serpHTML(){
-      return '<div class="bg-serp"><span class="bg-serp-u">…/blog/' + esc(f.slug || 'web-address') + '/</span><b>' + esc((f.title || 'Title') + ' | Renovation Intelligence') + '</b><span>' + esc(f.summary.length > 160 ? f.summary.slice(0, 157) + '…' : (f.summary || 'The summary shows here.')) + '</span></div>';
+      return '<div class="bg-serp"><span class="bg-serp-u">…/blog/' + esc(f.slug || 'url-slug') + '/</span><b>' + esc(B.seoTitle(f) || 'SEO title') + '</b><span>' + esc(B.seoDesc(f) || 'The meta description shows here.') + '</span></div>';
     }
 
     var c0 = checks(f, p.id);
     view.innerHTML = C.page({back:['#/blog', 'All articles'], kicker:'Blog', title:esc(f.title || 'New article'),
       sub:'<span id="bg-state">' + C.lbl(stateOf(p)) + '</span> <span id="bg-line">' + stateLine(p) + '</span>' + (p.sample ? ' ' + C.lbl('sample') : ''),
       actions:stateOf(p) === 'published' ? '<a class="btn btn-secondary" href="' + RI.url(B.urlFor(p)) + '" target="_blank" rel="noopener">' + RI.icon('eye', 'i-sm') + 'View on the site</a>' : '',
-      body:'<div class="gu-grid bg-ed"><div class="gu-form' + (RI.v2 ? ' bg-form' : '') + '" id="bg-form">' + formHTML() + '</div>' +
+      body:'<div class="gu-grid bg-ed"><div class="gu-form bg-form" id="bg-form">' + formHTML() + '</div>' +
         '<aside class="gu-side" aria-label="Preview and checks">' +
           '<section class="gu-pane"><header><h3>How readers see it</h3><span class="small muted">The blog card</span></header><div class="gu-pvbox" id="bg-pv">' + previewHTML() + '</div></section>' +
           '<section class="gu-pane"><header><h3>In search results</h3></header><div id="bg-serp">' + serpHTML() + '</div></section>' +
@@ -341,7 +383,7 @@
     }
     function counts(){
       var tc = doc.getElementById('bg-tc'), sc = doc.getElementById('bg-smc'), bc = doc.getElementById('bg-bc');
-      tc.textContent = f.title.length + ' of 70'; tc.classList.toggle('over', f.title.length > 70);
+      tc.textContent = f.title.length + (f.title.length === 1 ? ' character' : ' characters');
       sc.textContent = f.summary.length + ' of 160'; sc.classList.toggle('over', f.summary.length > 160);
       bc.textContent = B.words(f.body) + ' words, about ' + B.mins(f.body) + ' min read';
     }
@@ -349,8 +391,19 @@
       doc.getElementById('bg-pv').innerHTML = previewHTML();
       doc.getElementById('bg-serp').innerHTML = serpHTML();
       doc.getElementById('bg-ck').innerHTML = checksHTML(checks(f, p.id)); RI.fillIcons(doc.getElementById('bg-ck'));
-      counts(); bar();
+      seoLive(); counts(); bar();
     }
+    /* While typing: the automatic values and the counts follow; open inputs (and the image) are left alone. The URL
+       slug row holds no input, so it is drawn again (its button changes once the address is typed by hand) */
+    function seoLive(){
+      ['title', 'desc', 'img', 'slug'].forEach(function(k){
+        var r = doc.querySelector('#bg-seo [data-seo="' + k + '"]'); if(!r) return;
+        if(k === 'slug'){ r.outerHTML = seoRow('slug'); RI.fillIcons(doc.querySelector('#bg-seo [data-seo="slug"]')); return; }
+        r.querySelector('.bg-seo-s').innerHTML = seoState(k);
+        if(!open[k] && k !== 'img') r.querySelector('.bg-seo-v').innerHTML = seoVal(k);
+      });
+    }
+    function drawSeo(){ var el = doc.getElementById('bg-seo'); el.innerHTML = seoHTML(); RI.fillIcons(el); }
     counts(); bar();
 
     /* ---- Typing ---- */
@@ -358,11 +411,13 @@
     function read(){
       f.title = $('bg-t').value; f.topic = $('bg-tp').value; f.summary = $('bg-sm').value; f.body = $('bg-b').value; f.alt = $('bg-alt').value; f.author = $('bg-au').value;
       $('bg-tph').hidden = !B.topic(f.topic).hidden;
+      if(open.title && $('bg-seo-t')) f.seoTitle = $('bg-seo-t').value;
+      if(open.desc && $('bg-seo-d')) f.seoDesc = $('bg-seo-d').value;
       if(!slugTouched) $('bg-s').value = B.slugify(f.title);
       f.slug = $('bg-s').value.trim();
       refresh();
     }
-    $('bg-form').addEventListener('input', function(e){ if(RI.v2 && e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') fieldErr(e.target, ''); if(e.target.id === 'bg-s') slugTouched = true; if(e.target.type !== 'file') read(); });
+    $('bg-form').addEventListener('input', function(e){ if(e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') fieldErr(e.target, ''); if(e.target.id === 'bg-s') slugTouched = true; if(e.target.type !== 'file') read(); });
 
     /* ---- Section 6, the rich text box: each change is written into the hidden #bg-b as the stored text,
        then read() picks it up like any other field ---- */
@@ -424,19 +479,45 @@
     ed.addEventListener('keydown', function(e){ if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); e.stopPropagation(); link(); } });
     ed.addEventListener('paste', function(e){ e.preventDefault(); doc.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
     ed.addEventListener('input', function(e){ e.stopPropagation(); push(); });
-    $('bg-form').addEventListener('change', function(e){ if(e.target.id === 'bg-libs'){ if(e.target.value) setImg(e.target.value); return; } if(e.target.type === 'checkbox' || e.target.tagName === 'SELECT') read(); });
+    $('bg-form').addEventListener('change', function(e){
+      if(e.target.id === 'bg-libs'){ if(e.target.value) setImg(e.target.value); return; }
+      if(e.target.id === 'bg-seo-lib'){ if(e.target.value) setSeoImg(e.target.value); return; }
+      if(e.target.id === 'bg-seo-file'){ readFile(e.target.files && e.target.files[0], setSeoImg); e.target.value = ''; return; }
+      if(e.target.type === 'checkbox' || e.target.tagName === 'SELECT') read();
+    });
+    /* Section 8: Change opens a row's input (filled with the automatic value), "Use the automatic one" goes back.
+       The URL slug's Change goes to section 2, where the web address is typed */
+    $('bg-form').addEventListener('click', function(e){
+      var b = e.target.closest('[data-seo-act]'); if(!b) return;
+      var k = b.closest('[data-seo]').getAttribute('data-seo'), on = b.getAttribute('data-seo-act') === 'change';
+      if(k === 'slug'){
+        var si = $('bg-s');
+        if(on){ si.scrollIntoView({block:'center'}); si.focus({preventScroll:true}); si.select(); return; }
+        f.slug = slugAuto(); slugTouched = live; si.value = f.slug; fieldErr(si, ''); refresh();
+        var sc = doc.querySelector('#bg-seo [data-seo="slug"] [data-seo-act]'); if(sc) sc.focus();
+        return;
+      }
+      open[k] = on;
+      if(k === 'title') f.seoTitle = on ? B.seoTitleAuto(f) : '';
+      if(k === 'desc') f.seoDesc = on ? B.seoDescAuto(f) : '';
+      if(k === 'img' && !on) f.seoImg = '';
+      drawSeo(); refresh();
+      var r = doc.querySelector('#bg-seo [data-seo="' + k + '"]'), go = on ? r.querySelector('input:not([type="file"]),textarea,select') : r.querySelector('[data-seo-act]');
+      if(go){ go.focus(); if(on && go.select && go.tagName !== 'SELECT') go.select(); }
+    });
+    function setSeoImg(v){ f.seoImg = v; drawSeo(); refresh(); }
 
     /* ---- The photo: a file (kept as a data URL in this browser) or one of the site's photos ---- */
     function setImg(v){
       f.img = v; $('bg-dv').innerHTML = dvHTML(); $('bg-drop').classList.toggle('has', !!v);
-      $('bg-dt').textContent = v ? 'Replace the photo' : 'Drop a photo here, or choose a file'; if($('bg-rm')) $('bg-rm').hidden = !v;
+      $('bg-dt').textContent = v ? 'Replace the photo' : 'Drop a photo here, or choose a file';
       if(!/^data:/.test(v || '')) $('bg-libs').value = v || ''; else $('bg-libs').value = '';
-      refresh();
+      drawSeo(); refresh();   /* section 8's SEO image follows the photo */
     }
-    function readFile(file){
+    function readFile(file, done){
       if(!file) return; if(!/^image\//.test(file.type)){ RI.toast('Choose an image file, such as a JPG or PNG.', 'warn'); return; }
       if(file.size > 1.5 * 1024 * 1024){ RI.toast('That photo is over 1.5 MB. Choose a smaller one.', 'warn'); return; }
-      var rd = new FileReader(); rd.onload = function(){ setImg(rd.result); }; rd.readAsDataURL(file);
+      var rd = new FileReader(); rd.onload = function(){ (done || setImg)(rd.result); }; rd.readAsDataURL(file);
     }
     $('bg-file').addEventListener('change', function(){ readFile(this.files && this.files[0]); this.value = ''; });
     var drop = $('bg-drop');
@@ -444,7 +525,6 @@
     ['dragleave', 'drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
     drop.addEventListener('drop', function(e){ readFile(e.dataTransfer && e.dataTransfer.files[0]); });
     /* The X sits inside the drop box's label: stop the click there, or the file chooser opens */
-    if($('bg-rm')) $('bg-rm').addEventListener('click', function(){ setImg(''); f.alt = ''; $('bg-alt').value = ''; refresh(); });   /* v1 */
     drop.addEventListener('click', function(e){
       if(!e.target.closest('.pf-rm')) return;
       e.preventDefault(); e.stopPropagation();
@@ -476,8 +556,8 @@
     }
     function stopIfBlocked(){
       var b = blockers(); if(!b.length) return false;
-      var x = b[0], words = x.todo || x.label + '.', inp = x.field ? $(x.field) : null;
-      if(!RI.v2){ RI.toast('Fix this first: ' + x.label.toLowerCase() + '.', 'warn'); $('bg-ck').scrollIntoView({block:'nearest', behavior:'smooth'}); return true; }   /* v1 */
+      var x = b[0], words = x.todo || x.label + '.';
+      var inp = x.field ? $(x.field) : null;
       RI.toast('Fix this first: ' + words.charAt(0).toLowerCase() + words.slice(1), 'warn');
       if(inp){ fieldErr(inp, words); inp.focus({preventScroll:true}); inp.scrollIntoView({block:'center'}); }
       else $('bg-ck').scrollIntoView({block:'nearest', behavior:'smooth'});

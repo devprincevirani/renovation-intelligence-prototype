@@ -256,6 +256,24 @@
   }
   function slugify(s){ return String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80); }
 
+  /* Search and sharing (user, Dec 8): each value is made from the article, unless staff typed their own in the
+     console (section 8, "Change"). An empty seoTitle, seoDesc or seoImg means "use the automatic one". The console
+     and the article page both use these rules. The URL slug is the article's slug (made with slugify above). */
+  var BRAND = 'Renovation Intelligence', SEO_TITLE_MAX = 60, SEO_DESC_MAX = 160;
+  /* The title, then the brand; when that is over 60 characters, the title alone (docs/SEO_CONVERSION.md section 5) */
+  function seoTitleAuto(p){ var t = String(p.title || '').trim(); return !t ? '' : (t + ' | ' + BRAND).length <= SEO_TITLE_MAX ? t + ' | ' + BRAND : t; }
+  function seoTitle(p){ return String(p.seoTitle || '').trim() || seoTitleAuto(p); }
+  /* The summary; when it is over 160 characters, cut at the last whole word */
+  function seoDescAuto(p){
+    var s = String(p.summary || '').replace(/\s+/g, ' ').trim(); if(s.length <= SEO_DESC_MAX) return s;
+    var cut = s.slice(0, SEO_DESC_MAX - 1), sp = cut.lastIndexOf(' ');
+    return (sp > 80 ? cut.slice(0, sp) : cut).replace(/[\s,.;:]+$/, '') + '…';
+  }
+  function seoDesc(p){ return String(p.seoDesc || '').trim() || seoDescAuto(p); }
+  /* The image shown when the article is shared: the one staff chose, else the article photo */
+  function seoImg(p){ return (p && (p.seoImg || p.img)) || ''; }
+
   RI.BLOG = {TOPICS:TOPICS, SEED:SEED, SHELLS:SHELLS, TEAM:TEAM, DAY:DAY, all:all, live:live, isLive:isLive, bySlug:bySlug, topic:topic,
-             topics:topics, tabs:tabs, urlFor:urlFor, imgSrc:imgSrc, render:render, words:words, mins:mins, date:date, related:related, slugify:slugify, esc:esc};
+             topics:topics, tabs:tabs, urlFor:urlFor, imgSrc:imgSrc, render:render, words:words, mins:mins, date:date, related:related, slugify:slugify, esc:esc,
+             BRAND:BRAND, SEO_TITLE_MAX:SEO_TITLE_MAX, SEO_DESC_MAX:SEO_DESC_MAX, seoTitle:seoTitle, seoTitleAuto:seoTitleAuto, seoDesc:seoDesc, seoDescAuto:seoDescAuto, seoImg:seoImg};
 })();
