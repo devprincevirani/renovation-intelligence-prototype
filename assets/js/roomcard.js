@@ -197,14 +197,14 @@
      maths, the work with what it covers, the installed total. On a computer it floats on hover (see Hover below); on a
      phone it opens inside the line; the PDF prints it open. */
   function btCard(it, end, a, p, val, prod, img){
-    var row = function(ic, name, sub, v){ return '<div class="bt-row"><span class="bt-ic">' + ic + '</span><span><b>' + name + '</b><small>' + sub + '</small></span><span class="bt-v">' + RI.money(v) + '</span></div>'; };
+    var row = function(ic, name, sub, v){ return '<div class="bt-row"><span class="bt-ic">' + ic + '</span><span><b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="bt-v">' + RI.money(v) + '</span></div>'; };
     var head = '<p class="bt-h">' + RI.esc(partName(it)) + ', ' + (end === 'hi' ? 'high' : 'low') + ' end</p>', body;
     if(p){
       var pp = val ? Math.round(prod / val * 100) : 0;
       body = '<div class="bt-bar" aria-hidden="true"><i class="bt-p" style="flex:' + pp + '"></i><i class="bt-w" style="flex:' + (100 - pp) + '"></i></div>' +
         '<p class="bt-key"><span><i class="bt-p"></i>Material ' + pp + '%</span><span><i class="bt-w"></i>Labor ' + (100 - pp) + '%</span></p>' +
         row(img ? '<img src="' + img + '" alt="" decoding="async">' : RI.icon('dot'), 'Material: ' + RI.esc(p.name), qtyText(p), prod) +
-        row(RI.icon('hammer'), 'Labor', (laborText(it, val - prod) ? laborText(it, val - prod) + ' &middot; ' : '') + RI.esc(a[0]), val - prod);
+        row(RI.icon('hammer'), 'Labor', '', val - prod);   /* only the amount, no quantity, rate or work words under it (user, Dec 8) */
     } else body = row(RI.icon('hammer'), 'Material and labor', RI.esc(a[0]), val);
     return '<div class="bt">' + head + body + '<div class="bt-t"><span>Installed</span><span class="bt-v">' + RI.money(val) + '</span></div></div>';
   }

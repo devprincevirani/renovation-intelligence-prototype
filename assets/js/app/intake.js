@@ -1002,30 +1002,31 @@
       return '<span class="ck-th none">' + RI.icon('camera','i-sm') + '</span>';
     }
     /* ---------- What an assembly includes (user, Dec 7): so Sam sees Room > Component > Assembly > Items, like the
-       architecture PDF's "Included materials & labor". Each found thing (Sam's assembly) lists the items its job uses:
-       the product, the extra materials and the labor, with amounts. One list, not per goal (user); no prices, they come
+       architecture PDF's "Included materials". Each found thing (Sam's assembly) lists the items its job uses:
+       the product and the extra materials, with amounts. No labor: Sam does not want it shown (Dec 8). One list, not per
+       goal (user); no prices, they come
        on the price step. No level labels on the screen (user). "View details" opens it as a tooltip on hover or keyboard
        focus, and on a tap where there is no hover (user, Dec 7); Esc closes it. Sample data. ---------- */
     /* [name, amount, kind]. Amount: '{q}' = what was found; {k:per unit, u:unit, w:waste} works it out */
     var CK_INC = {
-      k1:[['Base and wall cabinets', '{q}', 'prod'], ['Pulls and hinges', '18 positions', 'prod'], ['Primer and paint, or trim and fillers', 'in the job', 'mat'], ['Labor', '{q}', 'lab']],
-      k2:[['Countertop', '{q}', 'prod'], ['Sink cutout', '1 each', 'mat'], ['Edges, end caps and adhesive', 'in the job', 'mat'], ['Labor: take off the old top, set the new', '{q}', 'lab']],
-      k3:[['Sink and faucet', '1 set', 'prod'], ['Drain kit and supply lines', 'in the job', 'mat'], ['Labor: take out, fit and test', '1 each', 'lab']],
-      k4:[['Backsplash tile', {k:1, u:'sq ft', w:.1}, 'prod'], ['Thinset mortar', {k:.08, u:'bags', w:.1}, 'mat'], ['Grout', {k:.15, u:'lb', w:.1}, 'mat'], ['Labor: set and grout', '{q}', 'lab']],
-      k6:[['Light fixture', '{q}', 'prod'], ['Mounting kit and wire nuts', 'in the job', 'mat'], ['Labor: take down, wire and hang', '{q}', 'lab']]
+      k1:[['Base and wall cabinets', '{q}', 'prod'], ['Pulls and hinges', '18 positions', 'prod'], ['Primer and paint, or trim and fillers', 'in the job', 'mat']],
+      k2:[['Countertop', '{q}', 'prod'], ['Sink cutout', '1 each', 'mat'], ['Edges, end caps and adhesive', 'in the job', 'mat']],
+      k3:[['Sink and faucet', '1 set', 'prod'], ['Drain kit and supply lines', 'in the job', 'mat']],
+      k4:[['Backsplash tile', {k:1, u:'sq ft', w:.1}, 'prod'], ['Thinset mortar', {k:.08, u:'bags', w:.1}, 'mat'], ['Grout', {k:.15, u:'lb', w:.1}, 'mat']],
+      k6:[['Light fixture', '{q}', 'prod'], ['Mounting kit and wire nuts', 'in the job', 'mat']]
     };
     /* Everything else: the usual items for that kind of work */
     function ckIncList(it){
       if(CK_INC[it.id]) return CK_INC[it.id];
       var light = /light/i.test(it.n);
       return ({
-        floor:[['Flooring', {k:1, u:'sq ft', w:.1}, 'prod'], ['Underlayment or adhesive', '{q}', 'mat'], ['Transitions', 'one per doorway', 'mat'], ['Labor: take up the old, lay the new', '{q}', 'lab']],
-        paint:[['Paint', 'for {q}', 'prod'], ['Primer on patches', 'spot prime only', 'mat'], ['Labor: patch, two coats', '{q}', 'lab']],
-        trim:[[it.n, '{q}', 'prod'], ['Nails, caulk and paint', 'in the job', 'mat'], ['Labor: take off the old, fit, caulk, paint', '{q}', 'lab']],
-        doors:[[it.n, '{q}', 'prod'], ['Hinges and handle', 'one set per door', 'mat'], ['Labor: hang, fit and adjust', '{q}', 'lab']],
-        elec:light ? [[it.n, '{q}', 'prod'], ['Mounting kit and wire nuts', 'in the job', 'mat'], ['Labor: take down, wire and hang', '{q}', 'lab']]
-          : [['Device and cover plate', '{q}', 'prod'], ['Labor: swap device and plate', '{q}', 'lab']]
-      })[it.comp] || [[it.n, '{q}', 'prod'], ['Fittings and materials that go with it', 'in the job', 'mat'], ['Labor', '{q}', 'lab']];
+        floor:[['Flooring', {k:1, u:'sq ft', w:.1}, 'prod'], ['Underlayment or adhesive', '{q}', 'mat'], ['Transitions', 'one per doorway', 'mat']],
+        paint:[['Paint', 'for {q}', 'prod'], ['Primer on patches', 'spot prime only', 'mat']],
+        trim:[[it.n, '{q}', 'prod'], ['Nails, caulk and paint', 'in the job', 'mat']],
+        doors:[[it.n, '{q}', 'prod'], ['Hinges and handle', 'one set per door', 'mat']],
+        elec:light ? [[it.n, '{q}', 'prod'], ['Mounting kit and wire nuts', 'in the job', 'mat']]
+          : [['Device and cover plate', '{q}', 'prod']]
+      })[it.comp] || [[it.n, '{q}', 'prod'], ['Fittings and materials that go with it', 'in the job', 'mat']];
     }
     function ckAmt(a, it){
       var q = it.q, qt = q == null ? '' : A.Find.qtyText(q, it.u) + (it.u ? '' : ' each');
@@ -1034,13 +1035,13 @@
       return q == null ? 'needs the size' : a.replace('{q}', qt);
     }
     function ckTip(v, it){
-      var tid = 'ck-tip-' + RI.esc(v.key + '-' + it.id), KIC = {prod:['tag', 'Product'], mat:['tool', 'Material'], lab:['hammer', 'Labor']};
-      var body = it.named ? '<span class="ck-inc-n">' + (it.lib ? 'From our list. Its materials and labor are set when it is priced.' : 'Named by you. A contractor prices it.') + '</span>'
+      var tid = 'ck-tip-' + RI.esc(v.key + '-' + it.id), KIC = {prod:['tag', 'Product'], mat:['tool', 'Material']};
+      var body = it.named ? '<span class="ck-inc-n">' + (it.lib ? 'From our list. Its materials are set when it is priced.' : 'Named by you. A contractor prices it.') + '</span>'
         : '<span class="ck-inc-l">' + ckIncList(it).map(function(y){ var k = KIC[y[2]] || KIC.mat;
             return '<span class="ck-inc-i"><span class="ic" aria-hidden="true">' + RI.icon(k[0], 'i-sm') + '</span><b>' + RI.esc(y[0]) + '</b><small>' + k[1] + ' · ' + RI.esc(ckAmt(y[1], it)) + '</small></span>'; }).join('') + '</span>' +
           '<span class="ck-inc-n">Products and prices come on the next step.</span>';
       return '<span class="ck-tipw"><button type="button" class="ck-link ck-inc" data-ck="inc" aria-expanded="false" aria-describedby="' + tid + '">' + RI.icon('info', 'i-sm') + 'View details</button>' +
-        '<span class="ck-tip" role="tooltip" id="' + tid + '"><span class="ck-tip-t">Materials and labor</span>' + body + '</span></span>';
+        '<span class="ck-tip" role="tooltip" id="' + tid + '"><span class="ck-tip-t">Products and materials</span>' + body + '</span></span>';
     }
     function ckRow(v, it){
       var a = it.a || {}, nm = RI.esc(it.n), id = RI.esc(it.id), kind = v.name.replace(/\s*\d+$/, ''), rk = ' data-ckkey="' + v.key + '"';
@@ -1070,7 +1071,7 @@
       if(ckEd === it.id){
         var was = it.q0 != null ? it.q0 : it.q, seen = was == null ? 'No size yet.' : it.allow ? 'An allowance of ' + was + ' per room. Change it if you know the number.' : it.src === 'room' ? 'From the room size: ' + A.Find.qtyText(was, it.u) + '.' : 'We saw ' + A.Find.qtyText(was, it.u) + ' in your photos.';
         hh += '<div class="ck-ed" role="group" aria-label="Change ' + nm + '">' + (it.named ? '<p class="small muted">' + (it.lib ? 'From our list. Its photo is read to check it.' : 'Named by you. A contractor prices it.') + '</p>' :
-          '<div class="row"><label class="lb" for="ck-q">How many or how much</label><input type="number" min="0" step="any" inputmode="decimal" id="ck-q" value="' + RI.esc(ckDraft) + '" aria-describedby="ck-err"><span>' + (it.u || 'item' + (it.q === 1 ? '' : 's')) + '</span><span class="hint">' + seen + '</span></div><p class="err" id="ck-err" role="alert"></p>') +
+          '<div class="row"><label class="lb" for="ck-q">Estimated</label><input type="number" min="0" step="any" inputmode="decimal" id="ck-q" value="' + RI.esc(ckDraft) + '" aria-describedby="ck-err"><span>' + (it.u || 'item' + (it.q === 1 ? '' : 's')) + '</span><span class="hint">' + seen + '</span></div><p class="err" id="ck-err" role="alert"></p>') +
           '<div class="acts"><button type="button" class="ck-link ck-rmv" data-ck="remove">Not in this room</button><div><button type="button" class="btn btn-secondary btn-sm" data-ck="cancel">Cancel</button>' + (it.named ? '' : '<button type="button" class="btn btn-primary btn-sm" data-ck="save">Save</button>') + '</div></div></div>';
       }
       return hh + '</li>';

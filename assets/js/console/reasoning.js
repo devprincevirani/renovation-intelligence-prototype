@@ -86,7 +86,7 @@
   var countText = function(it){
     if(guide(it.k)) return '<span class="lb lb-guide">Guidance only</span>';
     if(it.lo == null) return '<span class="lb lb-unset">Not set</span>';
-    var n = it.lo === it.hi ? String(it.lo) : it.lo + ' to ' + it.hi;
+    var n = String(it.lo);   /* one fixed number, not a range (user, Dec 8); an old range shows its first number */
     return measured(it.k) ? '<span class="rt-n">' + n + ' ' + cat(it.k)[3] + '</span><small class="rt-prov">Typical, provisional</small>' : '<span class="rt-n">' + n + '</span>';
   };
   /* What a draft changes, in words */
@@ -96,7 +96,7 @@
     from.forEach(function(x){ if(!B0[x.k]) out.push(['Removed', cat(x.k)[1]]); });
     return out;
   };
-  var plain = function(it){ return it.lo == null ? 'not set' : it.lo === it.hi ? String(it.lo) : it.lo + ' to ' + it.hi; };
+  var plain = function(it){ return it.lo == null ? 'not set' : String(it.lo); };
 
   C.route('/room-templates', function(view){
     var all = C.get('rtpl', {}), keys = Object.keys(all), qr = C.query(), cur = all[qr.room] ? qr.room : 'kitchen', edit = null, q = '';
@@ -123,7 +123,7 @@
         (changes.length ? '<ul class="rt-diff" aria-label="What the queued draft changes">' + changes.map(function(c){ return '<li><span class="lb lb-off">' + c[0] + '</span>' + RI.esc(c[1]) + '</li>'; }).join('') + '</ul>' : '') +
         '<header class="c-dhead"><div><p class="c-kicker">' + lvl + '</p><h2>' + t.name + '</h2><p class="c-sub">Version ' + t.v + ', published ' + C.ago(t.at) + ' by ' + RI.esc(t.by || 'Sam') + '. ' + items.length + ' items' + (nGuide ? ', ' + nGuide + ' of them guidance only' : '') + '.</p></div>' + '<div class="rt-hact">' + (dirty ? C.lbl('draft', 'not saved') : C.lbl('published')) + (canEdit && !ed ? '<button type="button" class="btn btn-secondary btn-sm" id="rt-edit">' + RI.icon('tool','i-sm') + 'Edit template</button>' : '') + (ed && !dirty ? '<button type="button" class="btn btn-secondary btn-sm" id="rt-done">Done</button>' : '') + '</div></header>' +
         (items.length ? C.table({cls:'rt-tbl', cols:[{label:'Component'}, {label:'Work type'}, {label:'Usual count'}, {label:'Unit'}].concat(ed ? [{label:''}] : []), rows:items.map(function(it, i){ var c = cat(it.k);
-          var cnt = ed && !guide(it.k) ? '<span class="rt-edit"><label><span class="sr">' + (measured(it.k) ? 'Typical size, low' : 'Usual count, from') + ' for ' + c[1] + '</span><input type="number" min="0" inputmode="numeric" class="rt-in" data-lo="' + i + '" value="' + (it.lo == null ? '' : it.lo) + '" placeholder="Not set"></label><span class="to">to</span><label><span class="sr">' + (measured(it.k) ? 'Typical size, high' : 'Usual count, to') + ' for ' + c[1] + '</span><input type="number" min="0" inputmode="numeric" class="rt-in" data-hi="' + i + '" value="' + (it.hi == null || it.hi === it.lo ? '' : it.hi) + '" placeholder="' + (it.lo == null ? '' : 'Same') + '"></label>' + (measured(it.k) ? '<small class="rt-prov">Typical, provisional</small>' : '') + '</span>' : countText(it);
+          var cnt = ed && !guide(it.k) ? '<span class="rt-edit"><label><span class="sr">' + (measured(it.k) ? 'Typical size' : 'Usual count') + ' for ' + c[1] + '</span><input type="number" min="0" inputmode="numeric" class="rt-in rt-one" data-one="' + i + '" value="' + (it.lo == null ? '' : it.lo) + '" placeholder="Not set"></label>' + (measured(it.k) ? '<small class="rt-prov">Typical, provisional</small>' : '') + '</span>' : countText(it);
           return {attr:guide(it.k) ? 'class="rt-guide"' : '', cells:['<span class="rt-cmp"><b>' + c[1] + '</b>' + (c[0] ? '<small class="rt-id">' + c[0] + '</small>' : '') + (guide(it.k) ? '<small>Recognized in photos. Never scored or priced</small>' : '') + '</span>',
             '<span class="rt-wt"><code>' + c[2] + '</code>' + (C.WORK[c[2]] || '') + '</span>', cnt, c[3] || '<span class="muted">None</span>'].concat(ed ? ['<button type="button" class="icon-btn sm" data-rm="' + i + '" aria-label="Remove ' + c[1] + '">' + RI.icon('x','i-sm') + '</button>'] : [])}; })}) :
           '<div class="c-empty">' + RI.icon('ruler') + '<p>' + (t.level === 'exterior' || cur === 'other' ? 'No work type in Sam\'s guide covers this room type yet.' : 'This room type has no template yet.') + ' Its photos are kept and read; nothing in it is priced until components are added and published.</p></div>') +
@@ -168,13 +168,8 @@
     });
     view.addEventListener('change', function(e){
       if(e.target.id === 'rt-addsel' && e.target.value){ working().push({k:e.target.value, lo:null, hi:null}); detail(); return; }
-      var lo = e.target.getAttribute('data-lo'), hi = e.target.getAttribute('data-hi');
-      if(lo != null || hi != null){
-        var it = working()[+(lo != null ? lo : hi)], v = e.target.value === '' ? null : Math.max(0, Math.round(+e.target.value));
-        if(lo != null){ it.lo = v; if(v == null) it.hi = null; else if(it.hi == null || it.hi < v) it.hi = v; }
-        else { it.hi = v == null ? it.lo : Math.max(v, it.lo == null ? v : it.lo); if(it.lo == null) it.lo = it.hi; }
-        detail();
-      }
+      var one = e.target.getAttribute('data-one');
+      if(one != null){ var it1 = working()[+one], v1 = e.target.value === '' ? null : Math.max(0, Math.round(+e.target.value)); it1.lo = v1; it1.hi = v1; detail(); }
     });
     view.querySelector('#rt-q').addEventListener('input', function(){ q = this.value; list(); });
     list(); detail();

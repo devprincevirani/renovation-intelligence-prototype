@@ -247,9 +247,10 @@
   if(RI.devTools) document.documentElement.classList.add('team');
 
   /* ---------- Version 2 switch (user, Dec 7) ----------
-     The v2 release (console Assemblies; the blog changes; View details on Check what we found) shows only with ?v2=1 in
+     v2 is what we propose to Sam (console Assemblies; View details on Check what we found). It shows only with ?v2=1 in
      the address, like ?dev=1, for example /admin/?v2=1#/assemblies. Remembered in this browser; ?v2=0 turns it off.
-     Without it everyone sees v1, the prototype as Sam saw it. */
+     Without it everyone sees main, the prototype itself. When Sam approves a v2 change it moves into main and loses its
+     switch (Dec 8: the blog changes and the one-number Room templates count). */
   RI.v2 = (function(){
     var on = false;
     try {
