@@ -78,6 +78,7 @@
     return list;
   }
   function all(){ return photos(onePrice(upgrade(C.get('products', []) || []))); }
+  C.productsAll = all;   /* Assemblies picks products from this list (assemblies.js) */
   function priceOf(x){ var n = +x.price, per = x.per || 'each'; return '$' + (n < 100 && n % 1 ? n.toFixed(2) : Math.round(n).toLocaleString('en-US')) + ' ' + (per === 'each' ? 'each' : 'per ' + per); }
   /* Items: every item that has a product, with its three slots */
   function items(list){

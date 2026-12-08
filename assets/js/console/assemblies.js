@@ -31,18 +31,15 @@
   /* Older saved assemblies named the component; map those names to the catalog keys */
   var NAME2KEY = {'Floor':'floor', 'Interior walls':'walls', 'Ceilings':'ceil', 'Cabinets':'cab', 'Countertops':'ctop', 'Backsplash':'bspl', 'Baseboards':'tr04', 'Interior doors':'tr01', 'Faucet':'fauc', 'Toilet':'ba05', 'Tub and surround':'ba09', 'Switches and receptacles':'dev'};
   var keyOf = function(c){ return (C.CATALOG || {})[c] ? c : NAME2KEY[c] || c; };
-  /* Rates as the Rates page holds them (Midwest). basis: labour = a product is added; allin = market rate, nothing added */
-  var RATES = {
-    'R-FL-TILE-SF':['Tile floor', 'Ceramic, thinset and grout', 11, 18, 'sq ft', 4, 'labour'], 'R-FL-LVP-SF':['LVP flooring', 'Remove carpet, install plank', 6.5, 10.5, 'sq ft', 7, 'labour'],
-    'R-FL-CPT-SF':['Carpet', 'Pad and carpet, stretched in', 3.2, 5.6, 'sq ft', 1, 'labour'], 'R-FL-HWR-SF':['Hardwood refinish', 'Sand and finish', 4.5, 7, 'sq ft', 4, 'allin'],
-    'R-PT-WALL-SF':['Interior painting', 'Walls, two coats, normal prep', 2.1, 3.9, 'sq ft', 3, 'labour'], 'R-PT-CEIL-SF':['Ceiling painting', 'Flat white over primer', 1.4, 2.6, 'sq ft', 2, 'labour'],
-    'R-CB-REF-LF':['Cabinet refinish', 'Fronts and boxes', 160, 290, 'linear ft', 2, 'labour'], 'R-CB-CTL-LF':['Laminate countertop', 'Post-formed, installed', 38, 64, 'linear ft', 1, 'allin'],
-    'R-CP-BASE-LF':['Baseboard', 'Primed pine, installed and painted', 5, 8.5, 'linear ft', 3, 'allin'], 'R-CP-DOOR-EA':['Interior door', 'Slab replaced, hardware included', 310, 560, 'each', 2, 'labour'],
-    'R-PL-FAU-EA':['Kitchen faucet', 'Pull-down, installed', 380, 690, 'each', 1, 'labour'], 'R-EL-DEV-EA':['Outlets and switches', 'Device and plate, standard', 45, 85, 'each', 2, 'labour'],
-    'R-PL-SHV-EA':['Shower valve', 'Pressure balanced, trim included', null, null, 'each', 0, 'labour'],
-    'R-CT-BACK-SF':['Backsplash tile', 'Set and grout on the wall', 14, 24, 'sq ft', 2, 'labour'], 'R-CT-TOP-SF':['Countertop install', 'Template, set and seal', 18, 32, 'sq ft', 1, 'labour'],
-    'R-CB-INST-LF':['Cabinet installation', 'Set, level and fix, with hardware', 95, 160, 'linear ft', 1, 'labour'], 'R-FL-VNL-SF':['Sheet vinyl', 'Take up and glue down new', 3.4, 5.8, 'sq ft', 1, 'labour']
-  };
+  /* Rates come from the Rates screen (Pricing > Rates, pricing.js), Midwest, so a published change shows here at once
+     (user, Dec 8). Assemblies keeps only what the Rates screen does not hold: the component a rate is for (RC), the kind
+     of product it takes (RK), and whether it is all-in: materials included, so no product is added (ALLIN). */
+  var ALLIN = {'R-FL-HWR-SF':1, 'R-CB-CTL-LF':1, 'R-CP-BASE-LF':1, 'R-PL-VAN-EA':1, 'R-CP-EXD-EA':1, 'R-DW-PATCH-EA':1};
+  function RT(){
+    var o = {}; ((C.ratesAll ? C.ratesAll() : C.get('rates', [])) || []).forEach(function(r){
+      if(r.code && r.region === 'Midwest') o[r.code] = [r.name, r.desc || '', r.lo, r.hi, r.unit, r.v || 0, ALLIN[r.code] ? 'allin' : 'labour']; });
+    return o;
+  }
   var PROD = function(name, price, per, img){ return {name:name, price:price, per:per, img:img || ''}; };
   /* The sample library. prods: one product per goal, or {use:'A-..'} when that goal picks another job */
   var ASM = [
@@ -108,20 +105,24 @@
     if(d.after) Object.keys(d.after).forEach(function(k){ if(k !== 'code') a[k] = d.after[k]; });
     a.draft = false; a.v = v + 1; a.at = Date.now(); save(); };
   var TRADES = ['Flooring', 'Painting', 'Cabinets and counters', 'Doors and trim', 'Plumbing', 'Bathroom', 'Electrical', 'Appliances', 'Exterior', 'Basement', 'Other'];
-  /* Products as the Products page holds them: component, goal, name, price, unit */
-  var CAT = [['bspl', 'E', 'Peel-and-stick tile', 3.2, 'sq ft'], ['bspl', 'S', '3 by 6 in ceramic, white', 4.5, 'sq ft'], ['bspl', 'P', 'Handmade-look tile', 14, 'sq ft'],
-    ['ctop', 'E', 'Laminate, square edge', 22, 'sq ft'], ['ctop', 'S', 'Stone-look laminate', 28, 'sq ft'], ['ctop', 'P', 'Quartz, eased edge', 68, 'sq ft'],
-    ['cab', 'E', 'Stock flat-panel cabinets', 150, 'linear ft'], ['cab', 'S', 'Semi-custom shaker', 230, 'linear ft'], ['ba05', 'S', 'Toilet, 1.28 gpf', 260, 'each', 'products/p1123.jpg'], ['ba05', 'P', 'Comfort height toilet', 380, 'each', 'products/p1124.jpg'],
-    ['tr04', 'S', 'Primed pine, 3.25 in', 1.4, 'linear ft', 'products/p1115.jpg'], ['tr04', 'P', 'Primed pine, 5.25 in', 2.6, 'linear ft', 'products/p1116.jpg']].map(function(x){ return {comp:x[0], tier:x[1], name:x[2], price:x[3], per:x[4], img:x[5] || ''}; });
+  /* Products come from the Product library (Pricing > Products, products.js), with their photos, prices and units, so a
+     product added or changed there shows here at once (user, Dec 8). A library item belongs to these components.
+     Left out until the library's sample data is corrected: "Basement floor" (it holds two vanities) and "Carpet" (it
+     holds white oak and waterproof LVP), so a vanity never shows for a floor job. */
+  var ITEM_COMP = {'Base and wall cabinets':['cab'], 'Countertop, plastic laminate':['ctop'], 'Sink and faucet':['fauc', 'sink'], 'Backsplash':['bspl'],
+    'Kitchen floor':['floor'], 'Ceiling light':['klight', 'light'], 'Light fixtures':['light', 'klight'], 'Wall paint':['walls', 'ceil'], 'Wall paneling':['walls'],
+    'Baseboard':['tr04'], 'Interior doors':['tr01'], 'Closet doors':['tr02'], 'Front door':['entry'], 'Tub and surround':['ba06', 'ba08'], 'Toilet':['ba05'], 'Vanity and faucet':['ba01', 'ba04']};
+  function library(){ return (C.productsAll ? C.productsAll() : C.get('products', [])) || []; }
   function catFor(comp){
-    var out = CAT.filter(function(p){ return p.comp === comp; }), seen = {};
-    out.forEach(function(p){ seen[p.name] = 1; });
-    ASM.forEach(function(a){ if(a.comp !== comp) return; ['E', 'S', 'P'].forEach(function(k){ var p = a.prods[k]; if(p && p.use == null && !seen[p.name]){ seen[p.name] = 1; out.push({comp:comp, tier:k, name:p.name, price:p.price, per:p.per, img:p.img}); } }); });
-    return out;
+    return library().filter(function(p){ return (ITEM_COMP[p.item] || []).indexOf(comp) > -1 && p.price != null; })
+      .map(function(p){ return {comp:comp, tier:p.tier, name:p.name, price:p.price, per:p.per || 'each', img:p.img || ''}; });
   }
+  function libByName(n){ return library().filter(function(p){ return p.name === n; })[0] || null; }
+  /* A product's photo: its own, else the library's photo of the product with that name */
+  function asmImg(p){ var src = (p && p.img) || ((p && libByName(p.name)) || {}).img || ''; return src ? (src.indexOf('data:') === 0 ? src : RI.img(src)) : ''; }
   var byCode = function(c){ return ASM.filter(function(a){ return a.code === c; })[0] || null; };
   var money = function(n){ return n == null ? '' : '$' + (n < 100 ? n.toFixed(2) : Math.round(n).toLocaleString('en-US')); };
-  var rateOf = function(a){ var r = RATES[a.rate]; return r ? {code:a.rate, name:r[0], desc:r[1], lo:r[2], hi:r[3], unit:r[4], v:r[5], basis:r[6]} : null; };
+  var rateOf = function(a){ var r = RT()[a.rate]; return r ? {code:a.rate, name:r[0], desc:r[1], lo:r[2], hi:r[3], unit:r[4], v:r[5], basis:r[6]} : null; };
   var unitOf = function(a){ return compUnit(a.comp); };
   var SHORT = {'sq ft':'SF', 'linear ft':'LF', each:'EA'};
   var clash = function(a){ var r = rateOf(a); return r && SHORT[r.unit] !== unitOf(a) ? r.unit : ''; };
@@ -153,8 +154,9 @@
   var RK = {'R-FL-TILE-SF':['FL', 'tile'], 'R-FL-LVP-SF':['FL', 'lvp'], 'R-FL-CPT-SF':['FL', 'carpet'], 'R-FL-HWR-SF':['FL', ''], 'R-FL-VNL-SF':['FL', 'vinyl'],
     'R-PT-WALL-SF':['PT', 'paint'], 'R-PT-CEIL-SF':['PT', 'paint'], 'R-CB-REF-LF':['CB', 'hardware'], 'R-CB-INST-LF':['CB', 'cabinets'], 'R-CB-CTL-LF':['CT', ''],
     'R-CT-BACK-SF':['CT', 'backsplash'], 'R-CT-TOP-SF':['CT', 'countertop'], 'R-CP-BASE-LF':['TR', ''], 'R-CP-DOOR-EA':['TR', 'door'],
-    'R-PL-FAU-EA':['PL', 'faucet'], 'R-PL-SHV-EA':['PL', 'valve'], 'R-EL-DEV-EA':['EL', 'device']};
-  var KN = {tile:'tile', lvp:'LVP', carpet:'carpet', vinyl:'sheet vinyl', paint:'paint', hardware:'cabinet hardware', cabinets:'cabinet', door:'door', faucet:'faucet', valve:'shower valve', device:'outlet and switch', backsplash:'backsplash tile', countertop:'countertop', toilet:'toilet', baseboard:'baseboard'};
+    'R-PL-FAU-EA':['PL', 'faucet'], 'R-PL-SHV-EA':['PL', 'valve'], 'R-EL-DEV-EA':['EL', 'device'],
+    'R-PL-VAN-EA':['BA', ''], 'R-EL-FIX-EA':['EL', 'light'], 'R-CP-EXD-EA':['EX', ''], 'R-DW-PATCH-EA':['PT', '']};
+  var KN = {tile:'tile', lvp:'LVP', carpet:'carpet', vinyl:'sheet vinyl', paint:'paint', hardware:'cabinet hardware', cabinets:'cabinet', door:'door', faucet:'faucet', valve:'shower valve', device:'outlet and switch', light:'light fixture', backsplash:'backsplash tile', countertop:'countertop', toilet:'toilet', baseboard:'baseboard'};
   var KIND_OF = {'12 by 12 in ceramic, matte':'tile', '12 by 24 in porcelain':'tile', 'Ceramic 12 by 12 in, glossy':'tile', 'Porcelain wood-look plank':'tile', 'Oak-look LVP, 6 in plank':'lvp', 'Oak-look LVP, 7 in plank':'lvp', 'Sheet vinyl, basic':'vinyl',
     'Polyester carpet, 30 oz':'carpet', 'Nylon carpet, 40 oz':'carpet', 'Wool-blend carpet':'carpet', 'Contractor flat, white':'paint', 'Low-VOC eggshell':'paint', 'Premium scrubbable matte':'paint', 'Ceiling flat, white':'paint', 'Stain-blocking ceiling flat':'paint',
     'Satin brass pull, 5 in':'hardware', 'Matte black pull, 5 in':'hardware', 'Painted shaker, soft close':'cabinets', 'Stock flat-panel cabinets':'cabinets', 'Semi-custom shaker':'cabinets',
@@ -162,21 +164,31 @@
     'Pressure-balanced valve and trim':'valve', 'Standard device and plate':'device', 'Decora device and plate':'device', 'Screwless plate, USB outlet':'device',
     'Peel-and-stick tile':'backsplash', '3 by 6 in ceramic, white':'backsplash', 'Handmade-look tile':'backsplash', 'Laminate, square edge':'countertop', 'Stone-look laminate':'countertop', 'Quartz, eased edge':'countertop',
     'Toilet, 1.28 gpf':'toilet', 'Comfort height toilet':'toilet', 'Primed pine, 3.25 in':'baseboard', 'Primed pine, 5.25 in':'baseboard'};
-  CAT.push({comp:'floor', tier:'E', name:'Ceramic 12 by 12 in, glossy', price:1.9, per:'sq ft', img:''}, {comp:'floor', tier:'P', name:'Porcelain wood-look plank', price:5.2, per:'sq ft', img:''}, {comp:'cab', tier:'E', name:'Matte black pull, 5 in', price:6, per:'each', img:''});
   var RC = {'R-PT-WALL-SF':'walls', 'R-PT-CEIL-SF':'ceil', 'R-CB-REF-LF':'cab', 'R-CB-INST-LF':'cab', 'R-CB-CTL-LF':'ctop', 'R-CT-BACK-SF':'bspl', 'R-CT-TOP-SF':'ctop',
-    'R-CP-BASE-LF':'tr04', 'R-CP-DOOR-EA':'tr01', 'R-PL-FAU-EA':'fauc', 'R-PL-SHV-EA':'ba09', 'R-EL-DEV-EA':'dev'};
+    'R-CP-BASE-LF':'tr04', 'R-CP-DOOR-EA':'tr01', 'R-PL-FAU-EA':'fauc', 'R-PL-SHV-EA':'ba09', 'R-EL-DEV-EA':'dev',
+    'R-PL-VAN-EA':'ba01', 'R-EL-FIX-EA':'light', 'R-CP-EXD-EA':'entry', 'R-DW-PATCH-EA':'walls'};
   var rateComp = function(c){ return RC[c] || (c.indexOf('R-FL-') === 0 ? 'floor' : ''); };
   var art = function(k){ var n = KN[k] || ''; return (/^[aeiou]/i.test(n) || k === 'lvp' ? 'an ' : 'a ') + n; };
   function wrongPart(a){ var c = a.rate ? rateComp(a.rate) : ''; return !!(c && c !== a.comp); }
   var rateKind = function(a){ return RK[a.rate] ? RK[a.rate][1] : ''; };
-  var prodKind = function(p){ return p.kind || KIND_OF[p.name] || ''; };
+  var prodKind = function(p){
+    if(p.kind) return p.kind; if(KIND_OF[p.name]) return KIND_OF[p.name];
+    var n = String(p.name || '').toLowerCase(), c = p.comp;
+    if(c === 'bspl') return 'backsplash'; if(c === 'ctop') return 'countertop';
+    if(/lvp/.test(n)) return 'lvp'; if(/sheet vinyl/.test(n)) return 'vinyl'; if(/porcelain|ceramic|tile/.test(n)) return 'tile'; if(/carpet/.test(n)) return 'carpet';
+    if(/oak engineered|hardwood/.test(n)) return 'wood'; if(/faucet|sink/.test(n)) return 'faucet';   /* before "pull": a pull-down faucet is not hardware */
+    if(/\bpulls?\b(?!-)|knob|hinge/.test(n)) return 'hardware'; if(c === 'cab') return 'cabinets';
+    if(/paint|drywall/.test(n)) return 'paint'; if(/gpf|toilet|comfort height/.test(n)) return 'toilet';
+    if(/door|slab|bifold|six-panel|sidelight/.test(n)) return 'door'; if(/led|light|fixture|pendant|recessed/.test(n)) return 'light';
+    return '';
+  };
   function badProd(a, k){ var p = a.prods[k], rk = rateKind(a), pk; if(!p || p.use != null || !rk) return false; pk = prodKind(p); return !!(pk && pk !== rk); }
 
   function ratePick(a, done){
-    var u = unitOf(a), wt = compWT(a.comp), codes = Object.keys(RATES), cur = a.rate, oldKind = rateKind(a);
-    var fits = function(c){ return SHORT[RATES[c][4]] === u && rateComp(c) === a.comp; };
-    var why = function(c){ return rateComp(c) !== a.comp ? 'For ' + (rateComp(c) ? 'the ' + cs(rateComp(c)) : 'another part') + ', not the ' + cs(a.comp) : 'Priced ' + (RATES[c][4] === 'each' ? 'each' : 'per ' + RATES[c][4]) + ', not in ' + UNIT[u]; };
-    var row = function(c){ var r = RATES[c], ok = fits(c);
+    var u = unitOf(a), wt = compWT(a.comp), codes = Object.keys(RT()), cur = a.rate, oldKind = rateKind(a);
+    var fits = function(c){ return SHORT[RT()[c][4]] === u && rateComp(c) === a.comp; };
+    var why = function(c){ return rateComp(c) !== a.comp ? 'For ' + (rateComp(c) ? 'the ' + cs(rateComp(c)) : 'another part') + ', not the ' + cs(a.comp) : 'Priced ' + (RT()[c][4] === 'each' ? 'each' : 'per ' + RT()[c][4]) + ', not in ' + UNIT[u]; };
+    var row = function(c){ var r = RT()[c], ok = fits(c);
       return '<label class="asm-opt' + (ok ? '' : ' off') + '"><input type="radio" name="asm-r" value="' + c + '"' + (c === cur && ok ? ' checked' : '') + (ok ? '' : ' disabled') + '><span class="asm-opt-b"><b><code>' + c + '</code> ' + esc(r[0]) + (r[6] === 'allin' ? ' <span class="asm-allin">All-in</span>' : '') + '</b><small>' + (ok ? esc(r[1]) : why(c)) + '</small></span>' +
         '<span class="asm-opt-v">' + (r[2] == null ? '<span class="asm-miss">No rate yet</span>' : money(r[2]) + ' to ' + money(r[3])) + '<small>' + (r[4] === 'each' ? 'each' : 'per ' + r[4]) + '</small></span></label>'; };
     var fit = codes.filter(fits), rest = codes.filter(function(c){ return !fits(c); });
@@ -186,7 +198,7 @@
       '<div class="cta-row" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" class="btn btn-primary"' + (fit.length ? '' : ' disabled') + '>Link this rate</button></div></form>');
     d.classList.add('asm-pdlg'); RI.fillIcons(d);
     d.querySelector('#asm-rf').addEventListener('submit', function(e){ e.preventDefault(); var c = (d.querySelector('input[name=asm-r]:checked') || {}).value; if(!c){ C.toast('Pick a rate first.'); return; }
-      a.rate = c; a.allin = RATES[c][6] === 'allin'; if(a.allin) a.prods = {};
+      a.rate = c; a.allin = RT()[c][6] === 'allin'; if(a.allin) a.prods = {};
       var bad = ['E', 'S', 'P'].filter(function(k){ return badProd(a, k); }).map(function(k){ return TN[k]; });
       d.close(); C.toast('Linked ' + c + '.' + (bad.length ? ' ' + bad.join(', ') + (bad.length === 1 ? ' no longer fits' : ' no longer fit') + ': pick again.' : '')); done(); });
   }
@@ -196,9 +208,9 @@
     var all = catFor(a.comp), others = ASM.filter(function(o){ return o.comp === a.comp && o.code !== a.code; }), cur = a.prods[k];
     var fit = all.filter(function(p){ return !rk || prodKind(p) === rk; }), rest = all.filter(function(p){ return rk && prodKind(p) !== rk; });
     fit.sort(function(x, y){ return (x.tier === k ? 0 : 1) - (y.tier === k ? 0 : 1); });
-    var row = function(p, i, ok){ return '<label class="asm-opt' + (ok ? '' : ' off') + '"><input type="radio" name="asm-p" value="p' + i + '"' + (ok && cur && cur.name === p.name ? ' checked' : '') + (ok ? '' : ' disabled') + '>' + (p.img ? '<img src="../assets/img/' + p.img + '" alt="">' : '<span class="asm-noimg sm">' + RI.icon('image') + '</span>') +
+    var row = function(p, i, ok){ return '<label class="asm-opt' + (ok ? '' : ' off') + '"><input type="radio" name="asm-p" value="p' + i + '"' + (ok && cur && cur.name === p.name ? ' checked' : '') + (ok ? '' : ' disabled') + '>' + (asmImg(p) ? '<img src="' + asmImg(p) + '" alt="">' : '<span class="asm-noimg sm">' + RI.icon('image') + '</span>') +
         '<span class="asm-opt-b"><b>' + esc(p.name) + '</b><small>' + (ok ? 'Listed for ' + TN[p.tier] : 'A different job: ' + (KN[prodKind(p)] || 'another kind')) + '</small></span><span class="asm-opt-v">' + money(p.price) + '<small>' + (p.per === 'each' ? 'each' : 'per ' + p.per) + '</small></span></label>'; };
-    var d = C.dialog('Product for ' + TN[k], '<form id="asm-pf" class="asm-pick"><p class="small muted">From Products. Only <b>' + (KN[rk] || 'matching') + '</b> products, because the labour rate is <code>' + a.rate + '</code> ' + esc(RATES[a.rate][0]) + '. For a different kind of ' + esc(cs(a.comp)) + ', pick another job below.</p>' +
+    var d = C.dialog('Product for ' + TN[k], '<form id="asm-pf" class="asm-pick"><p class="small muted">From Products. Only <b>' + (KN[rk] || 'matching') + '</b> products, because the labour rate is <code>' + a.rate + '</code> ' + esc(RT()[a.rate][0]) + '. For a different kind of ' + esc(cs(a.comp)) + ', pick another job below.</p>' +
       '<div class="asm-opts">' + (fit.length ? fit.map(function(p){ return row(p, all.indexOf(p), true); }).join('') : '<p class="asm-none">No ' + (KN[rk] || '') + ' products yet. Add one in Products first.</p>') +
       (rest.length ? '<details class="asm-more"><summary>Show the other ' + rest.length + ' products for the ' + esc(cs(a.comp)) + '</summary>' + rest.map(function(p){ return row(p, all.indexOf(p), false); }).join('') + '</details>' : '') +
       '<p class="asm-opt-g">Or, for ' + TN[k] + '</p>' +
@@ -308,19 +320,25 @@
       var c = q('af-comp').value, u = compUnit(c);
       q('af-unit').innerHTML = RI.icon('lock', 'i-sm') + '<span>Measured in <b>' + UNIT[u] + '</b>, from the ' + esc(compShort(c)) + ' component in Room templates. Change it there.</span>';
       q('af-rooms').innerHTML = chips(c, null);
-      q('af-code').value = 'A-' + q('af-wt').value + '-' + compShort(c).replace(/[^A-Za-z]/g, '').slice(0, 4).toUpperCase() + '-' + u;
+      /* A suggested code is always free: A-CB-CABI-LF, then A-CB-CABI-LF-2 and so on */
+      var base = 'A-' + q('af-wt').value + '-' + compShort(c).replace(/[^A-Za-z]/g, '').slice(0, 4).toUpperCase() + '-' + u, cd0 = base, nn = 2;
+      while(byCode(cd0)) cd0 = base + '-' + nn++;
+      q('af-code').value = cd0;
       RI.fillIcons(q('af-unit')); RI.fillIcons(q('af-rooms'));
     }
     if(!edit){ q('af-wt').addEventListener('change', fillComp); q('af-comp').addEventListener('change', fillUnit); fillComp(); }
-    var err = function(id, msg){ var f = q(id).closest('.field'); f.classList.add('has-err'); f.querySelector('.err').textContent = msg; };
+    /* "invalid" is the class that shows a field's error line (styles.css .field.invalid .err); the message also goes to screen readers */
+    var err = function(id, msg){ var el = q(id), f = el.closest('.field'), e = f.querySelector('.err'); f.classList.add('invalid'); e.innerHTML = RI.icon('warn', 'i-sm') + '<span>' + esc(msg) + '</span>'; e.id = id + '-err';
+      if(el.matches('input, select, textarea')){ el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', e.id); } };
+    d.querySelector('#asm-form').addEventListener('input', function(e){ var f = e.target.closest('.field.invalid'); if(!f) return; f.classList.remove('invalid'); f.querySelector('.err').textContent = ''; e.target.removeAttribute('aria-invalid'); e.target.removeAttribute('aria-describedby'); });
     d.querySelector('#asm-form').addEventListener('submit', function(e){
       e.preventDefault();
-      d.querySelectorAll('.has-err').forEach(function(f){ f.classList.remove('has-err'); f.querySelector('.err').textContent = ''; });
+      d.querySelectorAll('.field.invalid').forEach(function(f){ f.classList.remove('invalid'); f.querySelector('.err').textContent = ''; var el = f.querySelector('[aria-invalid]'); if(el){ el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); } });
       var nm = q('af-name').value.trim(), rooms = Array.prototype.map.call(d.querySelectorAll('#af-rooms input:checked'), function(i){ return i.value; }), bad = false;
       if(!nm){ err('af-name', 'Give the job a name.'); bad = true; }
       if(!rooms.length){ err('af-rooms', d.querySelector('#af-rooms .asm-chip') ? 'Tick at least one room.' : 'Add this component to a room type in Room templates first.'); bad = true; }
       if(!edit){ var cd = q('af-code').value.trim().toUpperCase(); if(!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(cd)){ err('af-code', 'Letters, numbers and dashes only.'); bad = true; } else if(byCode(cd)){ err('af-code', 'An assembly already has this code.'); bad = true; } }
-      if(bad){ var f1 = d.querySelector('.has-err input, .has-err'); if(f1 && f1.focus) f1.focus(); return; }
+      if(bad){ var f1 = d.querySelector('.field.invalid input, .field.invalid select, .field.invalid textarea') || d.querySelector('.field.invalid'); if(f1){ f1.scrollIntoView({block:'center'}); if(f1.focus) f1.focus({preventScroll:true}); } return; }
       var fields = {name:nm, preset:q('af-preset').value, desc:q('af-desc').value.trim(), rooms:rooms, waste:+q('af-waste').value || 0, swap:q('af-swap').checked};
       if(edit){ Object.keys(fields).forEach(function(k){ a0[k] = fields[k]; }); d.close(); done(); return; }
       var c = q('af-comp').value, wt = q('af-wt').value, a = Object.assign({code:cd, trade:TRADE_OF[wt] || 'Other', comp:c, rate:'', qty:qtyFor(c),
@@ -388,7 +406,7 @@
         return '<div class="asm-slot other"><p class="asm-tier">' + TN[k] + '</p><p class="asm-oth">' + (o ? 'This goal picks another job here:' : 'This goal keeps it as is.') + '</p>' + (o ? '<a class="asm-olink" href="#/assemblies/' + o.code + '">' + esc(o.name) + RI.icon('arrow', 'i-sm') + '</a>' : '') + '<button type="button" class="asm-chg" data-act="prod" data-k="' + k + '">Change</button></div>'; }
       var bad = badProd(a, k);
       return '<div class="asm-slot' + (k === 'S' ? ' std' : '') + (bad ? ' bad' : '') + '"><p class="asm-tier">' + TN[k] + (a.swap ? ' <span class="asm-swap">Swap allowed</span>' : '') + '</p>' +
-        '<div class="asm-prod">' + (pr.img ? '<img src="../assets/img/' + pr.img + '" alt="">' : '<span class="asm-noimg">' + RI.icon('image') + '</span>') + '<div><b>' + esc(pr.name) + '</b><span>' + money(pr.price) + ' <small>' + (pr.per === 'each' ? 'each' : 'per ' + pr.per) + '</small></span></div></div>' +
+        '<div class="asm-prod">' + (asmImg(pr) ? '<img src="' + asmImg(pr) + '" alt="">' : '<span class="asm-noimg">' + RI.icon('image') + '</span>') + '<div><b>' + esc(pr.name) + '</b><span>' + money(pr.price) + ' <small>' + (pr.per === 'each' ? 'each' : 'per ' + pr.per) + '</small></span></div></div>' +
         (bad ? '<p class="asm-badp">' + RI.icon('warn', 'i-sm') + 'Not ' + art(rateKind(a)) + ' product. Pick again.</p>' : '') +
         '<button type="button" class="asm-chg" data-act="prod" data-k="' + k + '">' + (bad ? 'Pick again' : 'Change') + '</button></div>';
     };
