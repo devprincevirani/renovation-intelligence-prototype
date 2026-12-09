@@ -6,7 +6,28 @@
   var ROOT = html.getAttribute('data-root') || '';
   var PAGE = html.getAttribute('data-page') || '';
   RI.ROOT = ROOT;
-  RI.url = function(p){ return ROOT + p; };
+  /* ---------- Versions (user, Dec 8): main is the prototype with every approved change and loads with no v= in the
+     address. ?v=2 adds the v2 proposals for Sam; ?v=3 adds the v3 proposals on top of v2. The version lives in the
+     address only, never in the browser ("Always main"): a bookmark, a new tab or a pasted link without v= is main.
+     The old ?v2=1 link counts as ?v=2. Links and redirects inside the prototype carry the version (RI.keepV) ---------- */
+  RI.ver = (function(){
+    var s = location.search, m = /[?&]v=([23])(?=&|$)/.exec(s);
+    return m ? +m[1] : /[?&]v2=1(?=&|$)/.test(s) ? 2 : 1;
+  })();
+  /* Adds v=N to an address on this site, before any #. Leaves alone: main, addresses that already say v=, hash-only
+     links, files (images, styles, scripts, documents), mailto:, tel: and other sites */
+  RI.keepV = function(u){
+    if(RI.ver < 2 || u == null) return u;
+    u = String(u);
+    if(!u || u.charAt(0) === '#' || /^(mailto|tel|javascript|data|blob):/i.test(u)) return u || '?v=' + RI.ver;
+    if(/^([a-z][a-z0-9+.-]*:)?\/\//i.test(u)){ try { if(new URL(u, location.href).origin !== location.origin) return u; } catch(err){ return u; } }
+    var h = u.indexOf('#'), hash = h > -1 ? u.slice(h) : '', base = h > -1 ? u.slice(0, h) : u, q = base.indexOf('?');
+    var path = q > -1 ? base.slice(0, q) : base, query = q > -1 ? base.slice(q + 1) : '';
+    if(/\.(?!html?$)[a-z0-9]{2,5}$/i.test(path) || /(^|&)v=\d/.test(query)) return u;
+    query = query.split('&').filter(function(x){ return x && !/^v2=/.test(x); }).concat('v=' + RI.ver).join('&');
+    return path + '?' + query + hash;
+  };
+  RI.url = function(p){ return RI.keepV(ROOT + p); };
   RI.img = function(f){ return ROOT + 'assets/img/' + f; };
 
   /* ---------- Storage (wrapped: private windows can throw) ---------- */
@@ -17,6 +38,26 @@
     clearAll:function(){ try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('ri.') === 0) localStorage.removeItem(k); }); }catch(e){} }
   };
   RI.mode = function(){ return RI.store.get('mode', 'prelaunch'); };
+  /* Website > Pages (console, Dec 9): a public page's search and sharing values, set by staff (con.pageSeo, keyed by the
+     page's path such as "pricing/"), replace its own title, description and share image. The web address is kept for
+     the real build, where it moves the page; the prototype keeps its files where they are. Applied again on load, in
+     case a page script sets its own title */
+  (function(){
+    try {
+      var map = RI.store.get('con.pageSeo', null); if(!map) return;
+      var base = new URL(ROOT || './', location.href).pathname, p = location.pathname;
+      var key = (p.indexOf(base) === 0 ? p.slice(base.length) : '').replace(/index\.html$/, ''), o = map[key];
+      if(!o || /^(admin|app)\//.test(key)) return;
+      var meta = function(attr, name, val){ var m = doc.head.querySelector('meta[' + attr + '="' + name + '"]'); if(!val){ if(m && attr === 'property') m.remove(); return; } if(!m){ m = doc.createElement('meta'); m.setAttribute(attr, name); doc.head.appendChild(m); } m.setAttribute('content', val); };
+      var apply = function(){
+        if(o.title){ doc.title = o.title; meta('property', 'og:title', o.title); }
+        if(o.desc){ meta('name', 'description', o.desc); meta('property', 'og:description', o.desc); }
+        var img = o.img && !/^data:/.test(o.img) ? new URL(ROOT + 'assets/img/' + o.img, location.href).href : '';
+        if(img){ meta('property', 'og:image', img); meta('name', 'twitter:card', 'summary_large_image'); }
+      };
+      apply(); window.addEventListener('load', apply);
+    } catch(err){}
+  })();
   /* Funnel events (APP_FLOW 3, guide p76). Counted in this browser for the demo; the product counts them on the server */
   RI.track = function(name, props){
     var ev = RI.store.get('events', []); ev.push({e:name, at:Date.now(), page:location.pathname.replace(/.*prototype/, ''), p:props || null});
@@ -246,21 +287,25 @@
   })();
   if(RI.devTools) document.documentElement.classList.add('team');
 
-  /* ---------- Version 2 switch (user, Dec 7) ----------
-     v2 is what we propose to Sam (console Assemblies; View details on Check what we found). It shows only with ?v2=1 in
-     the address, like ?dev=1, for example /admin/?v2=1#/assemblies. Remembered in this browser; ?v2=0 turns it off.
-     Without it everyone sees main, the prototype itself. When Sam approves a v2 change it moves into main and loses its
-     switch (Dec 8: the blog changes and the one-number Room templates count). */
-  RI.v2 = (function(){
-    var on = false;
-    try {
-      var q = /[?&]v2=([01])\b/.exec(location.search);
-      if(q) localStorage.setItem('ri-v2', q[1]);
-      on = localStorage.getItem('ri-v2') === '1';
-    } catch(err){}
-    return on;
-  })();
+  /* ---------- Version switches (RI.ver, set at the top of this file) ----------
+     v2 is what we propose to Sam (console Assemblies; View details on Check what we found), for example
+     /admin/?v=2#/assemblies. v3 holds everything in v2 plus rates that include the product (Rates and Assemblies,
+     Dec 8). When Sam approves a change it moves into main and loses its switch (Dec 8: the blog changes and the
+     one-number Room templates count). */
+  RI.v2 = RI.ver >= 2;
+  RI.v3 = RI.ver >= 3;
   if(RI.v2) document.documentElement.classList.add('v2');
+  if(RI.v3) document.documentElement.classList.add('v3');
+  try { localStorage.removeItem('ri-v2'); } catch(err){}   /* the old remembered v2 switch: nothing is remembered now */
+  /* Links written into the pages (menus, footers, cards) get the version just before they are followed: a click, a
+     Ctrl or middle click into a new tab, the context menu, or the keyboard */
+  if(RI.ver > 1){
+    var tagV = function(e){
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if(!a || a.hasAttribute('download')) return;
+      var h = a.getAttribute('href'), n = RI.keepV(h); if(h && n !== h) a.setAttribute('href', n);
+    };
+    ['pointerdown', 'focusin', 'click', 'auxclick', 'contextmenu'].forEach(function(t){ document.addEventListener(t, tagV, true); });
+  }
 
   /* ---------- Team only: Fill sample data (user, Nov 2026) ----------
      A button beside Pages that fills the screen in front of you with sample data, so a demo needs no typing. A screen
@@ -330,10 +375,11 @@
       ['Quality', [['Check results', 'admin/#/checks', 'Lines held by the seven checks', 'shield'], ['Photo accuracy', 'admin/#/accuracy', 'Labelled photos and the score', 'eye']]],
       ['Rulebook', [['Rules and families', 'admin/#/rules', 'The rule registry by family', 'list'], ['One rule', 'admin/#/rules/CORE-01', 'Why it exists, values, tests and versions', 'list'], ['Condition sheets', 'admin/#/condition-sheets', 'Thresholds per component', 'sliders'], ['Room templates', 'admin/#/room-templates', 'What each room type holds', 'ruler']].concat(RI.v2 ? [['Assemblies', 'admin/#/assemblies', 'Jobs that join a rate and products', 'hammer'], ['One assembly', 'admin/#/assemblies/A-FL-TILE-SF', 'Its rate, a product per goal, the line maths', 'hammer']] : []).concat([['Packages and catalog', 'admin/#/packages', 'Goals and the 23 presets', 'tag']])],
       ['Pricing', [['Regions', 'admin/#/regions', 'US regions, and whose rates each state uses', 'pin'], ['Rates', 'admin/#/rates', 'Low and High per line', 'file'], ['Products', 'admin/#/products', 'The product library by tier', 'tag']]],
-      ['Content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file'], ['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil']]],
+      ['Website', [['SEO', 'admin/#/pages', 'SEO title, meta description, URL slug and image of each public page', 'search'], ['Area pages', 'admin/#/area-pages', 'The public page for each area', 'pin'], ['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil'], ['Brand and theme', 'admin/#/brand', 'Colours, fonts and tag colours', 'image']]],
+      ['App content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file']]],
       ['Changes', [['Publish queue', 'admin/#/publish', 'Drafts waiting for Sam', 'refresh'], ['Back-tests', 'admin/#/backtests', 'Replay houses after a change', 'clock'], ['Back-test report', 'admin/#/go/backtest', 'One finished run, house by house', 'clock']]],
       ['Customers', [['Contacts and feedback', 'admin/#/feedback', 'Feedback and the updates list', 'mail'], ['Funnel', 'admin/#/funnel', 'Where people leave', 'sliders'], ['Referrals', 'admin/#/referrals', 'Rewards to review, settings', 'share']]],
-      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['AI model', 'admin/#/ai-model', 'The platform and model that read the photos', 'ai'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console'], ['Failed jobs', 'admin/#/jobs', 'Photo checks and emails that still failed', 'warn']]]
+      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['Plans and offers', 'admin/#/plans', 'The free room, prices and sign-up', 'tag'], ['Emails', 'admin/#/emails', 'The automatic emails to homeowners', 'mail'], ['AI model', 'admin/#/ai-model', 'The platform and model that read the photos', 'ai'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console'], ['Failed jobs', 'admin/#/jobs', 'Photo checks and emails that still failed', 'warn']]]
     ]},
     {key:'other', name:'Shared view', icon:'share', sections:[
       ['Shared view', [['Shared estimate', 'app/#/go/open/share', 'Read only, as the person it was sent to sees it', 'eye', 'homeowner'], ['Share link not valid', 's/?t=nope', 'What a dead share link shows', 'share']]]

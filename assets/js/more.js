@@ -27,7 +27,7 @@
     if(used){
       box.closest('.acc-center').classList.add('fx-wrap'); box.classList.add('fx-card');
       box.innerHTML = '<div class="fx-in">' + RI.fxTop('Staff invite', '', 'ticket', {stamp:'Used'}) + '<div class="fx-body"><div class="fx-head"><h1>This invite was already used</h1><p class="muted">The account for</p><span class="fx-email">' + RI.icon('mail','i-sm') + RI.esc(inv.email) + '</span><p class="muted">is set up. Log in to open the console.</p></div><a class="btn btn-primary btn-block btn-lg" href="../login/?email=' + encodeURIComponent(inv.email) + '">Log in ' + RI.icon('arrow','i-sm i-arrow') + '</a><a class="fx-demo" href="?t=demo-staff&reset=1" id="inv-reset">Demo: reset this invite</a></div></div>'; RI.fillIcons(box); RI.fillArt(box);
-      $('inv-reset').addEventListener('click', function(e){ e.preventDefault(); RI.store.del('invite.' + t + '.used'); location.href = '?t=' + t; }); return;
+      $('inv-reset').addEventListener('click', function(e){ e.preventDefault(); RI.store.del('invite.' + t + '.used'); location.href = RI.keepV('?t=' + t); }); return;
     }
     /* The invite as a ticket from Sam, what the role can and cannot do, then a short form */
     var exp = new Date(Date.now() + 6 * 86400000).toLocaleDateString('en-US', {month:'long', day:'numeric'});
@@ -70,7 +70,7 @@
         RI.users.put({email:inv.email, pw:F.hash(p1.value), type:'Staff', role:'staff', verified:true, at:Date.now()});
         RI.store.set('invite.' + t + '.used', Date.now());
         RI.store.set('session', {role:'staff', name:n.value.trim(), email:inv.email, type:'Staff', demo:false, at:Date.now()});
-        location.href = '../admin/';
+        location.href = RI.keepV('../admin/');
       }, 800);
     });
   }
