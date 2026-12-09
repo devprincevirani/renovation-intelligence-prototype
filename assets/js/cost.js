@@ -3,8 +3,11 @@
    Prototype note: in the real build these pages are rendered on the server (docs/SEO_CONVERSION.md section 3). */
 (function(){
   var RI = window.RI, doc = document, main = doc.getElementById('main');
-  var area = main.getAttribute('data-area'), type = main.getAttribute('data-type');
+  var type = main.getAttribute('data-type');
   var R = RI.url(''), P = RI.form.params();
+  /* An area: its own folder (data-area) or the shared page for areas added in the console (data-area-page, ?a=key) */
+  var area = main.getAttribute('data-area') || (main.hasAttribute('data-area-page') ? (P.a || '') : null);
+  var src = function(v){ return /^data:/.test(v || '') ? v : RI.img(v); };
 
   function faq(title, list){
     return '<div class="stack" style="gap:8px"><h2 style="margin-bottom:10px">' + title + '</h2><div class="faq">' + list.map(function(q){ return '<details><summary>' + q[0] + '</summary><div class="a"><p>' + q[1] + '</p></div></details>'; }).join('') + '</div></div>';
@@ -66,21 +69,21 @@
       e.preventDefault();
       var t = fType.value, a = fArea.value;
       if(!t && !a){ hint.textContent = 'Choose a house type, an area, or both.'; fType.focus(); return; }
-      location.href = RI.keepV(a ? R + 'renovation-cost/' + a + '/' + (t ? '?type=' + t : '') : R + 'renovation-cost/house-types/' + t + '/');
+      location.href = a ? RI.areaUrl(a, t ? 'type=' + t : '') : RI.keepV(R + 'renovation-cost/house-types/' + t + '/');
     });
     /* Map with an info panel */
     var mapHost = doc.getElementById('map'), infoEl = doc.getElementById('map-info');
     function info(k){
       var a = RI.AREAS[k];
-      infoEl.innerHTML = '<div class="mi-h"><b>' + a.name + '</b><span>' + a.county + '</span></div><p>' + a.blurb + '</p><p class="mi-types">' + a.types.map(function(t){ return '<span>' + RI.TYPES[t].name + '</span>'; }).join('') + '</p><a class="textlink" href="' + k + '/">See costs in ' + a.name + ' ' + RI.icon('arrow','i-sm') + '</a>';
+      infoEl.innerHTML = '<div class="mi-h"><b>' + a.name + '</b><span>' + a.county + '</span></div><p>' + a.blurb + '</p><p class="mi-types">' + a.types.map(function(t){ return '<span>' + RI.TYPES[t].name + '</span>'; }).join('') + '</p><a class="textlink" href="' + RI.areaUrl(k) + '">See costs in ' + a.name + ' ' + RI.icon('arrow','i-sm') + '</a>';
       RI.CostMap.mark(mapHost, k);
     }
     RI.CostMap.render(mapHost, info);
-    info('livonia');
+    var first = RI.AREAS.livonia ? 'livonia' : Object.keys(RI.AREAS)[0]; if(first) info(first);
 
     doc.getElementById('hub-areas').innerHTML = Object.keys(RI.AREAS).map(function(k){
       var a = RI.AREAS[k];
-      return '<a class="area-row" href="' + k + '/"><img src="' + RI.img(a.img) + '" alt="" loading="lazy" width="96" height="72"><div><h3>' + a.name + '</h3><span class="county">' + a.county + '</span></div><p>' + a.blurb + '</p><span class="go">See costs' + RI.icon('arrow','i-sm') + '</span></a>';
+      return '<a class="area-row" href="' + RI.areaUrl(k) + '"><img src="' + src(a.img) + '" alt="" loading="lazy" width="96" height="72"><div><h3>' + a.name + '</h3><span class="county">' + a.county + '</span></div><p>' + a.blurb + '</p><span class="go">See costs' + RI.icon('arrow','i-sm') + '</span></a>';
     }).join('');
     doc.getElementById('hub-types').innerHTML = Object.keys(RI.TYPES).map(function(k){ return typeCard(k); }).join('');
     RI.Drawing.bind(doc.getElementById('hub-types'));
@@ -88,38 +91,50 @@
     RI.TypicalVsYours.render(doc.getElementById('hub-tvy'));
   }
 
-  /* ---------- Area page ---------- */
-  if(area){
-    var a = RI.AREAS[area], want = P.type && RI.TYPES[P.type] ? P.type : null;
+  /* ---------- Area page ----------
+     Built from the area's data: data.js for the five first areas, with what staff change in Website > Area pages on top
+     (site.js, RI.AREAS_ALL): name, region line, photo, opening, house types, questions and search values */
+  if(area !== null){
+    var a = (RI.AREAS_ALL || RI.AREAS)[area];
+    if(!a){
+      main.innerHTML = '<div class="page-head"><div class="wrap">' + crumbs([['Renovation cost','renovation-cost/'],['Area not found']]) + '<h1>We could not find this area</h1><p class="lede">It may have a new address. See every area on the renovation cost page.</p><div class="cta-row"><a class="btn btn-primary" href="' + R + 'renovation-cost/">All areas</a></div></div></div>';
+    } else {
+    var want = P.type && RI.TYPES[P.type] ? P.type : null, where = a.name + (a.st ? ', ' + a.st : '');
     var typesShown = want && a.types.indexOf(want) < 0 ? [want].concat(a.types.slice(0, 2)) : a.types;
-    var nearby = Object.keys(RI.AREAS).filter(function(k){ return k !== area; }).map(function(k){ return '<a href="' + R + 'renovation-cost/' + k + '/">' + RI.AREAS[k].name + '</a>'; }).join('') + '<a href="' + R + 'renovation-cost/">All areas</a>';
+    var nearby = Object.keys(RI.AREAS).filter(function(k){ return k !== area; }).map(function(k){ return '<a href="' + RI.areaUrl(k) + '">' + RI.AREAS[k].name + '</a>'; }).join('') + '<a href="' + R + 'renovation-cost/">All areas</a>';
+    /* What search and a shared link show: written in the console, else the automatic title and description */
+    (function(){
+      var auto = RI.areaSeoAuto(a), sv = a.seo || {}, t = sv.title || auto.title, d = sv.desc || auto.desc, im = sv.img || (/^data:/.test(a.img || '') ? '' : a.img);
+      var meta = function(attr, name, val){ var m = doc.head.querySelector('meta[' + attr + '="' + name + '"]'); if(!m){ m = doc.createElement('meta'); m.setAttribute(attr, name); doc.head.appendChild(m); } m.setAttribute('content', val); };
+      doc.title = t; meta('name', 'description', d); meta('property', 'og:title', t); meta('property', 'og:description', d);
+      if(im){ meta('property', 'og:image', new URL(RI.img(im), location.href).href); meta('name', 'twitter:card', 'summary_large_image'); }
+    })();
     main.innerHTML =
-      '<div class="page-head" style="border-bottom:0;padding-bottom:24px"><div class="wrap">' + crumbs([['Renovation cost','renovation-cost/'],[a.name + ', MI']]) +
-      '<h1>Renovation cost in ' + a.name + ', MI</h1><p class="lede">What ' + a.name + ' houses most often need, and how to get a Low and a High for yours, free.</p><p class="small muted">' + a.county + ', Michigan <span class="state state-sample">Sample page content</span></p>' +
+      '<div class="page-head" style="border-bottom:0;padding-bottom:24px"><div class="wrap">' + crumbs([['Renovation cost','renovation-cost/'],[where]]) +
+      '<h1>Renovation cost in ' + where + '</h1><p class="lede">What ' + a.name + ' houses most often need, and how to get a Low and a High for yours, free.</p><p class="small muted">' + RI.esc(a.region || '') + ' <span class="state state-sample">Sample page content</span></p>' +
+      (a.live === false ? '<p class="notice notice-info" style="display:flex;max-width:44rem">' + RI.icon('info') + '<span><b>Not on the website yet.</b> Only people with this address can see this page.</span></p>' : '') +
       (want ? '<p class="notice notice-info" style="display:flex;max-width:44rem">' + RI.icon('info') + '<span>Showing ' + a.name + ' for a <b>' + RI.TYPES[want].name.toLowerCase() + '</b>. Its drawing and typical work are highlighted below.</span></p>' : '') + '</div></div>' +
-      '<div class="wrap area-hero"><div class="ph"><img src="' + RI.img(a.img) + '" alt="' + a.alt + '" width="' + a.w + '" height="' + a.h + '" fetchpriority="high"></div><p class="credit">' + a.cap + '</p></div>' +
+      '<div class="wrap area-hero"><div class="ph"><img src="' + src(a.img) + '" alt="' + RI.esc(a.alt || '') + '"' + (a.w ? ' width="' + a.w + '" height="' + a.h + '"' : '') + ' fetchpriority="high"></div>' + (a.cap ? '<p class="credit">' + a.cap + '</p>' : '') + '</div>' +
       '<section style="padding-top:clamp(40px,5vw,64px)"><div class="wrap area-grid"><div class="stack" style="gap:56px;min-width:0">' +
-        '<div class="prose"><h2>Houses in ' + a.name + '</h2>' + a.intro.map(function(p){ return '<p>' + p + '</p>'; }).join('') + '</div>' +
+        '<div class="prose"><h2>Houses in ' + a.name + '</h2>' + (a.intro || []).map(function(p){ return '<p>' + RI.esc(p) + '</p>'; }).join('') + '</div>' +
         '<div class="stack" style="gap:18px"><h2>House types common in ' + a.name + '</h2><div class="type-grid sm" id="ar-types">' + typesShown.map(function(k){ return typeCard(k, true); }).join('') + '</div></div>' +
         block('What your estimate prices', 'Every job below is priced for your house, from your photos. Not an area average.', 'ar-rates') +
         block('A typical range is wide. Yours is not.', '', 'ar-tvy') +
-        faq('Questions about ' + a.name, [
-          ['What does it cost to renovate a ranch in ' + a.name + '?','It depends on what the house needs and how far you go, so we do not give an area average. Your house gets its own Low and High from its own photos, free, with the unknowns listed apart.'],
-          ['Why is the range wide on some lines?','A range widens when we know less about a line, for example a size taken from a typical room instead of your measurement. Adding the room size narrows it.'],
-          ['Do you cover the roof and furnace?','As guidance only: what to look for, a typical lifespan, and a reminder to have it inspected. They are never part of the price.']]) +
+        faq('Questions about ' + a.name, (a.faq && a.faq.length ? a.faq : RI.areaFaqDefault(a.name)).map(function(q){ return [RI.esc(q[0]), RI.esc(q[1])]; })) +
         '<div class="stack" style="gap:12px"><h2 style="font-size:1.3rem">Other areas</h2><nav class="chips" aria-label="Other areas">' + nearby + '</nav></div>' +
       '</div>' + side(a.name) + '</div></section>' + closing('Get a range for one specific house in ' + a.name + '.');
     if(want){ var c = main.querySelector('.type-card[data-type="' + want + '"]'); if(c) c.classList.add('picked'); }
     RI.Drawing.bind(doc.getElementById('ar-types'));
     RI.RateExplorer.render(doc.getElementById('ar-rates'), {id:'area', where:a.name});
     RI.TypicalVsYours.render(doc.getElementById('ar-tvy'), {where:a.name});
+    }
   }
 
   /* ---------- House type page ---------- */
   if(type){
     var t = RI.TYPES[type];
     var others = Object.keys(RI.TYPES).filter(function(k){ return k !== type; }).map(function(k){ return '<a href="' + R + 'renovation-cost/house-types/' + k + '/">' + RI.TYPES[k].name + '</a>'; }).join('');
-    var areas = Object.keys(RI.AREAS).filter(function(k){ return RI.AREAS[k].types.indexOf(type) > -1; }).map(function(k){ return '<a href="' + R + 'renovation-cost/' + k + '/?type=' + type + '">' + RI.AREAS[k].name + '</a>'; }).join('');
+    var areas = Object.keys(RI.AREAS).filter(function(k){ return RI.AREAS[k].types.indexOf(type) > -1; }).map(function(k){ return '<a href="' + RI.areaUrl(k, 'type=' + type) + '">' + RI.AREAS[k].name + '</a>'; }).join('');
     main.innerHTML =
       '<div class="page-head" style="border-bottom:0;padding-bottom:24px"><div class="wrap">' + crumbs([['Renovation cost','renovation-cost/'],['House types','renovation-cost/#types'],[t.name]]) +
       '<h1>Cost to renovate a ' + t.name.toLowerCase() + '</h1><p class="lede">' + t.short + ' What these houses usually need, and the products they usually get.</p><p><span class="state state-sample">Sample page content</span></p></div></div>' +

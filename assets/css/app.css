@@ -787,7 +787,7 @@ input[readonly].input{background:var(--sunken);color:var(--muted)}
 .hs-n b{font-weight:500;transition:opacity var(--fast)}
 .hs-card.ok .hs-n{background:var(--deep-forest);color:#fff}
 .hs-card.ok .hs-n b{opacity:0}.hs-card.ok .hs-n .i{opacity:1;transform:none}
-.hs-req{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#815E3A;background:rgba(161,125,88,.12);border-radius:4px;padding:4px 9px;white-space:nowrap;transition:opacity var(--base)}
+.hs-req{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--hl-text);background:rgba(161,125,88,.12);border-radius:4px;padding:4px 9px;white-space:nowrap;transition:opacity var(--base)}
 .hs-card.ok .hs-req{opacity:0}
 .hs-b{display:grid;gap:16px;padding:16px}
 .hs-b .field{align-content:start}
@@ -837,7 +837,7 @@ input[readonly].input{background:var(--sunken);color:var(--muted)}
 .rooms-prev>p{display:flex;gap:6px;align-items:center;margin:0}
 .rooms-prev ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .rooms-prev li{font-size:.82rem;font-weight:500;padding:5px 10px;border-radius:8px;background:var(--raised);border:1px solid var(--border)}
-.rooms-prev li.new{animation:chip-in .45s var(--ease-out);border-color:var(--bronze);color:#815E3A}
+.rooms-prev li.new{animation:chip-in .45s var(--ease-out);border-color:var(--bronze);color:var(--hl-text)}
 @keyframes chip-in{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 
 /* Basement: four cross-section cards */
@@ -963,7 +963,7 @@ body:has(.wiz-bar) .demo-fab{bottom:calc(96px + env(safe-area-inset-bottom,0px))
 .ns-rl .ns-bar{position:absolute;left:24%;right:30%;top:8px;height:3px;border-radius:2px;background:var(--bronze);transform-origin:left;animation:ns-grow .8s var(--ease-out) .7s both}
 .ns-rl .ns-bar::before,.ns-rl .ns-bar::after{content:"";position:absolute;top:-5px;width:2px;height:13px;background:var(--bronze);border-radius:1px}
 .ns-rl .ns-bar::before{left:0}.ns-rl .ns-bar::after{right:0}
-.ns-rl .ns-lo,.ns-rl .ns-hi{position:absolute;top:18px;font-size:.66rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#815E3A}
+.ns-rl .ns-lo,.ns-rl .ns-hi{position:absolute;top:18px;font-size:.66rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--hl-text)}
 .ns-rl .ns-lo{left:24%;transform:translateX(-50%)}.ns-rl .ns-hi{right:30%;transform:translateX(50%)}
 @keyframes ns-grow{from{transform:scaleX(0)}}
 /* Wider: three stages side by side, joined left to right */
@@ -1014,7 +1014,7 @@ body:has(.wiz-bar) .demo-fab{bottom:calc(96px + env(safe-area-inset-bottom,0px))
   .wzm-row{display:flex;align-items:center;gap:10px}
   .wzm-ic{flex:none;width:34px;height:34px;border-radius:4px;display:grid;place-items:center;background:var(--deep-forest);color:#fff}
   .wzm-t{display:grid;line-height:1.15;min-width:0}
-  .wzm-t small{font-size:.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#815E3A}
+  .wzm-t small{font-size:.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--hl-text)}
   .wzm-t b{font-size:1rem;font-weight:600}
   .wzm-next{margin-left:auto;font-size:.76rem;color:var(--muted);white-space:nowrap}
   .wzm-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
@@ -1904,7 +1904,7 @@ button.tz-more{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 .rpt h3{display:flex;justify-content:space-between;gap:12pt;margin:10pt 0 3pt;font-size:10.5pt;break-after:avoid}
 .rpt p{margin:0 0 3pt}
 .rpt-head{display:flex;justify-content:space-between;gap:16pt;align-items:flex-end;padding-bottom:8pt;border-bottom:2pt solid var(--deep-forest)}
-.rpt-k{font-size:8.5pt;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#815E3A}
+.rpt-k{font-size:8.5pt;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--hl-text)}
 .rpt-meta{flex:none;text-align:right;font-size:9pt;white-space:nowrap}
 .rpt-ns{color:#777;font-style:italic}
 .rpt-tag{display:inline-block;padding:1pt 5pt;border:1pt dashed #888;font-size:8.5pt}
@@ -2391,7 +2391,7 @@ dialog.ed-dlg{border-radius:var(--r-lg)}
 .rr-how b{font-size:.95rem}
 .rr-how li>span:last-child{line-height:1.45;color:var(--muted)}
 .rr-eg{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;border-radius:var(--r-md);background:#FBF7F0;border:1px dashed rgba(161,125,88,.5)}
-.rr-eg-k{flex:none;margin-top:2px;padding:2px 8px;border-radius:3px;background:rgba(161,125,88,.16);color:#815E3A;font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.rr-eg-k{flex:none;margin-top:2px;padding:2px 8px;border-radius:3px;background:rgba(161,125,88,.16);color:var(--hl-text);font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .rr-eg p{margin:0;font-size:.9rem;line-height:1.5}
 /* 4. Your friends: who, the amount, a step bar, and what happens next */
 .rr-lh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}

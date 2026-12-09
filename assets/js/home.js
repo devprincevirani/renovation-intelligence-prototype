@@ -103,7 +103,7 @@
   /* ---------- Areas strip ---------- */
   doc.getElementById('areas-strip').innerHTML = Object.keys(RI.AREAS).map(function(k){
     var a = RI.AREAS[k];
-    return '<a class="area-card" href="renovation-cost/' + k + '/"><img src="' + RI.img(a.img) + '" alt="" loading="lazy" width="' + a.w + '" height="' + a.h + '"><span class="t"><h3>' + a.name + '</h3><span>' + a.county + '</span><span class="go">See costs' + RI.icon('arrow','i-sm') + '</span></span></a>';
+    return '<a class="area-card" href="' + RI.areaUrl(k) + '"><img src="' + (/^data:/.test(a.img) ? a.img : RI.img(a.img)) + '" alt="" loading="lazy"' + (a.w ? ' width="' + a.w + '" height="' + a.h + '"' : '') + '><span class="t"><h3>' + a.name + '</h3><span>' + a.county + '</span><span class="go">See costs' + RI.icon('arrow','i-sm') + '</span></span></a>';
   }).join('');
 
   /* ---------- What you get: three range lines from the sample house ---------- */
