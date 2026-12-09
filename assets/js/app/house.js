@@ -342,9 +342,13 @@
     var unk = []; est.rooms.forEach(function(r){ r.items.forEach(function(it){ if(RI.isHeld(it)) unk.push([r, it]); }); });
     /* Pro plan (client, Nov 27): a credit opens the house; with none left the user may buy one more, never automatically */
     var paid = h.paid || h.trialOpen || h.proOpen, pro = A.proOn(), credit = !paid && pro && A.proLeft() > 0, buy = !paid && pro && !credit;
-    /* The open room: the kitchen when the house has one (user, Nov 2026: it has the most to show), else the largest
-       share of the Standard total */
-    var open = est.rooms.filter(function(r){ return r.key === 'kitchen'; })[0] || est.rooms.slice().sort(function(a, b){ return RI.totals('S', {}, b.key).high - RI.totals('S', {}, a.key).high; })[0];
+    /* The open room (Sam's meeting, Dec 8, C3): the room type Sam picks in the console (Admin > Plans and offers, "Free
+       room"; con.freeRoom), the kitchen when none is picked. A house without that room opens the room with
+       the largest share of the Standard total. FREE_KEY maps a room type to the estimate's room keys */
+    var FREE_KEY = {bedroom:'bedrooms', 'primary-bath':'primarybath', 'secondary-bath':'hallbath', 'half-bath':'halfbath'};
+    var freeType = RI.store.get('con.freeRoom', 'kitchen') || 'kitchen';
+    var freeKey = FREE_KEY[freeType] || (/^(ext-|roof$|garage$|driveway$|deck$|patio$|porch$|yard$|pool$|accessory$)/.test(freeType) ? 'exterior' : freeType);
+    var open = est.rooms.filter(function(r){ return r.key === freeKey; })[0] || est.rooms.slice().sort(function(a, b){ return RI.totals('S', {}, b.key).high - RI.totals('S', {}, a.key).high; })[0];
     /* the numbers of the version on screen, kept so a later correction can file them under Versions */
     var curV = {v:h.version || 1, at:(h.run || {}).start || h.created, photos:A.photoCount(h), sizes:Object.keys(h.sizes || {}).length, E:[T.E.low, T.E.high], S:[T.S.low, T.S.high], P:[T.P.low, T.P.high]};
     if(!h.shown || h.shown.v !== curV.v || h.shown.S[0] !== curV.S[0] || h.shown.S[1] !== curV.S[1] || h.shown.photos !== curV.photos){ h.shown = curV; A.put(h); }

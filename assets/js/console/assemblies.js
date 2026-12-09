@@ -24,7 +24,10 @@
   var compWT = function(k){ return cat(k)[2]; };
   var compUnit = function(k){ return cat(k)[3] || 'EA'; };
   var compRooms = function(k){ var t = C.get('rtpl', {}) || {}; return Object.keys(t).filter(function(r){ return (t[r].items || []).some(function(x){ return x.k === k; }); }).map(function(r){ return t[r].name; }); };
-  var compsOf = function(wt){ return Object.keys(C.CATALOG || {}).filter(function(k){ return C.CATALOG[k][2] === wt && C.CATALOG[k][3]; }); };
+  /* The components an assembly can be for: only those in at least one room template (user, Dec 9), so no assembly is
+     made for a part no room has. Adding a component to a room template in Room templates makes it show here */
+  var inTemplates = function(){ var t = C.get('rtpl', {}) || {}, s = {}; Object.keys(t).forEach(function(r){ (t[r].items || []).forEach(function(x){ s[x.k] = 1; }); }); return s; };
+  var compsOf = function(wt){ var used = inTemplates(); return Object.keys(C.CATALOG || {}).filter(function(k){ return C.CATALOG[k][2] === wt && C.CATALOG[k][3] && used[k]; }); };
   var TRADE_OF = {FL:'Flooring', PT:'Painting', CB:'Cabinets and counters', CT:'Cabinets and counters', TR:'Doors and trim', PL:'Plumbing', BA:'Bathroom', EL:'Electrical', AP:'Appliances', EX:'Exterior', BS:'Basement'};
   var tradeOf = function(a){ return TRADE_OF[compWT(a.comp)] || 'Other'; };
   var qtyFor = function(k){ var u = compUnit(k); return u === 'SF' ? '1.0 × ' + cs(k) + ' area' : u === 'LF' ? '1.0 × ' + cs(k) + ' length' : '1 per ' + cs(k); };
@@ -293,7 +296,7 @@
   function addForm(a0, done){
     var edit = !!a0, live = edit && !a0.draft;
     var sec = function(n, title, body){ return '<section class="pf-sec"><h3 class="pf-h"><span>' + n + '</span>' + title + '</h3>' + body + '</section>'; };
-    var wts = Object.keys(WT), wt0 = edit ? compWT(a0.comp) : 'CT';
+    var wts = Object.keys(WT).filter(function(w){ return compsOf(w).length; }), wt0 = edit ? compWT(a0.comp) : wts.indexOf('CT') > -1 ? 'CT' : wts[0];
     var chips = function(c, on){ var rs = compRooms(c); return !rs.length ? '<p class="asm-none">No room template has this component yet. Add it to a room type in Room templates first.</p>' : rs.map(function(r){ return '<label class="asm-chip"><input type="checkbox" value="' + esc(r) + '"' + (!on || on.indexOf(r) > -1 ? ' checked' : '') + '><span>' + RI.icon('check', 'i-sm') + esc(r) + '</span></label>'; }).join(''); };
     var presetOpts = function(wt, cur){ var l = presetsFor(wt); return l.length ? l.map(function(p){ return '<option value="' + p[0] + '"' + (p[0] === cur ? ' selected' : '') + '>' + p[0] + ' &middot; ' + esc(p[1]) + '</option>'; }).join('') : '<option value="">No preset for this work type yet</option>'; };
     var where = edit ?

@@ -38,6 +38,26 @@
     clearAll:function(){ try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('ri.') === 0) localStorage.removeItem(k); }); }catch(e){} }
   };
   RI.mode = function(){ return RI.store.get('mode', 'prelaunch'); };
+  /* Website > Pages (console, Dec 9): a public page's search and sharing values, set by staff (con.pageSeo, keyed by the
+     page's path such as "pricing/"), replace its own title, description and share image. The web address is kept for
+     the real build, where it moves the page; the prototype keeps its files where they are. Applied again on load, in
+     case a page script sets its own title */
+  (function(){
+    try {
+      var map = RI.store.get('con.pageSeo', null); if(!map) return;
+      var base = new URL(ROOT || './', location.href).pathname, p = location.pathname;
+      var key = (p.indexOf(base) === 0 ? p.slice(base.length) : '').replace(/index\.html$/, ''), o = map[key];
+      if(!o || /^(admin|app)\//.test(key)) return;
+      var meta = function(attr, name, val){ var m = doc.head.querySelector('meta[' + attr + '="' + name + '"]'); if(!val){ if(m && attr === 'property') m.remove(); return; } if(!m){ m = doc.createElement('meta'); m.setAttribute(attr, name); doc.head.appendChild(m); } m.setAttribute('content', val); };
+      var apply = function(){
+        if(o.title){ doc.title = o.title; meta('property', 'og:title', o.title); }
+        if(o.desc){ meta('name', 'description', o.desc); meta('property', 'og:description', o.desc); }
+        var img = o.img && !/^data:/.test(o.img) ? new URL(ROOT + 'assets/img/' + o.img, location.href).href : '';
+        if(img){ meta('property', 'og:image', img); meta('name', 'twitter:card', 'summary_large_image'); }
+      };
+      apply(); window.addEventListener('load', apply);
+    } catch(err){}
+  })();
   /* Funnel events (APP_FLOW 3, guide p76). Counted in this browser for the demo; the product counts them on the server */
   RI.track = function(name, props){
     var ev = RI.store.get('events', []); ev.push({e:name, at:Date.now(), page:location.pathname.replace(/.*prototype/, ''), p:props || null});
@@ -355,10 +375,11 @@
       ['Quality', [['Check results', 'admin/#/checks', 'Lines held by the seven checks', 'shield'], ['Photo accuracy', 'admin/#/accuracy', 'Labelled photos and the score', 'eye']]],
       ['Rulebook', [['Rules and families', 'admin/#/rules', 'The rule registry by family', 'list'], ['One rule', 'admin/#/rules/CORE-01', 'Why it exists, values, tests and versions', 'list'], ['Condition sheets', 'admin/#/condition-sheets', 'Thresholds per component', 'sliders'], ['Room templates', 'admin/#/room-templates', 'What each room type holds', 'ruler']].concat(RI.v2 ? [['Assemblies', 'admin/#/assemblies', 'Jobs that join a rate and products', 'hammer'], ['One assembly', 'admin/#/assemblies/A-FL-TILE-SF', 'Its rate, a product per goal, the line maths', 'hammer']] : []).concat([['Packages and catalog', 'admin/#/packages', 'Goals and the 23 presets', 'tag']])],
       ['Pricing', [['Regions', 'admin/#/regions', 'US regions, and whose rates each state uses', 'pin'], ['Rates', 'admin/#/rates', 'Low and High per line', 'file'], ['Products', 'admin/#/products', 'The product library by tier', 'tag']]],
-      ['Content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file'], ['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil']]],
+      ['Website', [['SEO', 'admin/#/pages', 'SEO title, meta description, URL slug and image of each public page', 'search'], ['Area pages', 'admin/#/area-pages', 'The public page for each area', 'pin'], ['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil'], ['Brand and theme', 'admin/#/brand', 'Colours, fonts and tag colours', 'image']]],
+      ['App content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file']]],
       ['Changes', [['Publish queue', 'admin/#/publish', 'Drafts waiting for Sam', 'refresh'], ['Back-tests', 'admin/#/backtests', 'Replay houses after a change', 'clock'], ['Back-test report', 'admin/#/go/backtest', 'One finished run, house by house', 'clock']]],
       ['Customers', [['Contacts and feedback', 'admin/#/feedback', 'Feedback and the updates list', 'mail'], ['Funnel', 'admin/#/funnel', 'Where people leave', 'sliders'], ['Referrals', 'admin/#/referrals', 'Rewards to review, settings', 'share']]],
-      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['AI model', 'admin/#/ai-model', 'The platform and model that read the photos', 'ai'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console'], ['Failed jobs', 'admin/#/jobs', 'Photo checks and emails that still failed', 'warn']]]
+      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['Plans and offers', 'admin/#/plans', 'The free room, prices and sign-up', 'tag'], ['Emails', 'admin/#/emails', 'The automatic emails to homeowners', 'mail'], ['AI model', 'admin/#/ai-model', 'The platform and model that read the photos', 'ai'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console'], ['Failed jobs', 'admin/#/jobs', 'Photo checks and emails that still failed', 'warn']]]
     ]},
     {key:'other', name:'Shared view', icon:'share', sections:[
       ['Shared view', [['Shared estimate', 'app/#/go/open/share', 'Read only, as the person it was sent to sees it', 'eye', 'homeowner'], ['Share link not valid', 's/?t=nope', 'What a dead share link shows', 'share']]]

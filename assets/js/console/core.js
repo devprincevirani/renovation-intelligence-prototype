@@ -310,10 +310,13 @@
     ['Quality', [['checks', 'Check results', '#/checks', 'shield', 'houses.view'], ['accuracy', 'Photo accuracy', '#/accuracy', 'eye', 'accuracy.manage']]],
     ['Rulebook', [['rules', 'Rules and families', '#/rules', 'list', 'rulebook.view'], ['sheets', 'Condition sheets', '#/condition-sheets', 'sliders', 'rulebook.view'], ['templates', 'Room templates', '#/room-templates', 'ruler', 'rulebook.view'], ['packages', 'Packages and catalog', '#/packages', 'tag', 'rulebook.view']]],
     ['Pricing', [['regions', 'Regions', '#/regions', 'pin', 'rulebook.view'], ['rates', 'Rates', '#/rates', 'file', 'rulebook.view'], ['products', 'Products', '#/products', 'tag', 'rulebook.view']]],
-    ['Content', [['guidance', 'Guidance', '#/guidance', 'info', 'rulebook.view'], ['resources', 'Builder documents', '#/resources', 'file', 'content.edit'], ['blog', 'Blog', '#/blog', 'pencil', 'blog.edit']]],
+    /* Website (user, Dec 9): the public site in one group, its pages, area pages, blog and look. App content: the texts
+       inside the app. Admin: Sam's business settings first, then people and the logs */
+    ['Website', [['pages', 'SEO', '#/pages', 'search', 'content.edit'], ['areas', 'Area pages', '#/area-pages', 'pin', 'content.edit'], ['blog', 'Blog', '#/blog', 'pencil', 'blog.edit'], ['brand', 'Brand and theme', '#/brand', 'image', 'publish']]],
+    ['App content', [['guidance', 'Guidance', '#/guidance', 'info', 'rulebook.view'], ['resources', 'Builder documents', '#/resources', 'file', 'content.edit']]],
     ['Changes', [['publish', 'Publish queue', '#/publish', 'refresh', ['rulebook.edit', 'pricing.edit', 'content.edit']], ['backtests', 'Back-tests', '#/backtests', 'clock', 'backtests.run']]],
     ['Customers', [['feedback', 'Contacts and feedback', '#/feedback', 'mail', 'contacts.export'], ['funnel', 'Funnel', '#/funnel', 'sliders', 'funnel.view'], ['referrals', 'Referrals', '#/referrals', 'share', 'users.view']]],
-    ['Admin', [['users', 'Users and staff', '#/users', 'user', 'users.view'], ['aimodel', 'AI model', '#/ai-model', 'ai', 'publish'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view']]]
+    ['Admin', [['plans', 'Plans and offers', '#/plans', 'tag', 'publish'], ['emails', 'Emails', '#/emails', 'mail', 'publish'], ['users', 'Users and staff', '#/users', 'user', 'users.view'], ['aimodel', 'AI model', '#/ai-model', 'ai', 'publish'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view']]]
   ];
   /* v2 (RI.v2, site.js): Rulebook > Assemblies, after Room templates */
   if(RI.v2) C.SCREENS.forEach(function(g){ if(g[0] === 'Rulebook') g[1].splice(3, 0, ['assemblies', 'Assemblies', '#/assemblies', 'hammer', 'rulebook.view']); });
