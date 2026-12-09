@@ -14,10 +14,11 @@
     C.set('rates', RI.RATES.map(function(r, i){ return {name:r[0], desc:r[1], unit:r[2], lo:r[3], hi:r[4], region:'Sample region', src:i % 2 ? 'Sam\'s price book' : 'Supplier list, Nov 2026', v:i === 0 ? 7 : 2 + i % 4, at:now - (4 + i * 2) * DAY}; }));
   });
   C.APPLY.products = function(d){ var l = C.get('products', []); l.forEach(function(p){ if(p.id === d.ref){ Object.assign(p, d.after); p.v++; p.at = Date.now(); } }); C.set('products', l); };
-  C.APPLY.rates = function(d){ var l = C.get('rates', []), r = l[+d.ref]; if(r){ r.lo = d.after.lo; r.hi = d.after.hi; if(d.after.src) r.src = d.after.src; if(d.after.basis){ r.basis = d.after.basis; r.allow = d.after.allow == null ? null : d.after.allow; } r.v = (r.v || 0) + 1; r.at = d.after.eff || Date.now(); r.added = false; C.set('rates', l); } };
+  C.APPLY.rates = function(d){ var l = C.get('rates', []), r = l[+d.ref]; if(r){ r.lo = d.after.lo; r.hi = d.after.hi; if(d.after.src) r.src = d.after.src; if(d.after.basis){ r.basis = d.after.basis; r.allow = d.after.allow == null ? null : d.after.allow; } if(d.after.comp || d.after.act) l.forEach(function(x){ if(x.code !== r.code) return; if(d.after.comp) x.comp = d.after.comp; if(d.after.act) x.act = d.after.act; }); r.v = (r.v || 0) + 1; r.at = d.after.eff || Date.now(); r.added = false; C.set('rates', l); } };
   C.BEFORE.products = function(d){ var p = C.get('products', []).filter(function(x){ return x.id === d.ref; })[0]; if(!p) return null; var b = {}; Object.keys(d.after || {}).forEach(function(k){ b[k] = C.copy(p[k]); }); return {v:p.v, before:b}; };
   C.BEFORE.rates = function(d){ var r = C.get('rates', [])[+d.ref]; if(!r) return null; var b = {lo:r.lo, hi:r.hi}; if(d.after && 'src' in d.after) b.src = r.src || ''; if(d.after && 'eff' in d.after) b.eff = r.at;   /* so the queue compares like with like */
-    if(d.after && d.after.basis){ var k = C.rateBasis(r); b.basis = k.basis; b.allow = k.allow; } return {v:r.v, before:b}; };
+    if(d.after && d.after.basis){ var k = C.rateBasis(r); b.basis = k.basis; b.allow = k.allow; }
+    if(d.after && d.after.comp){ b.comp = r.comp || ''; b.act = r.act || ''; } return {v:r.v, before:b}; };
 
   /* A small range line: the bar from Low to High on a shared scale, as on the user's screens */
   function rline(lo, hi, max){ return '<span class="pr-rl" aria-hidden="true"><i style="left:' + (lo / max * 100).toFixed(1) + '%;width:' + Math.max(1.5, (hi - lo) / max * 100).toFixed(1) + '%"></i></span>'; }
@@ -91,7 +92,33 @@
     ['Countertop install', 'Template, set and seal', 'sq ft', 18, 32, 'R-CT-TOP-SF', 'Cabinets'],
     ['Cabinet installation', 'Set, level and fix, with hardware', 'linear ft', 95, 160, 'R-CB-INST-LF', 'Cabinets'],
     ['Sheet vinyl', 'Take up and glue down new', 'sq ft', 3.4, 5.8, 'R-FL-VNL-SF', 'Flooring']
-  ] : []);
+  ] : []).concat(RI.v3 ? demoRates() : []);
+  /* v3 demo rates (user, Dec 9: "I want all rates so I can show the demo"): one rate for each action on each sample
+     component that has none, so every cell of Assemblies × actions (asmlib.js) can be priced. SAMPLE numbers, labelled
+     "Sample for the demo"; where the client's Michigan calibration has a figure it is used (cabinet refacing $250 to $450
+     per LF, tub reglazing $400 to $750). Inspect is priced per visit. C.rateMeta says which component and action each is
+     for, because Rates holds neither yet. Rows: [name, what it covers, low, high]; the unit is the component's */
+  function demoRates(){
+    var U = {SF:'sq ft', LF:'linear ft', EA:'each'}, AC = {clean:'CLN', refinish:'RFN', repair:'RPR', resurface:'RSF', replace:'RPL', add:'ADD', inspect:'INS'};
+    var D = [
+      ['floor', 'FL', 'SF', 'Flooring', {replace:['Hardwood floor installation', 'Nail down solid or engineered hardwood', 8, 15, 'wood'], clean:['Floor cleaning', 'Clean, scrub and polish', 0.35, 0.75], repair:['Floor repair', 'Patch and blend the damaged area', 6, 14], resurface:['Floor recoat or seal', 'Screen and recoat, or seal', 1.5, 3], add:['New floor', 'A new floor where there was none', 5, 12], inspect:['Floor check', 'One visit and a short note', 125, 250]}],
+      ['walls', 'WL', 'SF', 'Painting', {clean:['Wall washing', 'Wash and degrease the walls', 0.3, 0.6], repair:['Wall patching', 'Patch, tape and sand damaged drywall', 1.5, 3.5], resurface:['Wall skim coat', 'Skim coat and sand smooth', 2, 4], replace:['Drywall replacement', 'Remove and hang new drywall, taped and finished', 3.5, 6.5], add:['New wall', 'Frame and drywall a new wall', 4, 7.5], inspect:['Wall check', 'One visit and a short note', 125, 250]}],
+      ['ceil', 'CL', 'SF', 'Painting', {clean:['Ceiling cleaning', 'Wash the ceiling', 0.35, 0.7], repair:['Ceiling patching', 'Patch cracks and stains', 2, 4.5], resurface:['Ceiling skim or texture', 'Skim or retexture the ceiling', 2.5, 4.5], replace:['Ceiling drywall replacement', 'Remove and hang new ceiling drywall', 4, 7], add:['New ceiling', 'Frame and drywall a new ceiling', 4.5, 8], inspect:['Ceiling check', 'One visit and a short note', 125, 250]}],
+      ['cab', 'CB', 'LF', 'Cabinets', {clean:['Cabinet cleaning', 'Degrease and clean fronts and boxes', 12, 25], repair:['Cabinet repair', 'Fix hinges, drawers and damaged panels', 35, 80], resurface:['Cabinet refacing', 'New doors, drawer fronts and veneer (client calibration)', 250, 450], add:['New cabinet run', 'Install a new run of cabinets', 180, 320], inspect:['Cabinet check', 'One visit and a short note', 125, 250]}],
+      ['ctop', 'CT', 'SF', 'Cabinets', {clean:['Countertop cleaning', 'Deep clean and reseal', 2, 4], refinish:['Countertop refinishing', 'Sand and refinish the surface', 20, 35], repair:['Countertop repair', 'Fill chips, burns and cracks', 12, 30], resurface:['Countertop resurfacing', 'A new coating over the old top', 18, 30], add:['New countertop', 'A countertop where there was none', 45, 85], inspect:['Countertop check', 'One visit and a short note', 125, 250]}],
+      ['bspl', 'BS', 'SF', 'Cabinets', {clean:['Backsplash cleaning', 'Clean and touch up the grout', 1.5, 3], refinish:['Backsplash painting', 'Paint or recoat the backsplash', 6, 12], repair:['Backsplash repair', 'Replace cracked tiles and regrout', 10, 22], resurface:['Backsplash recoat', 'Recoat the tile surface', 8, 15], add:['New backsplash', 'Tile where there was none', 16, 28], inspect:['Backsplash check', 'One visit and a short note', 125, 250]}],
+      ['tr04', 'BB', 'LF', 'Carpentry', {clean:['Baseboard cleaning', 'Wipe down and touch up', 0.5, 1], refinish:['Baseboard painting', 'Caulk and repaint', 1.5, 3], repair:['Baseboard repair', 'Fix or replace short damaged pieces', 4, 8], resurface:['Baseboard refinishing', 'Strip and refinish', 2, 3.5], add:['New baseboard', 'Baseboard where there was none', 5, 8.5], inspect:['Baseboard check', 'One visit and a short note', 125, 250]}],
+      ['tr01', 'DR', 'EA', 'Carpentry', {clean:['Door cleaning', 'Clean the door and hardware', 25, 45], refinish:['Door painting', 'Paint both sides and the edges', 120, 220], repair:['Door repair', 'Rehang, plane and fix the latch', 85, 180], resurface:['Door refinishing', 'Strip and refinish', 140, 240], add:['New door opening', 'Frame and hang a new door', 450, 850], inspect:['Door check', 'One visit and a short note', 125, 250]}],
+      ['fauc', 'FC', 'EA', 'Plumbing', {clean:['Faucet cleaning', 'Descale and clean the aerator', 40, 75], refinish:['Faucet refinishing', 'Refinish the faucet body', 90, 160], repair:['Faucet repair', 'Cartridge, seals and leaks', 120, 240], resurface:['Faucet recoat', 'Recoat the finish', 90, 160], add:['New faucet location', 'Supply lines and a new faucet', 400, 750], inspect:['Faucet check', 'One visit and a short note', 125, 250]}],
+      ['ba09', 'SV', 'EA', 'Plumbing', {replace:['Shower valve replacement', 'Open the wall, swap the valve and trim, close', 350, 650, 'valve'], clean:['Shower valve cleaning', 'Descale the head and trim', 40, 80], refinish:['Shower trim refinishing', 'Refinish the trim', 120, 220], repair:['Shower valve repair', 'Cartridge and seals', 150, 320], resurface:['Shower trim recoat', 'Recoat the trim finish', 120, 220], add:['New shower valve', 'Open the wall, new valve and trim', 900, 1600], inspect:['Shower valve check', 'One visit and a short note', 125, 250]}],
+      ['dev', 'EL', 'EA', 'Electrical', {clean:['Outlet and switch cleaning', 'Clean devices and plates', 5, 10], refinish:['Cover plate refinishing', 'Paint or refinish the plates', 8, 15], repair:['Outlet or switch repair', 'Tighten, rewire and test', 40, 80], resurface:['Cover plate recoat', 'Recoat the plates', 8, 15], add:['New outlet or switch', 'New box, wire and device', 180, 320], inspect:['Electrical check', 'One visit by an electrician', 95, 180]}],
+      ['ba06', 'TB', 'EA', 'Plumbing', {clean:['Bathtub cleaning', 'Deep clean and recaulk', 75, 150], refinish:['Bathtub refinishing', 'Reglaze the tub (client calibration)', 400, 750], repair:['Bathtub repair', 'Chip and crack repair', 200, 450], resurface:['Bathtub reglazing', 'Reglaze the tub (client calibration)', 400, 750], replace:['Bathtub replacement', 'Remove the old tub and set the new one; the tub is the product', 900, 1600], add:['New bathtub', 'A tub where there was none', 1800, 3200], inspect:['Bathtub check', 'One visit and a short note', 125, 250]}]
+    ];
+    var out = []; C.rateMeta = C.rateMeta || {};
+    D.forEach(function(c){ Object.keys(c[4]).forEach(function(k){ var x = c[4][k], u = k === 'inspect' ? 'EA' : c[2], code = 'R-' + c[1] + '-' + AC[k] + '-' + u;
+      C.rateMeta[code] = {comp:c[0], act:k, kind:x[4] || ''}; out.push([x[0], x[1], U[u], x[2], x[3], code, c[3], 'Sample for the demo']); }); });
+    return out;
+  }
   /* v3 (?v=3, user Dec 8; DEC-03): what a rate's price covers. 'labour': the work only; the product comes from Products
      and is added to the line. 'installed': the work and a standard product together; allow is that product's cost per
      unit inside the rate, or null when it is not known (then the product cannot change the price). Sample defaults are
@@ -104,6 +131,23 @@
     return {basis:basis, allow:allow == null || allow === '' ? null : +allow};
   };
   var RT_COV = {labour:'Labour only', installed:'Includes the product'};
+  /* v3 (user, Dec 9: "can you add that"): each rate says what it is for, a component from Room templates and one of the
+     actions that have a price, so Assemblies × actions (asmlib.js) reads them from the rate. Rates saved before hold
+     neither: they are filled in once with what the library assumed until then (C.rateMeta for the demo rates, RT_ACT
+     for the action, v2's rate-to-component map), and can be changed in the rate's edit. The lists come from asmlib.js */
+  var RT_ACT = {'R-FL-HWR-SF':'refinish', 'R-PT-WALL-SF':'refinish', 'R-PT-CEIL-SF':'refinish', 'R-CB-REF-LF':'refinish', 'R-DW-PATCH-EA':'repair'};
+  var RT_WT_TRADE = {FL:'Flooring', PT:'Painting', CB:'Cabinets', CT:'Cabinets', TR:'Carpentry', PL:'Plumbing', BA:'Plumbing', EL:'Electrical'};
+  var RT_CU = {SF:'sq ft', LF:'linear ft', EA:'each'};
+  var rtActs = function(){ return (C.ACTIONS || []).filter(function(a){ return a.k !== 'retain'; }); };
+  var rtAct = function(k){ return (C.ACTIONS || []).filter(function(a){ return a.k === k; })[0] || null; };
+  var rtActName = function(k, sh){ var a = rtAct(k); return a ? (sh && a.s) || a.n : ''; };
+  var rtComp = function(k){ return k && C.CATALOG && C.CATALOG[k] ? C.CATALOG[k] : null; };
+  var rtCompName = function(k){ var c = rtComp(k); return c ? c[1].split(',')[0] : ''; };
+  var rtForText = function(c, a){ return (rtCompName(c) || 'no item').toLowerCase() + ', ' + (rtActName(a, true) || 'no action').toLowerCase(); };
+  function rtFor(r){ return '<span class="rlb-for">' + (rtCompName(r.comp) ? RI.esc(rtCompName(r.comp)) : 'No item') + ' &middot; ' + (rtActName(r.act, true) ? RI.esc(rtActName(r.act, true)) : 'No action') + '</span>'; }
+  /* The component options (asmlib.js), with the rate's own component kept when Room templates no longer list it */
+  function rtCompOpts(cur){ var h = C.compOptions ? C.compOptions(cur) : ''; if(cur && h.indexOf('value="' + cur + '"') < 0) h = '<option value="' + RI.esc(cur) + '" selected>' + RI.esc(rtCompName(cur) || cur) + '</option>' + h; return (cur ? '' : '<option value="" selected>Choose the item</option>') + h; }
+  function rtActOpts(cur){ return (cur ? '' : '<option value="" selected>Choose the action</option>') + rtActs().map(function(a){ return '<option value="' + a.k + '"' + (a.k === cur ? ' selected' : '') + '>' + RI.esc(a.n) + '</option>'; }).join(''); }
   /* The rate list marks only the rates that include the product (user picked option B, Dec 8): most rates are labour
      only and stay clean; the filter and the rate's details say "Labour only" in words */
   function rtInc(r){ var b = C.rateBasis(r); return b.basis === 'labour' ? '' : '<span class="rlb-inc">' + RI.icon('tag', 'i-sm') + 'Includes the product' + (b.allow != null ? ' &middot; ' + rtMoney(b.allow) : '') + '</span>'; }
@@ -136,7 +180,13 @@
     list.forEach(function(r){ if(Object.prototype.hasOwnProperty.call(RT_OLD, r.region)){ r.region = RT_OLD[r.region] || 'Set aside: ' + r.region; changed = true; } });
     list.forEach(function(r){ if(!r.code){ var m = RT_META[r.name] || ['R-' + r.name.slice(0, 3).toUpperCase(), 'Carpentry']; r.code = m[0]; r.trade = m[1]; changed = true; } });
     RT_EXTRA.forEach(function(x, i){ if(list.some(function(r){ return r.code === x[5]; })) return;
-      list.push({name:x[0], desc:x[1], unit:x[2], lo:x[3], hi:x[4], code:x[5], trade:x[6], region:RT_HOME, src:x[3] == null ? '' : i % 2 ? 'Sam\'s price book' : 'Supplier list, Nov 2026', v:x[3] == null ? 0 : 1 + (i * 3) % 5, at:now - (3 + i * 3) * DAY}); changed = true; });
+      list.push({name:x[0], desc:x[1], unit:x[2], lo:x[3], hi:x[4], code:x[5], trade:x[6], region:RT_HOME, src:x[3] == null ? '' : x[7] || (i % 2 ? 'Sam\'s price book' : 'Supplier list, Nov 2026'), v:x[3] == null ? 0 : 1 + (i * 3) % 5, at:now - (3 + i * 3) * DAY}); changed = true; });
+    if(RI.v3 && C.asmShared) list.forEach(function(r){ if(r.act || !r.code) return; var m = (C.rateMeta || {})[r.code];
+      r.act = m ? m.act : RT_ACT[r.code] || 'replace'; if(!r.comp) r.comp = m ? m.comp : C.asmShared.rateComp(r.code) || ''; changed = true; });
+    /* v3 (user, Dec 9): the component and the action belong to the code, the same in every region. Where lines of one
+       code disagree, the Midwest line's win */
+    if(RI.v3){ var home = {}; list.forEach(function(r){ if(r.region === RT_HOME && r.code && r.act) home[r.code] = r; });
+      list.forEach(function(r){ var h = home[r.code]; if(h && h !== r && (r.comp !== h.comp || r.act !== h.act)){ r.comp = h.comp; r.act = h.act; changed = true; } }); }
     if(changed) C.set('rates', list);
     return list;
   }
@@ -168,7 +218,8 @@
     all.filter(function(r){ return r.region === tpl; }).forEach(function(r){
       if(all.some(function(x){ return x.region === name && x.code === r.code && x.unit === r.unit; })) return;
       var lo = from ? r.lo : null, hi = from ? r.hi : null;
-      all.push({name:r.name, desc:r.desc, unit:r.unit, code:r.code, trade:r.trade, region:name, lo:lo, hi:hi, src:lo == null ? '' : 'Copied from the ' + from + ', not checked', from:from || '', v:0, at:Date.now(), chk:false}); n++;
+      var cp = {name:r.name, desc:r.desc, unit:r.unit, code:r.code, trade:r.trade, region:name, lo:lo, hi:hi, src:lo == null ? '' : 'Copied from the ' + from + ', not checked', from:from || '', v:0, at:Date.now(), chk:false};
+      if(RI.v3 && r.act){ cp.comp = r.comp; cp.act = r.act; } all.push(cp); n++;
     });
     C.set('rates', all); C.log('Region started', name + ': ' + n + (from ? ' rates copied from the ' + from + ' to check' : ' activities, empty, to fill in'), '', 'rates');
     return n;
@@ -202,7 +253,7 @@
   }
 
   C.route('/rates', function(view){
-    var list = rtList(), canEdit = C.can('pricing.edit'), st = {q:'', trade:'all', s:'all', page:0, per:10, region:rtRegion(C.query().region) ? C.query().region : RT_HOME, unit:'all', cov:'all'}, open = null;
+    var list = rtList(), canEdit = C.can('pricing.edit'), st = {q:'', trade:'all', s:'all', page:0, per:10, region:rtRegion(C.query().region) ? C.query().region : RT_HOME, unit:'all', cov:'all', act:'all'}, open = null;
     var units = list.map(function(r){ return r.unit; }).filter(function(u, k, a){ return a.indexOf(u) === k; });
     var inView = function(r){ return r.region === st.region && (st.unit === 'all' || r.unit === st.unit); };
     var stateOf = function(r, i){ return C.draftFor('rates', String(i)) ? 'queued' : r.lo == null ? 'none' : 'pub'; };
@@ -211,6 +262,7 @@
       actions:canEdit ? '<button type="button" class="btn btn-primary" id="rlb-add">' + RI.icon('plus', 'i-sm') + 'Add a rate</button>' : '',
       body:'<div class="rlb-tools">' + C.search('rlb-q', 'Search by activity or code', '') +
         '<label class="c-select rlb-sel"><span class="sr">Trade</span><select id="rlb-trade"><option value="all">All trades</option>' + RT_TRADES.map(function(t){ return '<option>' + t + '</option>'; }).join('') + '</select></label>' +
+        (RI.v3 ? '<label class="c-select rlb-sel"><span class="sr">Action</span><select id="rlb-act"><option value="all">All actions</option>' + rtActs().map(function(a){ return '<option value="' + a.k + '">' + RI.esc(a.n) + '</option>'; }).join('') + '</select></label>' : '') +
         '<label class="c-select rlb-sel"><span class="sr">Unit</span><select id="rlb-unit"><option value="all">All units</option>' + units.map(function(u){ return '<option value="' + RI.esc(u) + '">' + RI.esc(u === 'each' ? 'Each' : 'Per ' + u) + '</option>'; }).join('') + '</select></label>' +
         (RI.v3 ? '<label class="c-select rlb-sel"><span class="sr">What the price covers</span><select id="rlb-cov"><option value="all">Any price basis</option><option value="labour">Labour only</option><option value="installed">Includes the product</option></select></label>' : '') +
         '<label class="rlb-regsel">' + RI.icon('pin', 'i-sm') + '<span class="sr">Region</span><span class="c-select"><select id="rlb-region">' + RI.regions().map(function(g){ return '<option value="' + RI.esc(g.name) + '"' + (g.name === st.region ? ' selected' : '') + '>' + RI.esc(g.name) + (g.live ? '' : ', not live') + '</option>'; }).join('') + '</select></span></label></div>' +
@@ -228,7 +280,7 @@
     }
     function draw(){
       var q = st.q, rows = list.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ var r = x.r;
-        return inView(r) && (st.trade === 'all' || r.trade === st.trade) && (st.s === 'all' || stateOf(r, x.i) === st.s) && (st.cov === 'all' || C.rateBasis(r).basis === st.cov) && (!q || (r.name + ' ' + r.code + ' ' + r.desc).toLowerCase().indexOf(q) > -1); });
+        return inView(r) && (st.trade === 'all' || r.trade === st.trade) && (st.s === 'all' || stateOf(r, x.i) === st.s) && (st.cov === 'all' || C.rateBasis(r).basis === st.cov) && (st.act === 'all' || r.act === st.act) && (!q || (r.name + ' ' + r.code + ' ' + r.desc + (RI.v3 ? ' ' + rtCompName(r.comp) + ' ' + rtActName(r.act) : '')).toLowerCase().indexOf(q) > -1); });
       doc.getElementById('rlb-s').innerHTML = [['all', 'All'], ['pub', 'Published'], ['queued', 'In the queue'], ['none', 'No rate yet']].map(function(o){
         return '<button type="button" role="radio" data-s="' + o[0] + '" aria-checked="' + (st.s === o[0]) + '">' + o[1] + '<span class="n">' + count(o[0]) + '</span></button>'; }).join('');
       var none = count('none');
@@ -251,7 +303,7 @@
         html += '<li class="rlb-grp"><span>' + t + '</span><small>' + g.length + (g.length === 1 ? ' rate' : ' rates') + '</small></li>';
         g.forEach(function(x){ var r = x.r, i = x.i, d = C.draftFor('rates', String(i));
           html += '<li class="rlb-row' + (r.lo == null ? ' is-none' : '') + (open === i ? ' is-open' : '') + '"><button type="button" class="rlb-hit" data-i="' + i + '" aria-label="Open ' + RI.esc(r.name) + '">' +
-            '<span class="rlb-name"><b>' + RI.esc(r.name) + (r.added ? ' <span class="lb lb-sample">New</span>' : '') + '</b><small><code>' + r.code + '</code> &middot; ' + RI.esc(r.desc) + '</small>' + (RI.v3 ? rtInc(r) : '') + '</span>' +
+            '<span class="rlb-name"><b>' + RI.esc(r.name) + (r.added ? ' <span class="lb lb-sample">New</span>' : '') + '</b><small><code>' + r.code + '</code> &middot; ' + RI.esc(r.desc) + '</small>' + (RI.v3 ? rtFor(r) + rtInc(r) : '') + '</span>' +
             '<span class="rlb-unit">' + RI.esc(r.unit) + '</span>' +
             '<span class="rlb-lo num">' + (r.lo == null ? (d ? '<span class="rlb-dv">' + rtMoney(d.after.lo) + '</span>' : '<span class="muted">&ndash;</span>') : rtMoney(r.lo)) + '</span><span class="rlb-hi num">' + (r.hi == null ? (d ? '<span class="rlb-dv">' + rtMoney(d.after.hi) + '</span>' : '<span class="muted">&ndash;</span>') : rtMoney(r.hi)) + '</span>' +
             '<span class="rlb-val">' + rtRange(r.lo, r.hi, r.unit) + '</span>' +
@@ -277,18 +329,22 @@
     function openSheet(i){
       open = i; var r = list[i], d = C.draftFor('rates', String(i)), hist = rtHistory(r, i), ed = {lo:d ? d.after.lo : r.lo, hi:d ? d.after.hi : r.hi, src:(d && d.after.src) || r.src || '', eff:rtISO((d && d.after.eff) || Date.now())};
       var cur = C.rateBasis(r); ed.basis = d && d.after.basis ? d.after.basis : cur.basis; ed.allow = d && d.after.basis ? (d.after.allow == null ? null : d.after.allow) : cur.allow;   /* v3 */
+      ed.comp = d && d.after.comp ? d.after.comp : r.comp || ''; ed.act = d && d.after.act ? d.after.act : r.act || '';   /* v3: what the rate is for */
       sheet.innerHTML = '<div class="rlb-sh">' +
         '<header class="rlb-sh-h"><button type="button" class="rlb-x" data-close aria-label="Close">' + RI.icon('x') + '</button><div><p class="rlb-code"><code>' + r.code + '</code> &middot; ' + r.trade + '</p><h2 id="rlb-h">' + RI.esc(r.name) + '</h2><p class="muted">' + RI.esc(r.desc) + '</p></div><span id="rlb-stl">' + statusLbl(r, i) + queueLine(r, i) + '</span></header>' +
         '<div class="rlb-sh-b">' +
           '<section class="rlb-now"><div class="rlb-big">' + rtRange(r.lo, r.hi, r.unit) + '</div>' + (r.lo == null ? '<p class="rlb-why">Lines that use this activity show &ldquo;Not priced yet&rdquo; (check 4) until Sam publishes a Low and a High. Nothing is shown as zero.</p>' : '') +
             (r.chk === false ? '<p class="rgn-copied">' + RI.icon('info', 'i-sm') + '<span>' + (r.lo == null ? 'Added empty. Give it a Low and High for the ' + RI.esc(r.region) + '.' : 'Copied from the ' + RI.esc(r.from || RT_HOME) + '. Check it for the ' + RI.esc(r.region) + ', change it if it is off, or mark it checked.') + '</span>' + (canEdit ? '<button type="button" class="btn btn-secondary btn-sm" id="rgn-chk1">' + RI.icon('check', 'i-sm') + 'Mark checked</button>' : '') + '</p>' : '') +
             '<div id="rlb-bars">' + bars(r, ed.lo, ed.hi) + '</div>' +
-            '<dl class="rlb-facts">' + (RI.v3 ? '<div><dt>Price covers</dt><dd>' + RT_COV[cur.basis] + '</dd></div>' + (cur.basis === 'installed' ? '<div><dt>Product in the rate</dt><dd>' + (cur.allow != null ? rtMoney(cur.allow) + ' ' + rtPer(r.unit) : 'Not known') + '</dd></div>' : '') : '') + '<div><dt>Effective</dt><dd>' + (r.lo == null ? '&ndash;' : C.date(r.at)) + '</dd></div><div><dt>Source</dt><dd>' + (r.src ? RI.esc(r.src) : '&ndash;') + '</dd></div><div><dt>Region</dt><dd class="rlb-lockd">' + RI.icon('lock', 'i-sm') + RI.esc(r.region) + '</dd></div><div><dt>Unit</dt><dd class="rlb-lockd">' + RI.icon('lock', 'i-sm') + RI.esc(r.unit === 'each' ? 'Each' : 'Per ' + r.unit) + '</dd></div><div><dt>Version</dt><dd>' + (r.v ? 'v' + r.v : 'None yet') + '</dd></div></dl></section>' +
+            '<dl class="rlb-facts">' + (RI.v3 ? '<div><dt>Item</dt><dd>' + (rtCompName(r.comp) ? RI.esc(rtCompName(r.comp)) : 'Not set') + '</dd></div><div><dt>Action</dt><dd>' + (rtActName(r.act) ? RI.esc(rtActName(r.act)) : 'Not set') + '</dd></div><div><dt>Price covers</dt><dd>' + RT_COV[cur.basis] + '</dd></div>' + (cur.basis === 'installed' ? '<div><dt>Product in the rate</dt><dd>' + (cur.allow != null ? rtMoney(cur.allow) + ' ' + rtPer(r.unit) : 'Not known') + '</dd></div>' : '') : '') + '<div><dt>Effective</dt><dd>' + (r.lo == null ? '&ndash;' : C.date(r.at)) + '</dd></div><div><dt>Source</dt><dd>' + (r.src ? RI.esc(r.src) : '&ndash;') + '</dd></div><div><dt>Region</dt><dd class="rlb-lockd">' + RI.icon('lock', 'i-sm') + RI.esc(r.region) + '</dd></div><div><dt>Unit</dt><dd class="rlb-lockd">' + RI.icon('lock', 'i-sm') + RI.esc(r.unit === 'each' ? 'Each' : 'Per ' + r.unit) + '</dd></div><div><dt>Version</dt><dd>' + (r.v ? 'v' + r.v : 'None yet') + '</dd></div></dl></section>' +
           (d ? '<section class="rlb-queue">' + RI.icon('clock', 'i-sm') + '<div><b>In the publish queue: ' + rtMoney(d.after.lo) + ' to ' + rtMoney(d.after.hi) + '</b><span>Saved by ' + RI.esc(d.by) + ' ' + C.ago(d.at) + (d.why ? ': &ldquo;' + RI.esc(d.why) + '&rdquo;' : '') + '</span>' +
             '<span class="rlb-bt ' + (!d.bt ? 'todo' : d.bt.clean ? 'ok' : 'bad') + '">' + RI.icon(!d.bt ? 'clock' : d.bt.clean ? 'check' : 'warn', 'i-sm') + (!d.bt ? 'Not back-tested yet. Sam runs one before he publishes.' : d.bt.clean ? 'Back-test clean' : 'The back-test found problems') + '</span>' +
             '<span class="rlb-qa">' + (d.bt ? '<a href="#/backtests/' + d.bt.id + '">Read the back-test</a>' : '') + '<a href="#/publish">Open the publish queue</a></span></div></section>' : '') +
           (canEdit ? '<section class="rlb-edit"><h3>' + (r.lo == null ? 'Add a Low and a High' : d ? 'Change the draft' : 'Change this rate') + '</h3><p class="small muted">Saved as a draft. It goes live when Sam publishes it, after a back-test.</p>' + (d ? '<p class="rlb-replace">' + RI.icon('info', 'i-sm') + '<span>Saving replaces the draft ' + RI.esc(d.by) + ' saved ' + C.ago(d.at) + '.</span></p>' : '') +
-            '<div class="rlb-fields">' + (RI.v3 ? '<label class="rlb-wide"><span>What the price covers</span><span class="c-select"><select id="rlb-cov-s"><option value="labour"' + (ed.basis === 'labour' ? ' selected' : '') + '>Labour only</option><option value="installed"' + (ed.basis === 'installed' ? ' selected' : '') + '>Includes the product</option></select></span></label>' +
+            '<div class="rlb-fields">' + (RI.v3 ? '<label><span>Item</span><span class="c-select"><select id="rlb-comp">' + rtCompOpts(ed.comp) + '</select></span></label>' +
+              '<label><span>Action</span><span class="c-select"><select id="rlb-act-s">' + rtActOpts(ed.act) + '</select></span></label>' +
+              '<p class="rlb-wide rlb-same">' + RI.icon('pin', 'i-sm') + '<span>The same for this activity in every region' + (function(){ var n = list.filter(function(x){ return x.code === r.code; }).length; return n > 1 ? ' (' + n + ' lines)' : ''; })() + '.</span></p>' +
+              '<label class="rlb-wide"><span>What the price covers</span><span class="c-select"><select id="rlb-cov-s"><option value="labour"' + (ed.basis === 'labour' ? ' selected' : '') + '>Labour only</option><option value="installed"' + (ed.basis === 'installed' ? ' selected' : '') + '>Includes the product</option></select></span></label>' +
               '<div class="rlb-wide rlb-allow" id="rlb-allow-w"' + (ed.basis === 'installed' ? '' : ' hidden') + '><span class="rlb-lt"><label for="rlb-allow">Product in the rate</label> <span class="opt">(optional)</span>' + rtAllowInfo(r.unit) + '</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="rlb-allow" value="' + (ed.allow == null ? '' : ed.allow) + '" placeholder="Not known"></span></div>' : '') +
             '<label><span>Low</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="rlb-lo" value="' + (ed.lo == null ? '' : ed.lo) + '"></span></label>' +
             '<label><span>High</span><span class="rlb-in"><i>$</i><input class="input" type="number" inputmode="decimal" step="0.05" min="0" id="rlb-hi" value="' + (ed.hi == null ? '' : ed.hi) + '"></span></label>' +
@@ -309,7 +365,9 @@
       if(!sheet.open) sheet.showModal();
       draw();
       var lo = sheet.querySelector('#rlb-lo'), hi = sheet.querySelector('#rlb-hi'), src = sheet.querySelector('#rlb-src'), eff = sheet.querySelector('#rlb-eff'), dl = sheet.querySelector('#rlb-delta');
-      var cov = sheet.querySelector('#rlb-cov-s'), alw = sheet.querySelector('#rlb-allow');
+      var cov = sheet.querySelector('#rlb-cov-s'), alw = sheet.querySelector('#rlb-allow'), cmp = sheet.querySelector('#rlb-comp'), act = sheet.querySelector('#rlb-act-s');
+      /* v3: what the rate is for, as picked; a change goes into the same draft as the price */
+      function tagChanged(){ return !!cmp && (cmp.value !== (r.comp || '') || act.value !== (r.act || '')); }
       /* v3: the price basis as typed; null when the screen does not show it */
       function kind(){ if(!cov) return null; var b = cov.value; return {basis:b, allow:b === 'installed' && alw.value !== '' ? +alw.value : null}; }
       function kindChanged(){ var k = kind(); return !!k && (k.basis !== cur.basis || k.allow !== cur.allow); }
@@ -317,27 +375,30 @@
       function live(){
         var a = lo.value === '' ? null : +lo.value, b = hi.value === '' ? null : +hi.value, msg = '', bad = false;
         var effChanged = eff.value !== rtISO(r.at);
-        if(a == null || b == null) msg = 'Enter both a Low and a High.', bad = true;
+        if(cmp && (!cmp.value || !act.value)) msg = !cmp.value ? 'Choose the item.' : 'Choose the action.', bad = true;
+        else if(a == null || b == null) msg = 'Enter both a Low and a High.', bad = true;
         else if(!eff.value) msg = 'Choose the effective date.', bad = true;
         else if(a <= 0) msg = 'Low must be more than zero.', bad = true;
         else if(b < a) msg = 'High must be at least Low.', bad = true;
         else if(kind() && kind().allow != null && !(kind().allow > 0 && kind().allow < a)) msg = 'The product in the rate must be more than zero and less than the Low.', bad = true;
-        else if(r.lo != null && a === r.lo && b === r.hi && src.value.trim() === (r.src || '') && !effChanged && !kindChanged()) msg = 'No change yet.';
-        else msg = (r.lo == null ? 'New rate: ' + rtMoney(a) + ' to ' + rtMoney(b) + ' ' + rtPer(r.unit) + '.' : a === r.lo && b === r.hi ? 'Same Low and High.' : 'Low ' + pctTxt(r.lo, a) + ', High ' + pctTxt(r.hi, b) + '.') + (kindChanged() ? ' New ' + kindText(kind()) + '.' : '') + ' Effective ' + C.date(rtParse(eff.value)) + '.';
+        else if(r.lo != null && a === r.lo && b === r.hi && src.value.trim() === (r.src || '') && !effChanged && !kindChanged() && !tagChanged()) msg = 'No change yet.';
+        else msg = (r.lo == null ? 'New rate: ' + rtMoney(a) + ' to ' + rtMoney(b) + ' ' + rtPer(r.unit) + '.' : a === r.lo && b === r.hi ? 'Same Low and High.' : 'Low ' + pctTxt(r.lo, a) + ', High ' + pctTxt(r.hi, b) + '.') + (kindChanged() ? ' New ' + kindText(kind()) + '.' : '') + (tagChanged() ? ' Now for ' + rtForText(cmp.value, act.value) + '.' : '') + ' Effective ' + C.date(rtParse(eff.value)) + '.';
         dl.textContent = msg; dl.classList.toggle('bad', bad);
         sheet.querySelector('#rlb-bars').innerHTML = bars(r, bad ? null : a, bad ? null : b);
-        var changed = !bad && msg !== 'No change yet.', typed = lo.value !== String(ed.lo == null ? '' : ed.lo) || hi.value !== String(ed.hi == null ? '' : ed.hi) || src.value.trim() !== (ed.src || '') || eff.value !== ed.eff || (!!cov && (cov.value !== ed.basis || (kind().allow == null ? null : kind().allow) !== (ed.allow == null ? null : +ed.allow)));
+        var changed = !bad && msg !== 'No change yet.', typed = lo.value !== String(ed.lo == null ? '' : ed.lo) || hi.value !== String(ed.hi == null ? '' : ed.hi) || src.value.trim() !== (ed.src || '') || eff.value !== ed.eff || (!!cov && (cov.value !== ed.basis || (kind().allow == null ? null : kind().allow) !== (ed.allow == null ? null : +ed.allow))) || (!!cmp && (cmp.value !== ed.comp || act.value !== ed.act));
         sheet.querySelector('#rlb-stl').innerHTML = typed ? C.lbl('draft', 'not saved') : statusLbl(r, i) + queueLine(r, i);
         return changed;
       }
       if(cov){ cov.addEventListener('change', function(){ sheet.querySelector('#rlb-allow-w').hidden = cov.value !== 'installed'; }); [cov, alw].forEach(function(x){ x.addEventListener('input', live); x.addEventListener('change', live); }); }
+      if(cmp) [cmp, act].forEach(function(x){ x.addEventListener('change', live); });
       if(lo){ [lo, hi, src, eff].forEach(function(x){ x.addEventListener('input', live); x.addEventListener('change', live); }); live(); }
       var sv = sheet.querySelector('#rlb-save'); if(sv) sv.addEventListener('click', function(){
-        if(!live()){ (lo.value === '' ? lo : hi).focus(); return; }
+        if(!live()){ (cmp && !cmp.value ? cmp : act && !act.value ? act : lo.value === '' ? lo : hi).focus(); return; }
         var a = +lo.value, b = +hi.value, s = src.value.trim() || r.src, e = rtParse(eff.value);
         var sum = r.lo == null ? 'New Low and High ' + rtPer(r.unit) + ': ' + rtMoney(a) + ' to ' + rtMoney(b) : 'Low and High ' + rtPer(r.unit) + ': ' + rtMoney(r.lo) + ' to ' + rtMoney(r.hi) + ' becomes ' + rtMoney(a) + ' to ' + rtMoney(b);
         sum += ', effective ' + C.date(e);
         var after = {lo:a, hi:b, src:s, eff:e}, k = kind(); if(kindChanged()){ after.basis = k.basis; after.allow = k.allow; sum += '; ' + kindText(k); }
+        if(tagChanged()){ after.comp = cmp.value; after.act = act.value; sum += '; for: ' + rtForText(r.comp, r.act) + ' becomes ' + rtForText(cmp.value, act.value) + ', in every region'; }
         sheet.close();
         C.askWhy('Rate: ' + r.name, sum, function(why){ if(r.chk === false){ r.chk = true; C.set('rates', list); } C.addDraft({area:'rates', ref:String(i), title:'Rate: ' + r.name + ', ' + r.region, summary:sum, after:after, why:why}); RI.toast('Saved as a draft. It waits in the publish queue.', 'check'); C.render(); });
       });
@@ -355,6 +416,7 @@
     view.querySelector('#rlb-trade').addEventListener('change', function(){ st.trade = this.value; st.page = 0; draw(); });
     view.querySelector('#rlb-unit').addEventListener('change', function(){ st.unit = this.value; st.page = 0; draw(); });
     if(RI.v3) view.querySelector('#rlb-cov').addEventListener('change', function(){ st.cov = this.value; st.page = 0; draw(); });
+    if(RI.v3) view.querySelector('#rlb-act').addEventListener('change', function(){ st.act = this.value; st.page = 0; draw(); });
     view.querySelector('#rlb-region').addEventListener('change', function(){ st.region = this.value; st.page = 0; draw(); });
     view.addEventListener('change', function(e){ var p = e.target.closest('#rlb-body [data-per]'); if(p){ st.per = +p.value; st.page = 0; draw(); } });
     /* ---------- Add a rate: a new line (activity, unit, region) with its first Low and High, saved as a draft ---------- */
@@ -369,12 +431,16 @@
     function addFormV3(){
       return '<form class="rlb-sh-b rlb-addv3" id="rlb-addf" novalidate>' +
         '<section class="rlb-edit"><h3>What it is</h3><div class="rlb-fields">' +
+            /* What the rate is for comes first (user, Dec 9): picking the component fills the unit and the trade */
+            '<label><span>Item</span><span class="c-select"><select id="ra-comp">' + rtCompOpts('') + '</select></span><small class="err" id="ra-comp-e"></small></label>' +
+            '<label><span>Action</span><span class="c-select"><select id="ra-act">' + rtActOpts(st.act === 'all' ? '' : st.act) + '</select></span><small class="err" id="ra-act-e"></small></label>' +
             '<label class="rlb-wide"><span>Activity</span><input class="input" type="text" id="ra-name" placeholder="For example: Vinyl tile floor" autocomplete="off"><small class="err" id="ra-name-e"></small></label>' +
             '<label class="rlb-wide"><span>What it includes</span><input class="input" type="text" id="ra-desc" placeholder="For example: Glue down, with underlayment"></label>' +
             '<label><span>Trade</span><span class="c-select"><select id="ra-trade">' + opt(RT_TRADES, st.trade === 'all' ? 'Flooring' : st.trade) + '</select></span></label>' +
             '<label><span>Code</span><input class="input" type="text" id="ra-code" autocomplete="off" spellcheck="false"><small class="err" id="ra-code-e"></small></label>' +
             '<label><span>Unit</span><span class="c-select"><select id="ra-unit">' + opt(RT_UNITS, st.unit === 'all' ? 'sq ft' : st.unit, function(u){ return u === 'each' ? 'Each' : 'Per ' + u; }) + '</select></span></label>' +
             '<label><span>Region</span><span class="c-select"><select id="ra-region">' + opt(rtRegionNames(), st.region) + '</select></span></label>' +
+            '<p class="rlb-wide rlb-uhint" id="ra-unit-h" aria-live="polite"></p><p class="rlb-wide rlb-same" id="ra-known" hidden></p>' +
           '</div><p class="rlb-fixed">' + RI.icon('lock', 'i-sm') + '<span>Unit and region cannot change once the rate is saved.</span></p></section>' +
         /* All the money in one card (user picked option 2, Dec 8): what the price covers, then Low, High and Product cost in
            one row, then Effective and Source. Nothing moves when the choice changes: for Labour only the product cost box is
@@ -424,11 +490,20 @@
         $('ra-code').value = w.length ? 'R-' + RT_AB[$('ra-trade').value] + '-' + (w.length > 1 ? w.slice(0, 2).map(function(x){ return x.slice(0, 3); }).join('') : w[0].slice(0, 5)) + '-' + RT_UB[$('ra-unit').value] : ''; }
       function dupe(){ var c = $('ra-code').value.trim().toUpperCase(), g = $('ra-region').value;
         return list.some(function(r){ return r.region === g && (r.code === c || (r.name.toLowerCase() === $('ra-name').value.trim().toLowerCase() && r.unit === $('ra-unit').value)); }); }
+      /* v3: a code another region already has is the same activity: its component, action and unit are used and locked */
+      function known(){ if(!RI.v3) return null; var c = $('ra-code').value.trim().toUpperCase(), g = $('ra-region').value;
+        return c ? list.filter(function(r){ return r.code === c && r.region !== g && r.act; }).sort(function(a, b){ return (b.region === RT_HOME) - (a.region === RT_HOME); })[0] || null : null; }
+      function lockKnown(){ if(!RI.v3) return; var k = known(), n = $('ra-known');
+        ['ra-comp', 'ra-act', 'ra-unit'].forEach(function(id){ $(id).disabled = !!k; });
+        if(k){ $('ra-comp').value = k.comp; $('ra-act').value = k.act; $('ra-unit').value = k.unit; if(RT_TRADES.indexOf(k.trade) > -1) $('ra-trade').value = k.trade; $('ra-allow-u').textContent = rtPer(k.unit); $('ra-comp-e').textContent = ''; $('ra-act-e').textContent = ''; }
+        n.hidden = !k; n.innerHTML = k ? RI.icon('pin', 'i-sm') + '<span>This activity exists in the ' + RI.esc(k.region) + ': its item, action and unit are used.</span>' : ''; RI.fillIcons(n); }
       function check(show){
+        lockKnown();
         var name = $('ra-name').value.trim(), code = $('ra-code').value.trim(), a = $('ra-lo').value === '' ? null : +$('ra-lo').value, b = $('ra-hi').value === '' ? null : +$('ra-hi').value, msg = '', bad = false;
         $('ra-name-e').textContent = show && !name ? 'Name the activity.' : '';
         $('ra-code-e').textContent = show && !code ? 'Give it a code.' : dupe() ? 'This activity and unit already have a rate in ' + $('ra-region').value + '.' : '';
         if(!name || !code || dupe()) bad = true;
+        if(RI.v3){ $('ra-comp-e').textContent = show && !$('ra-comp').value ? 'Choose the item.' : ''; $('ra-act-e').textContent = show && !$('ra-act').value ? 'Choose the action.' : ''; if(!$('ra-comp').value || !$('ra-act').value) bad = true; }
         /* v3: what the price covers is required; the product cost is optional and below the Low */
         var kd = RI.v3 ? sheet.querySelector('input[name=ra-kind]:checked') : null, al = RI.v3 && $('ra-allow').value !== '' ? +$('ra-allow').value : null;
         if(RI.v3){ $('ra-kind-e').textContent = show && !kd ? 'Choose what the price covers.' : ''; if(!kd) bad = true; }
@@ -445,17 +520,34 @@
       ['ra-name', 'ra-trade', 'ra-unit'].forEach(function(id){ $(id).addEventListener('input', function(){ suggest(); check(false); }); $(id).addEventListener('change', function(){ suggest(); check(false); }); });
       ['ra-lo', 'ra-hi', 'ra-eff', 'ra-region', 'ra-src'].concat(RI.v3 ? ['ra-allow'] : []).forEach(function(id){ $(id).addEventListener('input', function(){ check(false); }); $(id).addEventListener('change', function(){ check(false); }); });
       if(RI.v3) $('ra-unit').addEventListener('change', function(){ $('ra-allow-u').textContent = rtPer(this.value); });
+      /* v3: the component fills the unit (Inspect is one visit, so Each) and the trade, until they are picked by hand.
+         A unit that is not the component's is allowed, with a word that Assemblies cannot use the rate */
+      if(RI.v3){
+        var unitTouched = false, tradeTouched = false;
+        $('ra-unit').addEventListener('change', function(){ unitTouched = true; uHint(); });
+        $('ra-trade').addEventListener('change', function(){ tradeTouched = true; });
+        var cUnit = function(){ var c = rtComp($('ra-comp').value); return c ? RT_CU[c[3]] || '' : ''; };
+        var uHint = function(){ var u = cUnit(), v = $('ra-unit').value, ok = !u || v === u || ($('ra-act').value === 'inspect' && v === 'each');
+          $('ra-unit-h').textContent = ok ? '' : 'Assemblies cannot use this rate: in Room templates, ' + rtCompName($('ra-comp').value) + ' is measured ' + rtPer(u) + '.'; };
+        var fill = function(){ var c = rtComp($('ra-comp').value), u = $('ra-act').value === 'inspect' ? 'each' : cUnit();
+          if(c && !tradeTouched && RT_WT_TRADE[c[2]]) $('ra-trade').value = RT_WT_TRADE[c[2]];
+          if(u && !unitTouched){ $('ra-unit').value = u; $('ra-allow-u').textContent = rtPer(u); }
+          suggest(); uHint(); check(false); };
+        $('ra-comp').addEventListener('change', function(){ $('ra-comp-e').textContent = ''; fill(); });
+        $('ra-act').addEventListener('change', function(){ $('ra-act-e').textContent = ''; fill(); });
+      }
       /* v3: the product cost box is always there; it is on only for a price that includes the product */
       function pcOn(on){ var w = $('ra-allow-w'), i = $('ra-allow'); w.classList.toggle('is-off', !on); i.disabled = !on; i.placeholder = on ? 'Optional' : 'Not used'; }
       if(RI.v3) sheet.querySelectorAll('input[name=ra-kind]').forEach(function(x){ x.addEventListener('change', function(){ pcOn(x.value === 'installed'); $('ra-kind-e').textContent = ''; check(false); }); });
       sheet.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', function(){ sheet.close(); }); });
       setTimeout(function(){ $('ra-name').focus(); }, 30);
       $('ra-save').addEventListener('click', function(){
-        if(!check(true)){ var f = sheet.querySelector('.err:not(:empty)'); if(f && f.id === 'ra-kind-e') sheet.querySelector('input[name=ra-kind]').focus(); else (f ? f.previousElementSibling : $('ra-lo')).focus(); return; }
+        if(!check(true)){ var f = sheet.querySelector('.err:not(:empty)'); if(f && f.id === 'ra-kind-e') sheet.querySelector('input[name=ra-kind]').focus(); else if(f && /^ra-(comp|act)-e$/.test(f.id)) $(f.id.slice(0, -2)).focus(); else (f ? f.previousElementSibling : $('ra-lo')).focus(); return; }
         var r = {name:$('ra-name').value.trim(), desc:$('ra-desc').value.trim() || 'New activity', unit:$('ra-unit').value, code:$('ra-code').value.trim().toUpperCase(), trade:$('ra-trade').value,
           region:$('ra-region').value, lo:null, hi:null, src:'', v:0, at:Date.now(), added:true};
         var a = +$('ra-lo').value, b = +$('ra-hi').value, e = rtParse($('ra-eff').value), s = $('ra-src').value.trim() || 'Not given';
         var sum = 'New rate ' + rtPer(r.unit) + ' in ' + r.region + ': ' + rtMoney(a) + ' to ' + rtMoney(b) + ', effective ' + C.date(e);
+        if(RI.v3){ r.comp = $('ra-comp').value; r.act = $('ra-act').value; sum += '; for: ' + rtForText(r.comp, r.act); }
         if(RI.v3){ var kd = sheet.querySelector('input[name=ra-kind]:checked'); r.basis = kd.value; r.allow = kd.value === 'installed' && $('ra-allow').value !== '' ? +$('ra-allow').value : null;
           sum += '; price covers: ' + (r.basis === 'labour' ? 'labour only' : 'the product' + (r.allow != null ? ', ' + rtMoney(r.allow) + ' ' + rtPer(r.unit) + ' in it' : ', its cost not known')); }
         sheet.close();
@@ -476,6 +568,10 @@
       if(e.target.closest('#rgn-chkall')){ var m = rtChecked(st.region); list = rtList(); RI.toast(m + ' rates marked checked in the ' + st.region + '.', 'check'); draw(); return; }
     });
     var want = C.query().code; draw();
+    if(want && RI.v3){ var wr = -1, kn = null; list.forEach(function(r, i){ if(r.code !== want) return; if(r.region === st.region && wr < 0) wr = i; if(!kn || r.region === RT_HOME) kn = r; });
+      if(wr > -1) openSheet(wr); else if(kn && canEdit){ addSheet(); var sh = function(id){ return sheet.querySelector('#' + id); };
+        sh('ra-code').value = kn.code; sh('ra-name').value = kn.name; sh('ra-desc').value = kn.desc || ''; if(RT_TRADES.indexOf(kn.trade) > -1) sh('ra-trade').value = kn.trade; sh('ra-code').dispatchEvent(new Event('input')); }
+      want = null; }
     if(want){ var wi = list.map(function(r){ return r.code; }).indexOf(want); if(wi > -1) openSheet(wi); }
   }, {nav:'rates', perm:'rulebook.view'});
 
@@ -500,6 +596,12 @@
     saved.sort(function(a, b){ var i = order.indexOf(a.key), j = order.indexOf(b.key); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
     C.set('regions', saved);
   });
+  /* v3 (user, Dec 9): which activities the live assemblies use have a checked price in a region; the rest show "Not priced
+     yet" there. Read from the assembly library (asmlib.js, C.asmLinkedCodes) */
+  function rgnCover(g){ if(!RI.v3 || !C.asmLinkedCodes) return null; var used = C.asmLinkedCodes(), codes = Object.keys(used), all = rtList();
+    var miss = codes.filter(function(c){ return !all.some(function(r){ return r.code === c && r.region === g.name && r.chk !== false && r.lo != null; }); });
+    var nameOf = function(c){ var r = all.filter(function(x){ return x.code === c && x.region === RT_HOME; })[0] || all.filter(function(x){ return x.code === c; })[0]; return r ? r.name : c; };
+    return {n:codes.length, miss:miss, names:miss.map(nameOf)}; }
   function rgnStats(g){
     var rows = rtList().filter(function(r){ return r.region === g.name; });
     var unchk = rows.filter(function(r){ return r.chk === false; }).length, none = rows.filter(function(r){ return r.lo == null; }).length;
@@ -530,6 +632,8 @@
         (x.state === 'live' ? '<p class="rgn-line">' + x.n + ' rates' + (x.none ? ', ' + x.none + ' with no rate yet (shown as not priced)' : '') + '. Houses in its states are priced.</p>'
           : x.state === 'new' ? '<p class="rgn-line">No rates yet. Houses here are saved but not priced.</p>'
           : '<div class="rgn-prog"><span class="rgn-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span><span>' + done + ' of ' + x.n + ' rates checked' + (x.unchk ? '' : x.priced ? ' &middot; Sam can turn it on' : ' &middot; no Low and High yet') + '</span></div>') +
+        (function(){ var cv = rgnCover(g); if(!cv || !cv.n) return ''; return '<p class="rgn-cov' + (cv.miss.length ? ' is-miss' : '') + '">' + RI.icon(cv.miss.length ? 'warn' : 'check', 'i-sm') + '<span><b>Assemblies: ' + (cv.miss.length ? (cv.n - cv.miss.length) + ' of ' + cv.n + ' activities priced.' : 'all ' + cv.n + ' activities priced.') + '</b>' +
+          (cv.miss.length ? ' No price yet: ' + RI.esc(cv.names.slice(0, 3).join(', ')) + (cv.names.length > 3 ? ' and ' + (cv.names.length - 3) + ' more' : '') + '. <a href="#/rates?region=' + encodeURIComponent(g.name) + '">Open its rates</a>' : '') + '</span></p>'; })() +
         '<footer>' + next + (isSam ? '<button type="button" class="linkbtn small" data-edit="' + g.key + '">Change states</button>' : '') + '</footer></article>';
     }
     /* The map: every state in its real shape (RI.USMAP, usmap.js). The colour says where a region stands: green live,
@@ -605,7 +709,8 @@
     view.addEventListener('click', function(e){
       var st = e.target.closest('[data-start]'); if(st){ var g1 = regs.filter(function(x){ return x.key === st.getAttribute('data-start'); })[0]; rtStartDialog(g1.name, function(){ sel = g1.key; draw(); }); return; }
       var lv = e.target.closest('[data-live]'); if(lv && !lv.disabled){ var g2 = regs.filter(function(x){ return x.key === lv.getAttribute('data-live'); })[0];
-        C.confirm('Turn on the ' + g2.name + '?', 'Houses in its ' + g2.states.length + ' states are priced with its rates from now on. You can change any rate later through the publish queue.', 'Go live', function(){ g2.live = true; save(); var all = rtList(); all.forEach(function(r){ if(r.region === g2.name && r.lo != null && !r.v){ r.v = 1; r.at = Date.now(); } }); C.set('rates', all); C.log('Region live', g2.name + ': ' + g2.states.length + ' states priced from now on', '', 'rates'); RI.toast(g2.name + ' is live.', 'check'); draw(); }); return; }
+        var cv2 = rgnCover(g2), gap = cv2 && cv2.miss.length ? ' ' + cv2.miss.length + (cv2.miss.length === 1 ? ' activity used by assemblies has' : ' activities used by assemblies have') + ' no price here: those lines show Not priced yet until they get one.' : '';
+        C.confirm('Turn on the ' + g2.name + '?', 'Houses in its ' + g2.states.length + ' states are priced with its rates from now on. You can change any rate later through the publish queue.' + gap, 'Go live', function(){ g2.live = true; save(); var all = rtList(); all.forEach(function(r){ if(r.region === g2.name && r.lo != null && !r.v){ r.v = 1; r.at = Date.now(); } }); C.set('rates', all); C.log('Region live', g2.name + ': ' + g2.states.length + ' states priced from now on', '', 'rates'); RI.toast(g2.name + ' is live.', 'check'); draw(); }); return; }
       var ed = e.target.closest('[data-edit]'); if(ed){ editRegion(ed.getAttribute('data-edit')); return; }
       if(e.target.closest('#rgn-add')){ editRegion(null); return; }
       var s2 = e.target.closest('[data-sel]'); if(s2 && s2.getAttribute('data-sel')){ sel = s2.getAttribute('data-sel'); draw(); }

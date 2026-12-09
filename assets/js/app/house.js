@@ -127,7 +127,7 @@
           '<div class="wt-status"><p class="label">Working on your house</p><h2>Your price is on its way</h2>' +
             '<div class="wt-bar"><span class="bar work"><i id="wt-pct"></i></span><span class="xsmall muted">Usually ready in a minute or two.</span></div>' +
             '<div class="notice notice-info" id="slow" role="status" hidden>' + RI.icon('clock') + '<span><b>This is taking longer than usual.</b> We are on it. You do not need to do anything.</span></div>' +
-            '<p class="wt-leave">' + RI.icon('mail','i-sm') + '<span><b>You can close this page.</b> We keep working on your house and email you when your price is ready.</span></p>' +
+            '<p class="wt-leave">' + RI.icon(RI.OFFERS.priceReadyEmail !== false ? 'mail' : 'house','i-sm') + '<span><b>You can close this page.</b> ' + (RI.OFFERS.priceReadyEmail !== false ? 'We keep working on your house and email you when your price is ready.' : 'We keep working on your house. Your price will be waiting under your houses.') + '</span></p>' +
             '<div class="cta-row"><a class="btn btn-secondary btn-sm" href="#/houses">Back to ' + (A.isPro() ? 'client houses' : 'my houses') + '</a>' +
               (RI.devTools ? '<button type="button" class="linkbtn demo-slow" id="demo-slow">Team: show a slow run</button>' : '') + '</div></div>' +
           '<section class="wt-ideas"><div class="wt-row"><h3>Ideas for your house</h3><span class="wt-count" id="wt-count"></span></div>' +
@@ -289,7 +289,7 @@
       if(!alive()) return;
       var fresh = A.get(h.id); if(!fresh) return; h = fresh;
       var r = A.runState(h);
-      if(r.status === 'ready'){ stop(); RI.toast('Your price is ready. In the product we would also email you.', 'mail'); A.render(); return; }
+      if(r.status === 'ready'){ stop(); RI.toast('Your price is ready.' + (RI.OFFERS.priceReadyEmail !== false ? ' In the product we would also email you.' : ''), RI.OFFERS.priceReadyEmail !== false ? 'mail' : 'check'); A.render(); return; }
       var pct = Math.round(((r.stage || 0) + (r.stageProgress || 0)) / A.STAGES.length * 100);
       root.querySelector('#wt-pct').style.width = Math.max(3, pct) + '%';
       root.querySelector('#slow').hidden = !r.slow;
@@ -325,14 +325,14 @@
       if(ds > 0) bits.push(ds === 1 ? 'a room size' : ds + ' room sizes');
       return bits.length ? 'Added ' + bits.join(' and ') : 'Ran again with your changes';
     }
-    var used = A.correctionsUsed(h), free = RI.OFFERS.corrections || 1;
+    var used = A.correctionsUsed(h), free = RI.freeCorrections(), left = free - used;
     return '<p class="small muted">Every run of this house is kept. Opening an older version never uses a credit.</p><ol class="ver">' + all.map(function(x, i){
       var s = rg(x, 'S'), isCur = x.v === cur.v;
       return '<li' + (isCur ? ' class="cur"' : '') + '><span class="ver-n">v' + x.v + '</span><span class="ver-t"><b>' + (isCur ? 'Current, ' : '') + A.date(x.at) + '</b><small>' + RI.esc(what(x, i)) + '</small></span>' +
         '<span class="ver-r range-txt">' + (s ? RI.range(s[0], s[1]) : '') + '<small>Standard</small></span>' +
         (isCur ? '<span class="ver-cur">Open now</span>' : '<button type="button" class="btn btn-secondary btn-sm" data-ver="' + x.v + '">Open</button>') + '</li>';
     }).join('') + '</ol>' +
-      '<p class="ver-free">' + RI.icon('refresh','i-sm') + '<span>' + (used < free ? 'One correction to this house is free: add photos or fix a size and it runs again.' : 'This house has used its free correction.') + '</span></p>';
+      '<p class="ver-free">' + RI.icon('refresh','i-sm') + '<span>' + (left > 0 ? (left === 1 ? 'One' + (used ? ' more' : '') + ' correction to this house is' : left + (used ? ' more' : '') + ' corrections to this house are') + ' free: add photos or fix a size and it runs again.' : 'This house has used its free correction' + (free === 1 ? '' : 's') + '.') + '</span></p>';
   }
 
   function ready(view, h){
@@ -577,7 +577,7 @@
       '<div class="tab-p" id="tab-unk">' + (unk.length ? '<p class="small muted">These lines are left out of every total and never shown as zero. Each one says what would settle it.</p><ul class="unk">' + unk.map(function(x){
           var fixPhotos = x[1].state === 'unverified', link = '#/houses/' + h.id + '/intake/' + (fixPhotos ? 'photos' : 'measurements');
           return '<li><span class="state ' + (fixPhotos ? 'state-unverified' : 'state-measure') + '">' + (fixPhotos ? 'Unverified' : 'Needs measurement') + '</span><span><b>' + x[0].name + ', ' + x[1].name.toLowerCase() + '</b><span class="small muted">' + RI.esc(x[1].fix) + ' would settle it.</span></span><a class="btn btn-secondary btn-sm" href="' + link + '" data-fix>' + (fixPhotos ? 'Add the photo' : 'Add the size') + '</a></li>';
-        }).join('') + '</ul><p class="xsmall muted">Adding a photo or a size runs the house again. You get a new version; the old one is kept under Versions. One correction to this house is free.</p>' : '<p class="muted">Every line is priced. Nothing is missing.</p>') + '</div>' +
+        }).join('') + '</ul><p class="xsmall muted">Adding a photo or a size runs the house again. You get a new version; the old one is kept under Versions. ' + (RI.freeCorrections() === 1 ? 'One correction to this house is free.' : 'The first ' + RI.freeCorrections() + ' corrections to this house are free.') + '</p>' : '<p class="muted">Every line is priced. Nothing is missing.</p>') + '</div>' +
       /* What this estimate assumes (business model 2A, line 30, free: "major assumptions, exclusions, and areas
          requiring verification"). The Not included list is the paid report's own, so the two never disagree */
       '<div class="tab-p" id="tab-asm" hidden><p class="small muted">Free with every estimate. The full presentation adds the line by line detail.</p><div class="asm">' +

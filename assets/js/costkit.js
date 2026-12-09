@@ -66,10 +66,10 @@
   RI.CostMap = {
     render:function(host, onHover){
       var R = RI.url('');
-      var pins = Object.keys(PLACES).map(function(k){
+      var pins = Object.keys(PLACES).filter(function(k){ return RI.AREAS[k]; }).map(function(k){   /* a hidden area has no pin */
         var p = PLACES[k], a = RI.AREAS[k], side = p[2];
         var tx = side === 'r' ? p[0] + 13 : side === 'l' ? p[0] - 13 : p[0], ty = side === 't' ? p[1] - 15 : p[1] + 3.5, anchor = side === 'r' ? 'start' : side === 'l' ? 'end' : 'middle';
-        return '<a class="map-pin" href="' + R + 'renovation-cost/' + k + '/" data-area="' + k + '" aria-label="' + a.name + ', ' + a.county + '"><circle cx="' + p[0] + '" cy="' + (side === 't' ? p[1] - 6 : p[1]) + '" r="18" class="mp-hit"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="8" class="mp-ring"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" class="mp-dot"/>' +
+        return '<a class="map-pin" href="' + RI.areaUrl(k) + '" data-area="' + k + '" aria-label="' + a.name + ', ' + a.county + '"><circle cx="' + p[0] + '" cy="' + (side === 't' ? p[1] - 6 : p[1]) + '" r="18" class="mp-hit"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="8" class="mp-ring"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" class="mp-dot"/>' +
           '<text x="' + tx + '" y="' + ty + '" text-anchor="' + anchor + '">' + a.name + '</text></a>';
       }).join('');
       host.innerHTML = '<svg class="map-svg" viewBox="0 0 400 290" aria-label="Schematic map of the five areas">' +

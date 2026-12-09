@@ -248,6 +248,36 @@
       if(w.status === 'invited') return '<span class="us-st"><span class="lb lb-info">Invited</span><span class="us-when">' + new Date(w.invitedAt).toLocaleDateString('en-US', {month:'short', day:'numeric'}) + '</span></span>';
       return '<span class="lb lb-off">Waiting</span>';
     }
+    /* Sign-up, on top of the Waitlist tab (moved from Plans and offers, user Dec 9): before launch only the contacts Sam
+       invites can sign up and everyone else joins this waitlist; open, anyone can. The stored "mode" (RI.mode) that
+       every main button on the site follows. Sam changes it; a change asks first and goes in the audit log */
+    var SU = {prelaunch:'Waitlist only', live:'Open to everyone'};
+    function signupPanel(){
+      var cur = RI.mode() === 'live' ? 'live' : 'prelaunch', can = C.can('publish');
+      var a = (C.get('audit', []) || []).filter(function(x){ return x.action === 'Sign-up changed'; })[0];
+      var tip = 'Waitlist only: before launch, only the contacts Sam invites can sign up; everyone else joins the waitlist.\nOpen to everyone: anyone can sign up, and the main buttons on the website read Start your estimate.';
+      return '<section class="c-card us-su" aria-labelledby="us-su-h"><div class="us-su-l"><span class="us-su-t"><h2 id="us-su-h">Sign-up</h2>' +
+          '<span class="rl-cus po-i" tabindex="0" role="img" data-hint-title="Sign-up" data-hint="' + RI.esc(tip) + '" aria-label="' + RI.esc('Sign-up: ' + tip.replace(/\n/g, ' ')) + '">' + RI.icon('info', 'i-sm') + '</span></span>' +
+          '<small class="us-su-s">' + (a ? 'Changed ' + C.ago(a.at) + ' by ' + RI.esc(a.by) : cur === 'live' ? 'Anyone can sign up.' : 'Only the contacts Sam invites can sign up.') + (can ? '' : ' Only Sam changes this.') + '</small></div>' +
+        (can ? '<div class="rlb-seg2 us-su-seg" role="radiogroup" aria-labelledby="us-su-h">' + Object.keys(SU).map(function(k){ return '<label><input type="radio" name="us-su" value="' + k + '"' + (k === cur ? ' checked' : '') + '><span>' + SU[k] + '</span></label>'; }).join('') + '</div>'
+          : '<b class="us-su-ro">' + SU[cur] + '</b>') + '</section>';
+    }
+    function bindSignup(el){
+      el.querySelectorAll('input[name="us-su"]').forEach(function(r){ r.addEventListener('change', function(){
+        var m = this.value, back = function(){ el.querySelector('input[name="us-su"][value="' + (m === 'live' ? 'prelaunch' : 'live') + '"]').checked = true; };
+        var open = m === 'live';
+        var d = C.dialog(open ? 'Open sign-up to everyone?' : 'Go back to waitlist only?',
+          '<p>' + (open ? 'Anyone can create an account, and the main buttons on the website read Start your estimate. The people on the waitlist stay here.' : 'New visitors join the waitlist instead of signing up. Accounts that already exist keep working.') + '</p>' +
+          '<div class="cta-row" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" data-yes>' + (open ? 'Open sign-up' : 'Waitlist only') + '</button></div>',
+          {onClose:function(){ if(!d.done) back(); }});
+        d.querySelector('[data-yes]').addEventListener('click', function(){
+          d.done = true; d.close();
+          RI.store.set('mode', m); C.log('Sign-up changed', 'Sign-up: ' + SU[m], '', 'users');
+          RI.toast(open ? 'Sign-up is open to everyone.' : 'Sign-up is waitlist only.', 'check');
+          history.replaceState(null, '', '#/users?tab=waitlist'); C.render();
+        });
+      }); });
+    }
     function bodyWaitlist(el){
       var rows = W.filter(function(w){ return (st.wf === 'all' || w.status === st.wf) && (!st.wq || w.email.indexOf(st.wq) > -1); });
       var waiting = rows.filter(function(w){ return w.status === 'waiting'; });
@@ -258,7 +288,7 @@
       var tools = doc.getElementById('us-tools');
       tools.innerHTML = C.search('us-wq', 'Search email', st.wq) +
         pick('us-wf', 'Status', [['all','All statuses',W.length],['waiting','Waiting',count(W, function(w){ return w.status; }, 'waiting')],['invited','Invited',count(W, function(w){ return w.status; }, 'invited')],['trial','On trial',count(W, function(w){ return w.status; }, 'trial')]], st.wf);
-      el.innerHTML =
+      el.innerHTML = signupPanel() +
         '<div class="c-mt">' + C.table({cls:'us-wl us-cards' + (canInvite ? ' us-has-ck' : ''), empty:'Nobody matches. Try another email, or show all.', cols:cols,
           rows:rows.map(function(w){
             var act = !canInvite ? '' : w.status === 'waiting' ? '<button type="button" class="us-act" data-trial="' + RI.esc(w.email) + '" aria-label="Invite ' + RI.esc(w.email) + ' to the trial">' + RI.icon('mail','i-sm') + 'Invite</button>' : w.status === 'invited' ? '<button type="button" class="us-act" data-trial="' + RI.esc(w.email) + '" data-again="1" title="Last sent ' + C.date(w.invitedAt) + '" aria-label="Resend the trial invite to ' + RI.esc(w.email) + '">' + RI.icon('refresh','i-sm') + 'Resend</button>' : '';
@@ -267,6 +297,7 @@
           })}) + '</div>' +
         '<div class="c-mt">' + C.note(!pre ? 'Trial invites are for the contacts Sam invites before launch. Export the list from Contacts and feedback.' : isSam ? 'A trial invite emails a link to sign up for a 15-day trial. Export the list from Contacts and feedback.' : 'Only Sam invites contacts to the trial. Export the list from Contacts and feedback.') + '</div>';
       var ah = el.querySelector('#us-all'); if(ah) ah.indeterminate = st.pick.length > 0 && !all;
+      bindSignup(el);
       /* Desktop: the bulk action sits right above the row Invite buttons, same width and place */
       var th = el.querySelector('.us-wl thead th:last-child');
       if(th && canInvite && st.pick.length){
