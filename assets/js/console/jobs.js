@@ -157,7 +157,7 @@
   C.route('/jobs', function(view){
     var demo = C.query().demo || '', page = 1, shown = false, per = C.get('fj.per', 20), items = [];
     if(PER.indexOf(per) < 0) per = 20;
-    view.innerHTML = C.page({kicker:'Admin', title:'Failed jobs', sub:'Photo checks and system emails that still failed after every automatic try. Nothing here can be changed.',
+    view.innerHTML = C.page({kicker:'Quality', title:'Failed jobs', sub:'Photo checks and system emails that still failed after every automatic try. Nothing here can be changed.',
       body:'<p class="au-sum" id="fj-sum" aria-live="polite"></p><div id="fj-list"></div>'});
     var sum = view.querySelector('#fj-sum'), list = view.querySelector('#fj-list');
     function loading(){

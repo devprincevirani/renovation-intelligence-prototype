@@ -153,8 +153,11 @@
       }
       function bar(){
         var d = JSON.stringify(f) !== saved, el = $('wp-bar');
-        el.innerHTML = '<div class="' + (d ? 'c-savebar' : 'bg-bar') + '" role="region" aria-label="Page actions"><span>' + RI.icon(d ? 'info' : seo()[path] ? 'check' : 'file', 'i-sm') + '<span>' + (d ? '<b>Unsaved changes.</b> The page shows the saved values until you save.' : stateLine() + '.') + '</span></span>' +
+        var html = '<div class="' + (d ? 'c-savebar' : 'bg-bar') + '" role="region" aria-label="Page actions"><span>' + RI.icon(d ? 'info' : seo()[path] ? 'check' : 'file', 'i-sm') + '<span>' + (d ? '<b>Unsaved changes.</b> The page shows the saved values until you save.' : stateLine() + '.') + '</span></span>' +
           (d ? '<button type="button" class="btn btn-secondary btn-sm" id="wp-undo">Undo</button><button type="button" class="btn btn-primary btn-sm" id="wp-save">Save changes</button>' : '') + '</div>';
+        /* Drawn again only when it changes: redrawing on every key replayed the save bar's slide-in, so it blinked */
+        if(el._html === html) return;
+        el._html = html; el.innerHTML = html;
         RI.fillIcons(el);
       }
       function draw(){
@@ -431,7 +434,9 @@
      tile (DESIGN.md: "a new pair is shown on the style tile first") and the contrast checks on the right. Save is blocked
      while a pair reads under 4.5:1. Saved as con.theme (only what differs); site.js applies it on the website and in the
      app, not in the console. Sam only; every change goes in the audit log ---------- */
-  var COLORS = [['forest', 'Deep Forest', 'Main colour, buttons and links'], ['bronze', 'Bronze', 'Highlights and small labels'], ['ivory', 'Soft Ivory', 'Page background'], ['charcoal', 'Charcoal', 'Text'], ['stone', 'Warm Stone', 'Lines and borders']];
+  /* Each colour is named by where it shows (user, Dec 10: "Deep Forest" confuses once the colour is changed); Sam's own
+     names stay in the audit search below so older entries are still found */
+  var COLORS = [['forest', 'Main colour', 'Buttons, links, the menu and dark bands'], ['bronze', 'Highlight colour', 'Small labels, lines and icons'], ['ivory', 'Page background', 'Behind every page'], ['charcoal', 'Text colour', 'Headings and body text'], ['stone', 'Lines and borders', 'Dividers and card edges']];
   var TAGS = [['ok', 'Priced', 'A line with its Low and High'], ['info', 'Guidance', 'A house system we explain, never price'], ['warn', 'Sample', 'Example content, not a real house'], ['bad', 'Needs attention', 'A problem to fix'], ['state', 'Not priced yet', 'A dashed outline: unverified or needs a size']];
   /* Ready-made themes (user, Dec 9: "4 preset themes", as a product manager would). Each passes every contrast check
      (4.5:1 and more), keeps one accent, keeps the tag colours and pairs two fonts from the list. Sam's palette comes
@@ -440,8 +445,11 @@
     ['sam', 'Sam\'s palette', 'The brand: forest, bronze and ivory', null],
     ['harbor', 'Harbor', 'Deep navy and brass, calm and trusted', {colors:{forest:'#1F3A56', bronze:'#9C7A4B', ivory:'#F4F2EE', charcoal:'#262B31', stone:'#D3CDC4'}, fonts:{display:'Manrope', body:'Source Sans 3'}}],
     ['clay', 'Clay', 'Terracotta and warm sand, homely', {colors:{forest:'#7E3A26', bronze:'#B0814F', ivory:'#F7F1EA', charcoal:'#33291F', stone:'#DDCBB6'}, fonts:{display:'Fraunces', body:'Work Sans'}}],
-    ['slate', 'Slate', 'Cool grey-blue, crisp and modern', {colors:{forest:'#2F3E4C', bronze:'#8A6D3B', ivory:'#F3F4F2', charcoal:'#22262A', stone:'#CCD1D3'}, fonts:{display:'Sora', body:'IBM Plex Sans'}}],
-    ['sage', 'Sage', 'Soft green and oak, natural', {colors:{forest:'#2E4A3A', bronze:'#9F7650', ivory:'#F2F3EC', charcoal:'#2A2F2A', stone:'#CDD2C0'}, fonts:{display:'Outfit', body:'Figtree'}}]];
+    ['sage', 'Sage', 'Soft green and oak, natural', {colors:{forest:'#2E4A3A', bronze:'#9F7650', ivory:'#F2F3EC', charcoal:'#2A2F2A', stone:'#CDD2C0'}, fonts:{display:'Outfit', body:'Figtree'}}],
+    /* Night (user, Dec 10: a dark theme in place of Slate). Dark page, light text, a light main colour with dark button
+       text, and tag colours made for a dark page; every pair reads at 7.3:1 or more */
+    ['night', 'Night', 'Dark: charcoal, sea green and brass', {colors:{forest:'#7FBFAE', bronze:'#D9AE7E', ivory:'#15191A', charcoal:'#ECE6DC', stone:'#343C3E'}, fonts:{display:'Outfit', body:'Figtree'},
+      tags:{ok:['#8FD3A0', '#1E3326'], info:['#9CC8E6', '#1C2C38'], warn:['#E8C27A', '#3A2E17'], bad:['#F0A396', '#3D201C'], state:['#C9C2B8', '#6E675F']}}]];
   C.route('/brand', function(view){
     var X = RI.color, D = RI.THEME_DEFAULT, sv;
     function info(title, text){ return '<span class="rl-cus po-i" tabindex="0" role="img" data-hint-title="' + esc(title) + '" data-hint="' + esc(text) + '" aria-label="' + esc(title + ': ' + text) + '">' + RI.icon('info', 'i-sm') + '</span>'; }
@@ -454,7 +462,7 @@
     function fontSel(id, list, cur){ return '<span class="c-select th-fsel"><select id="' + id + '">' + list.map(function(f){ return '<option value="' + esc(f[0]) + '"' + (f[0] === cur ? ' selected' : '') + ' style="font-family:' + esc(RI.fontStack(f[0])) + '">' + esc(f[0]) + (f[0] === (id === 'th-fd' ? D.fonts.display : D.fonts.body) ? ' (Sam\'s)' : '') + '</option>'; }).join('') + '</select></span>'; }
     /* The tile: a small page in the theme, built from the website's own classes (buttons, labels, tags, links) */
     function tile(){
-      return '<div class="th-tile" id="th-tile"><div class="th-tbar"><span class="th-logo">' + RI.icon('house', 'i-sm') + 'Renovation Intelligence</span><span class="th-tnav">How it works<span>Pricing</span></span></div>' +
+      return '<div class="th-tile" id="th-tile"><div class="th-tbar"><span class="th-logo" id="th-tlogo"></span><span class="th-tnav">How it works<span>Pricing</span></span></div>' +
         '<div class="th-tpg"><p class="label">Renovation cost</p><p class="th-th">Renovation cost for one specific house</p>' +
           '<p class="th-tp">See what your home could become and know what it could cost. <a href="#" tabindex="-1">How it works</a></p>' +
           '<div class="th-tbtns"><span class="btn btn-primary btn-sm">Start your estimate</span><span class="btn btn-secondary btn-sm">See a sample</span></div>' +
@@ -462,36 +470,105 @@
           '<div class="th-tinv"><span class="label">Before you buy</span><b>Know what the house needs</b></div></div></div>';
     }
     function saved(){ return RI.themeMerge(C.get('theme', null)); }
+    /* Option A (user, Dec 10, picked from mockups/brand-page-redesign): the themes on top, the rest in four tabs, the
+       preview beside the form with New / In use now, contrast as one line (See all) and flagged at its own field.
+       Phone and tablet: a bar at the bottom opens the preview in a sheet */
+    var TABS = [['logo', 'Logo and icon'], ['colors', 'Colours'], ['fonts', 'Fonts'], ['tags', 'Tag colours']], tab = 'colors', bs;
+    /* Your own themes (user, Dec 10, approved from mockups/custom-themes). con.themes holds them; con.themeId says which
+       card is in use; con.theme stays the look in use (site.js). Ready-made themes never change: the first change to one
+       asks to make a theme of your own. "p:key" is a ready-made theme, "c:id" one of yours */
+    var sel = null, useKey = null;
+    function customs(){ return (C.get('themes', []) || []).slice(); }
+    function findCustom(key){ return customs().filter(function(x){ return 'c:' + x.id === key; })[0]; }
+    function findPreset(key){ return THEMES.filter(function(x){ return 'p:' + x[0] === key; })[0]; }
+    function themeOf(key){ var p = key && findPreset(key), c = key && findCustom(key); return p ? RI.themeMerge(p[3]) : c ? RI.themeMerge(c.t) : null; }
+    function nameOf(key){ var p = key && findPreset(key), c = key && findCustom(key); return p ? p[1] : c ? c.name : ''; }
+    function nextName(){ var n = 1, have = customs().map(function(x){ return x.name; }); while(have.indexOf('My theme ' + n) > -1) n++; return 'My theme ' + n; }
+    function addTheme(name, t){
+      var nt = {id:'t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name:name, t:JSON.parse(JSON.stringify(t)), at:Date.now(), by:(C.me() || {}).name || 'Sam'}, all = customs();
+      all.push(nt); C.set('themes', all); C.log('Theme made', name, '', 'website'); return 'c:' + nt.id;
+    }
+    function inUseKey(){
+      var id = C.get('themeId', null), cur = JSON.stringify(saved());
+      if(id && themeOf(id) && JSON.stringify(themeOf(id)) === cur) return id;
+      var p = THEMES.filter(function(x){ return JSON.stringify(RI.themeMerge(x[3])) === cur; })[0]; if(p) return 'p:' + p[0];
+      var c = customs().filter(function(x){ return JSON.stringify(RI.themeMerge(x.t)) === cur; })[0]; if(c) return 'c:' + c.id;
+      /* a look saved before themes had names is kept as a theme of its own */
+      var k = addTheme('Look in use', saved()); C.set('themeId', k); return k;
+    }
+    /* A theme card: a small plain web page in its five colours and two fonts; the description slides up on hover or
+       focus (user, Dec 10, approved from mockups/theme-picker-options/generic-page.html). A dark theme's cards and band
+       are dark, as on the real pages */
+    function themeCard(key, name, desc, t){
+      var c = t.colors, fonts = t.fonts.display + ' and ' + t.fonts.body, line = '<i></i>', dk = RI.themeDark(t);
+      return '<button type="button" class="th-pre" data-theme="' + esc(key) + '" aria-pressed="false" aria-label="' + esc(name + ': ' + desc + '. Fonts ' + fonts) + '">' +
+        '<span class="th-gp" aria-hidden="true" style="--g-main:' + c.forest + ';--g-hl:' + c.bronze + ';--g-bg:' + c.ivory + ';--g-text:' + c.charcoal + ';--g-line:' + c.stone + ';--g-head:' + esc(RI.fontStack(t.fonts.display)) + ';--g-body:' + esc(RI.fontStack(t.fonts.body)) +
+          (dk ? ';--g-card:' + X.mix(c.ivory, '#FFFFFF', .06) + ';--g-band:' + X.mix(c.ivory, '#FFFFFF', .1) : '') + '">' +
+          '<span class="th-gp-nav"><b></b>' + line + line + line + '<em></em></span>' +
+          '<span class="th-gp-hero"><span class="th-gp-k"></span><span class="th-gp-h">Page heading</span><span class="th-gp-t">Body text in the second font</span><span class="th-gp-l"></span><span class="th-gp-btns"><b></b><b></b></span></span>' +
+          '<span class="th-gp-cards">' + [0, 1, 2].map(function(){ return '<span class="th-gp-c"><em></em>' + line + line + '</span>'; }).join('') + '</span>' +
+          '<span class="th-gp-band">' + line + line + '<b></b></span>' +
+          '<span class="th-gp-info"><span class="th-gp-d">' + esc(desc) + '</span><span class="th-gp-f">' + esc(fonts) + '</span><span class="th-gp-dots">' + ['forest', 'bronze', 'ivory', 'charcoal', 'stone'].map(function(k){ return '<span style="background:' + c[k] + '"></span>'; }).join('') + '</span></span>' +
+        '</span><span class="th-pre-foot"><span class="th-pre-n">' + esc(name) + '</span><span class="th-pre-st"></span></span></button>';
+    }
+    function pane(id, help, lastHtml, body){ return '<div class="th-pane" role="tabpanel" id="th-pan-' + id + '" aria-labelledby="th-tab-' + id + '" tabindex="0"' + (id === tab ? '' : ' hidden') + '><div class="th-ph"><p>' + help + '</p>' + (lastHtml || '') + '</div>' + body + '</div>'; }
+    function logoPane(){
+      return '<div class="th-lg"><div class="th-lgs"><div class="th-lgt"><span><b>Logo</b><small>At the top and bottom of every page, in the app and in this console.</small></span></div>' +
+          '<div class="th-lgn"><label for="th-lg-name">Company name</label><input class="input" id="th-lg-name" maxlength="40" autocomplete="off" value="' + esc(bs.logo.name) + '"><small id="th-lg-hint"></small></div>' +
+          '<div id="th-lg-up"></div>' +
+          '<div class="th-lgpv"><div><span class="th-cap">On light pages</span><div class="th-lgbar" id="th-lg-pl"></div></div><div><span class="th-cap">On dark bars</span><div class="th-lgbar th-dk" id="th-lg-pd"></div></div></div></div>' +
+        '<div class="th-lgs"><div class="th-lgt"><span><b>Browser icon</b><small>The small picture in the browser tab, in bookmarks and on a phone\'s home screen.</small></span></div>' +
+          '<div id="th-ic-up"></div>' +
+          '<div class="th-icpv"><div><span class="th-cap">Browser tab</span><div class="th-btab" aria-hidden="true"><span class="th-btab-on"><img id="th-ic-t" alt="" width="16" height="16"><span id="th-ic-tn"></span></span><span class="th-btab-off"><i></i>New tab</span></div>' +
+            '<div class="th-icsz" aria-hidden="true"><span><img id="th-ic-16" alt="" width="16" height="16">16</span><span><img id="th-ic-32" alt="" width="32" height="32">32</span><span><img id="th-ic-180" alt="" width="48" height="48">180, phones</span></div></div>' +
+          '<div><span class="th-cap">Phone home screen</span><div class="th-home" aria-hidden="true"><img id="th-ic-h" alt="" width="56" height="56"><span id="th-ic-hn"></span></div></div></div></div></div>';
+    }
+    function slot(key, title, rule, src, dark){
+      var id = 'th-f-' + key;
+      return '<div class="th-up' + (src ? ' has' : '') + (dark && src ? ' th-up-dk' : '') + '"><b>' + title + '</b>' +
+        (src ? '<span class="th-upr"><img src="' + esc(src) + '" alt=""><label class="th-upa" for="' + id + '">Replace</label><button type="button" class="th-upa" data-rm="' + key + '">Remove</button></span>'
+          : '<label class="btn btn-secondary btn-sm th-upb" for="' + id + '">' + RI.icon('upload', 'i-sm') + 'Choose a file</label>') +
+        '<small>' + rule + '</small><input type="file" class="th-file" id="' + id + '" data-up="' + key + '" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg" aria-label="' + esc(title) + ', choose a file"></div>';
+    }
     function draw(){
-      sv = saved();
+      sv = saved(); bs = RI.brand(); useKey = inUseKey(); if(!sel || !themeOf(sel)) sel = useKey;
       view.innerHTML = C.page({kicker:'Website', title:'Brand and theme',
-        sub:'How the website, the homeowner app and this console look: Sam\'s colours, the fonts and the tag colours.',
-        body:'<form class="th-body" id="th-form" novalidate>' + C.note('The website, the app and the console follow these settings, apart from a few hand-set shades.', 'info') +
-          '<div class="th-grid"><div class="th-main">' +
-          card('th-p-h', 'Themes', 'Ready-made looks that pass every contrast check. Pick one to try it on the style tile; nothing changes until you save.', '',
-            '<div class="th-presets" role="group" aria-label="Themes">' + THEMES.map(function(p){ var t = RI.themeMerge(p[3]), c = t.colors;
-              return '<button type="button" class="th-pre" data-preset="' + p[0] + '" aria-pressed="false">' +
-                '<span class="th-pre-pv" style="background:' + c.ivory + ';border-color:' + c.stone + '" aria-hidden="true"><b style="color:' + c.charcoal + ';font-family:' + esc(RI.fontStack(t.fonts.display)) + '">Aa</b>' +
-                  '<span class="th-pre-btn" style="background:' + c.forest + '"></span><span class="th-pre-hl" style="background:' + c.bronze + '"></span></span>' +
-                '<span class="th-pre-n">' + esc(p[1]) + '</span><small>' + esc(p[2]) + '</small><small class="th-pre-f">' + esc(t.fonts.display) + ' and ' + esc(t.fonts.body) + '</small><span class="th-pre-st"></span></button>'; }).join('') + '</div>') +
-          card('th-c-h', 'Brand colours', 'Sam\'s five colours. Change them only when Sam decides. The shades that come from each (hover, pressed, soft surfaces) are worked out for you.', last(/^(Deep Forest|Bronze|Soft Ivory|Charcoal|Warm Stone):/),
-            '<ul class="th-list" role="list">' + COLORS.map(function(c){ return '<li class="th-row"><span class="th-rn"><label for="th-' + c[0] + '">' + c[1] + '</label><small>' + c[2] + '</small></span>' + swatch('th-' + c[0], sv.colors[c[0]], c[1]) + '</li>'; }).join('') + '</ul>') +
-          card('th-f-h', 'Fonts', 'One font for headings and one for text. Sam\'s pair is Jost and Hanken Grotesk.', last(/font:/),
-            '<div class="th-fonts"><div class="th-f"><label for="th-fd">Headings</label>' + fontSel('th-fd', RI.FONTS.display, sv.fonts.display) + '<p class="th-fs" id="th-fd-s">Renovation cost for one house</p></div>' +
-              '<div class="th-f"><label for="th-fb">Body text</label>' + fontSel('th-fb', RI.FONTS.body, sv.fonts.body) + '<p class="th-fs th-fsb" id="th-fb-s">See what your home could become and know what it could cost.</p></div></div>') +
-          card('th-t-h', 'Tag colours', 'The small tags homeowners see on a price. Each has a text colour and a background; the word is always there, so colour is never the only signal.', last(/ tag:/),
-            '<ul class="th-list" role="list">' + TAGS.map(function(t){ var v = sv.tags[t[0]]; return '<li class="th-row th-trow"><span class="th-rn"><span class="state th-chip" id="th-chip-' + t[0] + '">' + t[1] + '</span><small>' + t[2] + '</small></span>' +
-              '<span class="th-two"><span class="th-sub">' + (t[0] === 'state' ? 'Text' : 'Text') + '</span>' + swatch('th-' + t[0] + '-0', v[0], t[1] + ' text') + '<span class="th-sub">' + (t[0] === 'state' ? 'Outline' : 'Background') + '</span>' + swatch('th-' + t[0] + '-1', v[1], t[1] + (t[0] === 'state' ? ' outline' : ' background')) + '</span></li>'; }).join('') + '</ul>') +
-          '</div><aside class="th-side" aria-label="Preview and checks"><div class="th-sticky"><p class="th-side-h">Style tile</p>' + tile() +
-            '<section class="c-card th-card th-checks" aria-labelledby="th-ck-h"><header class="th-h"><span class="po-ht"><h2 id="th-ck-h">Contrast</h2>' + info('Contrast', 'Text must read at 4.5 to 1 or more on its background (DESIGN.md). Save stays blocked until every pair passes.') + '</span><span class="th-ckn" id="th-ckn"></span></header><ul class="th-ck" id="th-ck" role="list"></ul></section>' +
-          '</div></aside></div><div id="th-bar"></div></form>'});
+        sub:'How the website, the homeowner app and this console look.',
+        body:'<form class="th-body" id="th-form" novalidate><div class="th-grid"><div class="th-main">' +
+          card('th-p-h', 'Themes', 'Ready-made themes pass every contrast check and stay as they are. Your themes are your team\'s own: make one with New theme, or by changing a ready-made one. Pick a theme to try it on the preview; nothing changes until you save.',
+            /* New theme in the card's top corner (user, Dec 10) */
+            '<button type="button" class="btn btn-secondary btn-sm th-newbtn" id="th-new">' + RI.icon('plus', 'i-sm') + 'New theme</button>',
+            '<p class="th-grp">Ready-made <small>stay as they are</small></p><div class="th-presets" role="group" aria-label="Ready-made themes">' + THEMES.map(function(p){ return themeCard('p:' + p[0], p[1], p[2], RI.themeMerge(p[3])); }).join('') + '</div>' +
+            '<p class="th-grp">Your themes <small>made by your team, change them any time</small></p><div class="th-presets th-own" id="th-own" role="group" aria-label="Your themes"></div>') +
+          '<section class="c-card th-card th-tabcard" aria-label="Brand settings"><div class="th-ed" id="th-ed"></div><div class="th-tabs" role="tablist" aria-label="Brand settings">' + TABS.map(function(x){ var on = x[0] === tab;
+            return '<button type="button" role="tab" class="th-tab" id="th-tab-' + x[0] + '" aria-controls="th-pan-' + x[0] + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '">' + x[1] +
+              (x[0] === 'colors' ? '<span class="th-tdots" id="th-tdots" aria-hidden="true"></span>' : '') + '<span class="th-tw" id="th-tw-' + x[0] + '" hidden>' + RI.icon('warn', 'i-sm') + '<span class="th-sr">, a contrast check fails here</span></span></button>'; }).join('') + '</div>' +
+            pane('logo', 'The logo and the browser icon. Changes wait for Save like the colours.', last(/^(Logo|Company name|Browser icon)/), logoPane()) +
+            pane('colors', 'Sam\'s five colours. The shades that come from each (hover, pressed, soft surfaces) are worked out for you.', last(/^(Main colour|Highlight colour|Page background|Text colour|Lines and borders|Deep Forest|Bronze|Soft Ivory|Charcoal|Warm Stone):/),
+              '<ul class="th-list" role="list">' + COLORS.map(function(c){ return '<li class="th-row"><span class="th-rn"><label for="th-' + c[0] + '">' + c[1] + '</label><small>' + c[2] + '</small></span>' + swatch('th-' + c[0], sv.colors[c[0]], c[1]) + '<p class="th-fw" id="th-fw-' + c[0] + '" hidden></p></li>'; }).join('') + '</ul>') +
+            pane('fonts', 'One font for headings and one for text. Sam\'s pair is Jost and Hanken Grotesk.', last(/font:/),
+              /* Two specimen cards (user, Dec 10, approved from mockups/brand-settings-before-after): a big Aa and a line in the font, the list under it */
+              '<div class="th-fonts"><div class="th-fc"><label for="th-fd">Headings</label><p class="th-fs" id="th-fd-s" aria-hidden="true"><span class="th-aa">Aa</span><span class="th-fl">Renovation cost for one house</span></p>' + fontSel('th-fd', RI.FONTS.display, sv.fonts.display) + '</div>' +
+                '<div class="th-fc"><label for="th-fb">Body text</label><p class="th-fs th-fsb" id="th-fb-s" aria-hidden="true"><span class="th-aa">Aa</span><span class="th-fl">See what your home could become and know what it could cost.</span></p>' + fontSel('th-fb', RI.FONTS.body, sv.fonts.body) + '</div></div>') +
+            pane('tags', 'The small tags homeowners see on a price. Each has a text colour and a background; the word is always there, so colour is never the only signal.', last(/ tag:/),
+              /* The column names once; each colour one field, the swatch inside the hex box (user, Dec 10, approved) */
+              '<ul class="th-tt" role="list"><li class="th-tt-h" aria-hidden="true"><span>Tag</span><span>Text</span><span>Background or outline</span></li>' + TAGS.map(function(t){ var v = sv.tags[t[0]], out = t[0] === 'state'; return '<li class="th-trow"><span class="th-tn"><span class="state th-chip" id="th-chip-' + t[0] + '">' + t[1] + '</span><small>' + t[2] + '</small></span>' +
+                '<span class="th-tc"><span class="th-tf"><span class="th-tl">Text</span>' + swatch('th-' + t[0] + '-0', v[0], t[1] + ' text') + '</span><span class="th-tf"><span class="th-tl">' + (out ? 'Outline' : 'Background') + '</span>' + swatch('th-' + t[0] + '-1', v[1], t[1] + (out ? ' outline' : ' background')) + '</span></span><p class="th-fw" id="th-fw-tag-' + t[0] + '" hidden></p></li>'; }).join('') + '</ul>') +
+          '</section></div>' +
+          '<aside class="th-side" id="th-side" aria-label="Preview"><div class="th-sticky"><div class="th-pvh"><p class="th-side-h" id="th-pv-h">Preview</p>' +
+            '<span class="th-seg" id="th-cmp" role="group" aria-label="Show on the preview" hidden><button type="button" data-cmp="new" aria-pressed="true">New</button><button type="button" data-cmp="use" aria-pressed="false">In use now</button></span>' +
+            '</div>' + tile() +
+            '<div class="th-ckl"><span class="gu-ck-n ok" id="th-ckn"></span><button type="button" class="th-ckall" id="th-ck-all">See all</button></div></div></aside></div>' +
+          '<div class="th-foot"><div id="th-bar"></div><div class="th-mbar"><span class="th-mdots" id="th-mdots" aria-hidden="true"></span><span class="th-mt"><b id="th-mname"></b><small id="th-mstate"></small></span>' +
+            '<button type="button" class="btn btn-primary" id="th-pv-btn" aria-controls="th-side" aria-expanded="false">' + RI.icon('eye', 'i-sm') + 'Preview</button></div></div>' +
+          '</form>'});
       RI.fillIcons(view);
       bind();
     }
     function bind(){
       var form = doc.getElementById('th-form'), $ = function(id){ return doc.getElementById(id); };
       /* What the form says now; a hex that is not a colour yet keeps the last good value */
-      var good = JSON.parse(JSON.stringify(sv));
+      var good = JSON.parse(JSON.stringify(sv)), bn = JSON.parse(JSON.stringify(bs)), cmp = 'new';
       function now(){
         var t = JSON.parse(JSON.stringify(good));
         COLORS.forEach(function(c){ var v = $('th-' + c[0]).value.trim(); if(X.ok(v)) t.colors[c[0]] = v.toUpperCase(); });
@@ -507,37 +584,117 @@
         TAGS.forEach(function(g){ if(a.tags[g[0]].join() !== b.tags[g[0]].join()) out.push(g[1] + ' tag: ' + a.tags[g[0]].join(' on ') + ' → ' + b.tags[g[0]].join(' on ')); });
         return out;
       }
-      /* The pairs that must read at 4.5:1, with what each one is and how to fix it */
-      function checks(t){
-        var v = RI.themeVars(t), c = t.colors, mut = v['--muted'] || RI.THEME_SET.muted, hl = v['--hl-text'] || RI.THEME_SET.hlText;
-        var P = [['Text on the page', c.charcoal, c.ivory, 'Charcoal or Soft Ivory'], ['Text on cards', c.charcoal, '#FFFFFF', 'Charcoal'], ['Grey text on the page', mut, c.ivory, 'Charcoal or Soft Ivory'],
-          ['Links and main colour on the page', c.forest, c.ivory, 'Deep Forest'], ['Button text on the main colour', '#FFFFFF', c.forest, 'Deep Forest'], ['Small highlight text on the page', hl, c.ivory, 'Bronze']];
-        TAGS.forEach(function(g){ var x = t.tags[g[0]]; P.push(g[0] === 'state' ? [g[1] + ' tag', x[0], c.ivory, 'its text colour'] : [g[1] + ' tag', x[0], x[1], 'its text or background']); });
-        return P.map(function(p){ var r = X.contrast(p[1], p[2]); return {name:p[0], fg:p[1], bg:p[2], fix:p[3], r:r, ok:r >= 4.5}; });
+      /* The logo and icon changes, in words for the save bar and the audit log (never the image data) */
+      function brandDiff(a, b){
+        var out = [];
+        if(RI.logoName(a) !== RI.logoName(b)) out.push('Company name: ' + RI.logoName(a) + ' → ' + RI.logoName(b));
+        if(a.logo.img !== b.logo.img) out.push(b.logo.img ? 'Logo image uploaded' : 'Logo image removed');
+        if(a.logo.imgDark !== b.logo.imgDark) out.push(b.logo.imgDark ? 'Logo for dark bars uploaded' : 'Logo for dark bars removed');
+        if(a.icon.img !== b.icon.img) out.push(b.icon.img ? 'Browser icon image uploaded' : 'Browser icon image removed');
+        return out;
       }
-      function paint(t){
+      /* The pairs that must read at 4.5:1, with what each one is, how to fix it and the field to flag */
+      function checks(t){
+        var v = RI.themeVars(t), c = t.colors, mut = v['--muted'] || RI.THEME_SET.muted, hl = v['--hl-text'] || RI.THEME_SET.hlText, card = v['--raised'] || '#FFFFFF', onA = v['--on-accent'] || '#FFFFFF', inv = v['--inverse'] || c.forest, onInv = v['--on-inverse'] || c.ivory;
+        var P = [['Text on the page', c.charcoal, c.ivory, 'the text colour or the page background', 'charcoal'], ['Text on cards', c.charcoal, card, 'the text colour', 'charcoal'], ['Grey text on the page', mut, c.ivory, 'the text colour or the page background', 'charcoal'],
+          ['Links and main colour on the page', c.forest, c.ivory, 'the main colour', 'forest'], ['Button text on the main colour', onA, c.forest, 'the main colour', 'forest'], ['Small highlight text on the page', hl, c.ivory, 'the highlight colour', 'bronze'],
+          ['Text on dark bands and the menu', onInv, inv, 'the main colour or the page background', 'forest']];
+        TAGS.forEach(function(g){ var x = t.tags[g[0]]; P.push(g[0] === 'state' ? [g[1] + ' tag', x[0], c.ivory, 'its text colour', 'tag-' + g[0]] : [g[1] + ' tag', x[0], x[1], 'its text or background', 'tag-' + g[0]]); });
+        return P.map(function(p){ var r = X.contrast(p[1], p[2]); return {name:p[0], fg:p[1], bg:p[2], fix:p[3], field:p[4], r:r, ok:r >= 4.5}; });
+      }
+      /* The preview: the tile in a theme, and the logo and icon previews (the form, or what is in use) */
+      function paint(t, b){
         var v = RI.themeVarsAll(t), tl = $('th-tile');
         tl.removeAttribute('style'); Object.keys(v).forEach(function(k){ tl.style.setProperty(k, v[k]); });
         tl.style.setProperty('--th-bad', t.tags.bad[0]); tl.style.setProperty('--th-bad-bg', t.tags.bad[1]);
+        $('th-tlogo').innerHTML = RI.logoHTML(false, '', b);
+        var lg = 'background:' + t.colors.ivory + ';color:' + t.colors.charcoal + ';border-color:' + t.colors.stone + ';font-family:' + RI.fontStack(t.fonts.display);
+        $('th-lg-pl').style.cssText = lg; $('th-lg-pl').innerHTML = RI.logoHTML(false, '', b);
+        $('th-lg-pd').style.cssText = 'background:' + t.colors.forest + ';border-color:' + t.colors.forest + ';font-family:' + RI.fontStack(t.fonts.display); $('th-lg-pd').innerHTML = RI.logoHTML(true, '', b);
+        var f = RI.faviconHref(t.colors.forest, b), nm = RI.logoName(b);
+        ['th-ic-t', 'th-ic-16', 'th-ic-32', 'th-ic-180', 'th-ic-h'].forEach(function(id){ if($(id).getAttribute('src') !== f) $(id).src = f; });
+        $('th-ic-tn').textContent = nm; $('th-ic-hn').textContent = nm.split(' ')[0];
+      }
+      /* The form side always shows the form: font specimens, tag chips, the colour dots, the field warnings */
+      function formSide(t, ck){
         $('th-fd-s').style.fontFamily = RI.fontStack(t.fonts.display); $('th-fb-s').style.fontFamily = RI.fontStack(t.fonts.body);
         TAGS.forEach(function(g){ var ch = $('th-chip-' + g[0]), x = t.tags[g[0]]; if(g[0] === 'state'){ ch.style.color = x[0]; ch.style.border = '1px dashed ' + x[1]; ch.style.background = 'transparent'; } else { ch.style.color = x[0]; ch.style.background = x[1]; } });
-        var ck = checks(t), bad = ck.filter(function(x){ return !x.ok; });
-        $('th-ckn').className = 'gu-ck-n ' + (bad.length ? 'warn' : 'ok'); $('th-ckn').textContent = (ck.length - bad.length) + ' of ' + ck.length + ' pass';
-        $('th-ck').innerHTML = ck.map(function(x){ return '<li class="' + (x.ok ? 'ok' : 'warn') + '"><span class="th-ckd" style="color:' + x.fg + ';background:' + x.bg + '" aria-hidden="true">Aa</span><span><b>' + x.name + '</b><small>' + x.r.toFixed(1) + ' to 1' + (x.ok ? '' : ': below 4.5. Change ' + x.fix + '.') + '</small></span><span class="th-ckr">' + RI.icon(x.ok ? 'check' : 'warn', 'i-sm') + '</span></li>'; }).join('');
-        RI.fillIcons($('th-ck'));
-        return bad;
+        var dots = COLORS.map(function(c){ return '<i style="background:' + t.colors[c[0]] + '"></i>'; }).join('');
+        $('th-tdots').innerHTML = dots; $('th-mdots').innerHTML = dots;
+        var by = {};
+        ck.filter(function(x){ return !x.ok; }).forEach(function(x){ (by[x.field] = by[x.field] || []).push(x); });
+        form.querySelectorAll('.th-fw').forEach(function(p){ var k = p.id.replace('th-fw-', ''), list = by[k];
+          p.hidden = !list; p.innerHTML = list ? RI.icon('warn', 'i-sm') + '<span>' + list.map(function(x){ return x.name + ' reads ' + x.r.toFixed(1) + ' to 1; it needs 4.5. Change ' + x.fix + '.'; }).join(' ') + '</span>' : ''; });
+        RI.fillIcons(form.querySelector('.th-list')); RI.fillIcons(form.querySelector('.th-tt'));
+        var keys = Object.keys(by);
+        $('th-tw-colors').hidden = !keys.some(function(k){ return k.indexOf('tag-') !== 0; });
+        $('th-tw-tags').hidden = !keys.some(function(k){ return k.indexOf('tag-') === 0; });
+        var bad = keys.length ? ck.filter(function(x){ return !x.ok; }).length : 0;
+        $('th-ckn').className = 'gu-ck-n ' + (bad ? 'warn' : 'ok');
+        $('th-ckn').textContent = bad ? bad + ' contrast ' + (bad === 1 ? 'check fails' : 'checks fail') : ck.length + ' of ' + ck.length + ' contrast checks pass';
       }
-      function presets(t){
-        var cur = JSON.stringify(t), use = JSON.stringify(sv);
-        form.querySelectorAll('[data-preset]').forEach(function(b){
-          var p = JSON.stringify(RI.themeMerge(THEMES.filter(function(x){ return x[0] === b.getAttribute('data-preset'); })[0][3]));
-          b.setAttribute('aria-pressed', p === cur);
-          b.querySelector('.th-pre-st').innerHTML = p === use ? '<span class="lb lb-pub">In use</span>' : p === cur ? '<span class="lb lb-off">On the tile</span>' : '';
+      var asking = false;
+      function dirty(){ return JSON.stringify(now()) !== JSON.stringify(themeOf(sel)); }
+      function drawOwn(){
+        var own = customs();
+        $('th-own').innerHTML = own.length ? own.map(function(c){ return themeCard('c:' + c.id, c.name, 'Your theme', RI.themeMerge(c.t)); }).join('')
+          : '<p class="th-own-none">None yet. New theme, at the top of this card, starts as a copy of Sam\'s palette.</p>';
+      }
+      function presets(){
+        form.querySelectorAll('[data-theme]').forEach(function(b){
+          var k = b.getAttribute('data-theme');
+          b.setAttribute('aria-pressed', k === sel);
+          b.querySelector('.th-pre-st').innerHTML = k === useKey ? '<span class="lb lb-pub">In use</span>' : k === sel ? '<span class="lb lb-off">On the tile</span>' : '';
         });
+        $('th-mname').textContent = nameOf(sel);
+        var own = sel.indexOf('c:') === 0, st = sel === useKey ? '<span class="lb lb-pub">In use</span>' : '<span class="lb lb-off">On the preview</span>';
+        $('th-ed').innerHTML = own ? '<span class="th-ed-n">Editing <b>' + esc(nameOf(sel)) + '</b>' + st + '</span><span class="th-ed-a"><button type="button" data-ed="rename">Rename</button><button type="button" data-ed="dup">Duplicate</button><button type="button" data-ed="del" class="th-ed-del">Delete</button></span>'
+          : '<span class="th-ed-n">Showing <b>' + esc(nameOf(sel)) + '</b>' + st + '</span><small>A ready-made theme. Change anything and we make a new theme of your own.</small>';
+      }
+      /* A change to a ready-made theme: make a theme of your own, or undo the change */
+      function maybeAsk(el){
+        if(asking || sel.indexOf('p:') !== 0 || !el.closest('.th-list, .th-fonts, .th-tt') || !dirty()) return;
+        asking = true;
+        var from = sel, made = false, def = nextName();
+        var d = C.dialog('Make a new theme?', '<p>' + esc(nameOf(from)) + ' is a ready-made theme, so it stays as it is. Your change goes into a new theme of your own; the other settings come with it.</p>' +
+          '<div class="field"><label for="th-nt-n">Name of the new theme</label><input class="input" id="th-nt-n" maxlength="40" autocomplete="off" value="' + esc(def) + '"></div>' +
+          '<div class="cta-row th-nt-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel, undo the change</button><button type="button" class="btn btn-primary" id="th-nt-ok">Make the theme</button></div>',
+          {onClose:function(){ asking = false; if(!made){ setForm(themeOf(from)); RI.toast('Change undone. ' + nameOf(from) + ' stays as it is.'); } }});
+        var inp = d.querySelector('#th-nt-n'); inp.focus(); inp.select();
+        function ok(){ made = true; var nm = inp.value.trim() || def; sel = addTheme(nm, now()); d.close(); drawOwn(); sync(); RI.toast(nm + ' is made. Save to use it on the website.', 'check'); }
+        d.querySelector('#th-nt-ok').addEventListener('click', ok);
+        inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ok(); } });
+      }
+      /* Switching away from unsaved edits asks first */
+      function leave(go){ if(!dirty()) return go(); C.confirm('Leave your changes?', 'The changes to ' + esc(nameOf(sel)) + ' are not saved yet. Leave them and switch?', 'Leave them', go); }
+      function pick(key){ sel = key; setForm(themeOf(key)); var nb = form.querySelector('[data-theme="' + key + '"]'); if(nb) nb.focus(); }
+      function edit(kind){
+        var c = findCustom(sel); if(!c) return;
+        if(kind === 'rename'){
+          var d = C.dialog('Rename the theme', '<div class="field"><label for="th-rn-n">Name</label><input class="input" id="th-rn-n" maxlength="40" autocomplete="off" value="' + esc(c.name) + '"></div><div class="cta-row th-nt-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" id="th-rn-ok">Rename</button></div>');
+          var inp = d.querySelector('#th-rn-n'); inp.focus(); inp.select();
+          var go = function(){ var nm = inp.value.trim(); if(!nm){ RI.form.setInvalid(inp, 'Give the theme a name.'); return; } var all = customs(); all.forEach(function(x){ if('c:' + x.id === sel) x.name = nm; }); C.set('themes', all); C.log('Theme renamed', c.name + ' → ' + nm, '', 'website'); d.close(); drawOwn(); sync(); };
+          d.querySelector('#th-rn-ok').addEventListener('click', go); inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); go(); } });
+        }
+        if(kind === 'dup'){ var nm = c.name + ' copy'; sel = addTheme(nm, now()); drawOwn(); pick(sel); RI.toast(nm + ' is made.', 'check'); }
+        if(kind === 'del'){
+          if(sel === useKey){ RI.toast(c.name + ' is in use. Put another theme in use first, then delete it.', 'warn'); return; }
+          C.confirm('Delete ' + esc(c.name) + '?', 'It is deleted for your whole team. This cannot be undone.', 'Delete', function(){
+            C.set('themes', customs().filter(function(x){ return 'c:' + x.id !== sel; })); C.log('Theme deleted', c.name, '', 'website');
+            drawOwn(); pick(useKey); RI.toast(c.name + ' is deleted.', 'check');
+          }, true);
+        }
       }
       function sync(){
-        var t = now(), bad = paint(t), n = diffList(sv, t).length, el = $('th-bar');
-        presets(t);
+        var t = now(), ck = checks(t), bad = ck.filter(function(x){ return !x.ok; }), tl = diffList(sv, t);
+        if(sel !== useKey && !tl.length) tl.push('Theme in use: ' + nameOf(sel));
+        var changes = tl.concat(brandDiff(bs, bn)), n = changes.length, el = $('th-bar');
+        if(!n) cmp = 'new';
+        $('th-cmp').hidden = !n;
+        form.querySelectorAll('[data-cmp]').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-cmp') === cmp); });
+        paint(cmp === 'use' ? sv : t, cmp === 'use' ? bs : bn);
+        formSide(t, ck); presets();
+        $('th-mstate').textContent = n ? (n === 1 ? '1 unsaved change' : n + ' unsaved changes') : 'All changes saved';
         var key = n + ':' + bad.length;
         if(el.getAttribute('data-n') === key) return;   /* redraw only when it says something new (keeps the Save click) */
         el.setAttribute('data-n', key);
@@ -546,42 +703,121 @@
           : '<p class="po-saved">' + RI.icon('check', 'i-sm') + 'All changes saved.</p>';
         RI.fillIcons(el);
       }
+      /* Logo and icon: the mode switches, the upload boxes (a file, or Replace and Remove) */
+      function drawLogo(){
+        /* One screen (user, Dec 10: "do not make this confusing"): the name, and an optional upload. A logo that is
+           uploaded is used; without one the house icon and the name show. The same for the browser icon */
+        $('th-lg-hint').textContent = bn.logo.img ? 'Your logo shows on the page; the name is read out to screen readers.' : 'Shown beside the house icon.';
+        $('th-lg-up').innerHTML = '<div class="th-ups">' + slot('lg-img', 'Your logo (optional)', 'SVG or PNG with a see-through background, at least 400 px wide, under 300 KB. Without one, the house icon and the name show.', bn.logo.img) +
+          (bn.logo.img ? slot('lg-dark', 'Light version for dark bars (optional)', 'Without one, your logo sits on a small white patch there.', bn.logo.imgDark, true) : '') + '</div>';
+        $('th-ic-up').innerHTML = '<div class="th-ups">' + slot('ic-img', 'Your icon (optional)', 'A square SVG or PNG, at least 512 × 512 px, under 300 KB. Without one, the house icon in the main colour shows.', bn.icon.img) + '</div>';
+        RI.fillIcons($('th-lg-up')); RI.fillIcons($('th-ic-up'));
+      }
+      function setImg(key, url){ if(key === 'lg-img'){ bn.logo.img = url; if(!url) bn.logo.imgDark = ''; } else if(key === 'lg-dark') bn.logo.imgDark = url; else bn.icon.img = url; cmp = 'new'; drawLogo(); sync(); }
       /* swatch and hex in step; a hex that is not a colour is marked until it is */
       form.addEventListener('input', function(e){
         var t = e.target;
         if(t.classList.contains('th-sw')){ var hx = $(t.id.replace(/-s$/, '')); hx.value = t.value.toUpperCase(); RI.form.setInvalid(hx, null); }
         if(t.classList.contains('th-hex')){ var v = t.value.trim(); if(v && v[0] !== '#'){ v = '#' + v; t.value = v; } if(X.ok(v)){ $(t.id + '-s').value = v.toLowerCase(); t.removeAttribute('aria-invalid'); } }
-        sync();
+        if(t.id === 'th-lg-name') bn.logo.name = t.value;
+        cmp = 'new'; sync();
+        if(!t.classList.contains('th-sw')) maybeAsk(t);   /* the swatch asks when its picker closes (change) */
       });
-      form.addEventListener('change', function(e){ var t = e.target; if(t.classList.contains('th-hex') && !X.ok(t.value.trim())){ t.setAttribute('aria-invalid', 'true'); RI.toast('Use a colour like #203B38.', 'warn'); } sync(); });
-      form.addEventListener('click', function(e){ if(e.target.closest('#th-undo')) draw(); });
+      form.addEventListener('change', function(e){
+        var t = e.target;
+        if(t.classList.contains('th-hex') && !X.ok(t.value.trim())){ t.setAttribute('aria-invalid', 'true'); RI.toast('Use a colour like #203B38.', 'warn'); }
+        var up = t.closest('[data-up]');
+        if(up){
+          var f = up.files && up.files[0], key = up.getAttribute('data-up'); if(!f) return;
+          if(!/^image\/(svg\+xml|png|jpeg)$/.test(f.type)){ RI.toast('Use an SVG, PNG or JPG file.', 'warn'); up.value = ''; return; }
+          if(f.size > 300 * 1024){ RI.toast('That file is ' + Math.round(f.size / 1024) + ' KB. Use one under 300 KB.', 'warn'); up.value = ''; return; }
+          var r = new FileReader();
+          r.onload = function(){ var url = r.result, im = new Image();
+            im.onload = function(){ var w = im.naturalWidth, h = im.naturalHeight, svg = /svg/.test(f.type);
+              if(!svg && key === 'ic-img' && (Math.abs(w - h) > 2 || w < 512)) RI.toast('Best as a square of at least 512 × 512 px; this one is ' + w + ' × ' + h + '.', 'warn');
+              else if(!svg && key !== 'ic-img' && w < 400) RI.toast('Best at least 400 px wide; this one is ' + w + ' px.', 'warn');
+              setImg(key, url); var nx = $('th-f-' + key); if(nx) nx.focus(); };
+            im.onerror = function(){ RI.toast('That file could not be read as a picture.', 'warn'); };
+            im.src = url; };
+          r.readAsDataURL(f);
+          return;
+        }
+        sync(); maybeAsk(t);
+      });
+      function onClick(e){
+        var t = e.target;
+        if(t.closest('#th-undo')){ sel = null; draw(); return; }
+        var b = t.closest('[data-rm]'); if(b){ var k = b.getAttribute('data-rm'); setImg(k, ''); var nx = $('th-f-' + k); if(nx) nx.focus(); return; }
+        b = t.closest('[data-cmp]'); if(b){ cmp = b.getAttribute('data-cmp'); sync(); return; }
+        b = t.closest('[role="tab"]'); if(b){ selTab(b.id.replace('th-tab-', '')); return; }
+        if(t.closest('#th-ck-all')){ seeAll(); return; }
+        if(t.closest('#th-pv-btn')){ sheet(); return; }
+      }
+      form.addEventListener('click', onClick);
+      /* Tabs: click, or the arrow keys, Home and End (WAI-ARIA tabs) */
+      function selTab(id, focus){
+        tab = id;
+        form.querySelectorAll('.th-tab').forEach(function(b){ var on = b.id === 'th-tab-' + id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+        form.querySelectorAll('.th-pane').forEach(function(p){ p.hidden = p.id !== 'th-pan-' + id; });
+        if(focus) $('th-tab-' + id).focus();
+      }
+      form.querySelector('.th-tabs').addEventListener('keydown', function(e){
+        var ids = TABS.map(function(x){ return x[0]; }), i = ids.indexOf(tab), j = e.key === 'ArrowRight' ? (i + 1) % ids.length : e.key === 'ArrowLeft' ? (i + ids.length - 1) % ids.length : e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : -1;
+        if(j < 0) return; e.preventDefault(); selTab(ids[j], true);
+      });
+      /* Every contrast pair, in a window */
+      function seeAll(){
+        var ck = checks(now());
+        C.dialog('Contrast checks', '<p class="small">Text must read at 4.5 to 1 or more on its background (DESIGN.md). Save stays blocked until every pair passes.</p><ul class="th-ck" role="list">' + ck.map(function(x){ return '<li class="' + (x.ok ? 'ok' : 'warn') + '"><span class="th-ckd" style="color:' + x.fg + ';background:' + x.bg + '" aria-hidden="true">Aa</span><span><b>' + x.name + '</b><small>' + x.r.toFixed(1) + ' to 1' + (x.ok ? '' : ': below 4.5. Change ' + x.fix + '.') + '</small></span><span class="th-ckr">' + RI.icon(x.ok ? 'check' : 'warn', 'i-sm') + '</span></li>'; }).join('') + '</ul>', {wide:true});
+      }
+      /* Phone and tablet: the preview (tile, New / In use now, contrast) moves into a sheet from the bottom, a native dialog
+         so Escape and focus work; it goes back beside the form when the sheet closes */
+      function sheet(){
+        var st = form.querySelector('.th-sticky'), side = $('th-side');
+        var d = C.dialog('Preview', '', {onClose:function(){ side.appendChild(st); var b = $('th-pv-btn'); if(b) b.focus(); }});
+        d.classList.add('th-sheet-dlg'); d.querySelector('.dlg-body').appendChild(st); d.addEventListener('click', onClick);
+        $('th-pv-btn').setAttribute('aria-expanded', 'true'); d.addEventListener('close', function(){ var b = $('th-pv-btn'); if(b) b.setAttribute('aria-expanded', 'false'); });
+      }
       /* A theme fills the form (and so the tile); nothing is saved until Save */
       function setForm(t){
         COLORS.forEach(function(c){ $('th-' + c[0]).value = t.colors[c[0]]; $('th-' + c[0] + '-s').value = t.colors[c[0]].toLowerCase(); RI.form.setInvalid($('th-' + c[0]), null); });
         TAGS.forEach(function(g){ [0, 1].forEach(function(i){ $('th-' + g[0] + '-' + i).value = t.tags[g[0]][i]; $('th-' + g[0] + '-' + i + '-s').value = t.tags[g[0]][i].toLowerCase(); }); });
         $('th-fd').value = t.fonts.display; $('th-fb').value = t.fonts.body;
-        good = JSON.parse(JSON.stringify(t)); sync();
+        good = JSON.parse(JSON.stringify(t)); cmp = 'new'; sync();
       }
       form.addEventListener('click', function(e){
-        var b = e.target.closest('[data-preset]'); if(!b) return;
-        var p = THEMES.filter(function(x){ return x[0] === b.getAttribute('data-preset'); })[0], t = RI.themeMerge(p[3]);
-        setForm(t);
-        RI.toast(JSON.stringify(t) === JSON.stringify(sv) ? p[1] + ' is already in use.' : p[1] + ' is on the style tile. Save to use it everywhere.', 'check');
-        b.focus();
+        var b = e.target.closest('[data-theme]');
+        if(b){ var key = b.getAttribute('data-theme'); if(key === sel && !dirty()) return;
+          leave(function(){ pick(key); RI.toast(key === useKey ? nameOf(key) + ' is in use.' : nameOf(key) + ' is on the preview. Save to use it everywhere.', 'check'); }); return; }
+        if(e.target.closest('#th-new')){ leave(function(){ var nm = nextName(); sel = addTheme(nm, RI.themeMerge(null)); drawOwn(); pick(sel); RI.toast(nm + ' is a copy of Sam\'s palette. Change what you want, then save.', 'check'); }); return; }
+        var a = e.target.closest('[data-ed]'); if(a) edit(a.getAttribute('data-ed'));
       });
       form.addEventListener('submit', function(e){
         e.preventDefault();
-        var t = now(), list = diffList(sv, t); if(!list.length) return;
+        var t = now(), list = diffList(sv, t), blist = brandDiff(bs, bn), switched = sel !== useKey; if(!list.length && !blist.length && !switched) return;
         var bad = checks(t).filter(function(x){ return !x.ok; });
-        if(bad.length){ RI.toast('Fix the contrast of ' + bad[0].name.toLowerCase() + ' first.', 'warn'); $('th-ck').scrollIntoView({block:'center', behavior:'smooth'}); return; }
+        if(bad.length){ RI.toast('Fix the contrast of ' + bad[0].name.toLowerCase() + ' first.', 'warn'); var w = $('th-fw-' + bad[0].field); selTab(bad[0].field.indexOf('tag-') === 0 ? 'tags' : 'colors'); if(w) w.scrollIntoView({block:'center', behavior:'smooth'}); return; }
         /* Stored as the difference from Sam's defaults */
-        var st = {};
+        var st = {}, bd = {}, BD = RI.BRAND_DEFAULT;
         ['colors', 'fonts', 'tags'].forEach(function(g){ Object.keys(D[g]).forEach(function(k){ if(JSON.stringify(t[g][k]) !== JSON.stringify(D[g][k])){ st[g] = st[g] || {}; st[g][k] = t[g][k]; } }); });
+        ['logo', 'icon'].forEach(function(g){ Object.keys(BD[g]).forEach(function(k){ if(k === 'mode') return; var v = g === 'logo' && k === 'name' ? RI.logoName(bn) : bn[g][k]; if(v !== BD[g][k]){ bd[g] = bd[g] || {}; bd[g][k] = v; } }); });
+        try { if(Object.keys(bd).length) C.set('brand', bd); else RI.store.del('con.brand'); }
+        catch(err){ RI.toast('The images are too large to keep in this browser. Use smaller files.', 'warn'); return; }
         if(Object.keys(st).length) C.set('theme', st); else RI.store.del('con.theme');
+        if(sel.indexOf('c:') === 0){ var all = customs(); all.forEach(function(x){ if('c:' + x.id === sel){ x.t = JSON.parse(JSON.stringify(t)); x.at = Date.now(); } }); C.set('themes', all); }
+        C.set('themeId', sel); useKey = sel;
+        RI.applyTheme(C.get('theme', null));   /* the console takes the new look at once */
+        if(switched) C.log('Theme in use', nameOf(sel), '', 'website');
         list.forEach(function(x){ C.log('Theme changed', x, '', 'website'); });
+        blist.forEach(function(x){ C.log('Theme changed', x, '', 'website'); });
+        /* This page's own logo and tab icon follow at once; other pages pick them up when they open */
+        var sb = doc.querySelector('#con-side .c-brand');
+        if(sb) sb.innerHTML = RI.logoMark(true) + '<span>' + (RI.logoIsImg() ? '' : '<b>' + esc(RI.logoName()) + '</b>') + '<small>Console</small></span>';
+        var li = doc.querySelector('link[rel="icon"]'); if(li){ li.href = RI.faviconHref(t.colors.forest); if(RI.brand().icon.img) li.removeAttribute('type'); else li.type = 'image/svg+xml'; }
         RI.toast('Saved. The website, the app and the console use the new look.', 'check');
         draw();
       });
+      drawLogo(); drawOwn();
       sync();
     }
     draw();

@@ -931,7 +931,7 @@
       var fl = {small:0, blurry:0, near:0}; Object.keys(h.photos).forEach(function(k){ (h.photos[k] || []).forEach(function(p){ (p.flags || []).forEach(function(x){ if(fl[x] != null) fl[x]++; }); }); });
       var parts = []; if(fl.blurry) parts.push(fl.blurry + ' may be blurry'); if(fl.small) parts.push(fl.small + ' too small'); if(fl.near) parts.push(fl.near + ' look' + (fl.near > 1 ? '' : 's') + ' like another photo');
       /* which photos (user, Dec 4): See which ones opens them in one window, to keep or remove each */
-      main.querySelector('#flags-sum').innerHTML = parts.length ? '<p class="rp2-flags">' + RI.icon('eye','i-sm') + '<span><b>' + parts.join(', ') + '.</b> They are kept. ' + (fl.near && !fl.blurry && !fl.small ? 'You can remove extras.' : 'A sharper photo helps.') + '</span><button type="button" class="btn btn-secondary btn-sm ck-mini-btn rp2-see" data-flags-see>' + RI.icon('eye','i-sm') + 'See which ones</button></p>' : '';
+      main.querySelector('#flags-sum').innerHTML = parts.length ? '<p class="rp2-flags">' + RI.icon('eye','i-sm') + '<span><b>' + parts.join(', ') + '.</b> They are kept. ' + (fl.near && !fl.blurry && !fl.small ? 'More angles help, and we count everything once.' : 'A sharper photo helps.') + '</span><button type="button" class="btn btn-secondary btn-sm ck-mini-btn rp2-see" data-flags-see>' + RI.icon('eye','i-sm') + 'See which ones</button></p>' : '';
       RI.fillIcons(main.querySelector('#flags-sum'));
       drawPhase();
     }
@@ -1006,7 +1006,8 @@
        the product and the extra materials, with amounts. No labor: Sam does not want it shown (Dec 8). One list, not per
        goal (user); no prices, they come
        on the price step. No level labels on the screen (user). "View details" opens it as a tooltip on hover or keyboard
-       focus, and on a tap where there is no hover (user, Dec 7); Esc closes it. Sample data. ---------- */
+       focus, and on a tap where there is no hover (user, Dec 7); Esc closes it. Sample data. In main since Dec 10 (Sam,
+       8 Dec call, C1: show the assemblies and their items, never the labor); it was ?v=2 only before. ---------- */
     /* [name, amount, kind]. Amount: '{q}' = what was found; {k:per unit, u:unit, w:waste} works it out */
     var CK_INC = {
       k1:[['Base and wall cabinets', '{q}', 'prod'], ['Pulls and hinges', '18 positions', 'prod'], ['Primer and paint, or trim and fillers', 'in the job', 'mat']],
@@ -1065,7 +1066,7 @@
       var own = it.lib && it.fp ? ckPhotoFp(v.key, it.fp) : null, wait = own && (own.fresh || own.state !== 'done');
       if(wait) src = 'read with your new photos';
       var hh = '<li class="ck-it" data-ckit="' + id + '"' + rk + ' tabindex="0">' + (it.allow ? '<span class="ck-th none ck-th-allow" aria-hidden="true">' + RI.icon('tag','i-sm') + '</span>' : own ? '<img class="ck-th" src="' + own.src + '" alt="">' : ckThumb(v, it)) + '<span class="ck-nm"><b>' + nm + (tag ? '<span class="ck-tag">' + tag + '</span>' : '') + '</b><small>' + RI.esc(it.d || '') + '</small>' +
-          (RI.v2 ? ckTip(v, it) : '') + '</span>' +
+          ckTip(v, it) + '</span>' +
         '<span class="ck-q">' + (wait ? '<b class="ck-q0">Not read yet</b>' : it.q == null ? '<b class="ck-q0">Needs the size</b>' : '<b>' + A.Find.qtyText(it.q, it.u) + '</b>') + '<small class="' + (it.src === 'you' ? 'you' : '') + '">' + src + '</small></span>' +
         '<button type="button" class="ck-chg" data-ck="edit" aria-expanded="' + (ckEd === it.id) + '" aria-label="Change ' + nm + '">' + RI.icon('pencil','i-sm') + 'Change</button>';
       if(ckEd === it.id){
@@ -1185,7 +1186,7 @@
        group; one white row per photo with its room and detail, Keep it or Remove; a look-alike shown once, as a pair.
        Done stays in view at the bottom */
     var FL_G = [['small', 'Too small', 'Some details may be missed. A bigger photo helps.'], ['blurry', 'May be blurry', 'Some details may be missed. A sharper photo helps.'],
-      ['near', 'Looks like another photo', 'Two photos of the same view. One is enough.']];
+      ['near', 'Looks like another photo', 'Two photos of almost the same view. That is fine: more angles help, and we count everything once.']]   /* Sam, 8 Dec call (C6): duplicates help, never priced twice */;
     function flagsWindow(){
       var d = A.dialog('Photos to look at', '<div id="fl-rv"></div>', {wide:true}); d.classList.add('fl-dlg');
       function rn(k){ return RI.esc(k === 'unsorted' ? 'Not sorted yet' : nameOf(k)); }

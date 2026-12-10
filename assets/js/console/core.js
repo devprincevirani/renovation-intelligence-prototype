@@ -304,30 +304,31 @@
   };
 
   /* ---------- Screens and the side menu ---------- */
+  /* Option A, the smallest fix (user, Dec 10, picked from mockups/console-menu-options): every group keeps its name.
+     Overview and Houses share the top (no one-page Houses group), Failed jobs joins Quality, Changes sits next to the
+     Rulebook and Pricing it publishes, Sam's settings before content, and content and customers last: they are not
+     used every day (user). Inside a group, the order an estimate is made, or the most used first */
   C.SCREENS = [
-    ['', [['overview', 'Overview', '#/overview', 'console', 'houses.view']]],
-    ['Houses', [['houses', 'Houses', '#/houses', 'house', 'houses.view']]],
-    ['Quality', [['checks', 'Check results', '#/checks', 'shield', 'houses.view'], ['accuracy', 'Photo accuracy', '#/accuracy', 'eye', 'accuracy.manage']]],
-    ['Rulebook', [['rules', 'Rules and families', '#/rules', 'list', 'rulebook.view'], ['sheets', 'Condition sheets', '#/condition-sheets', 'sliders', 'rulebook.view'], ['templates', 'Room templates', '#/room-templates', 'ruler', 'rulebook.view'], ['packages', 'Packages and catalog', '#/packages', 'tag', 'rulebook.view']]],
-    ['Pricing', [['regions', 'Regions', '#/regions', 'pin', 'rulebook.view'], ['rates', 'Rates', '#/rates', 'file', 'rulebook.view'], ['products', 'Products', '#/products', 'tag', 'rulebook.view']]],
-    /* Website (user, Dec 9): the public site in one group, its pages, area pages, blog and look. App content: the texts
-       inside the app. Admin: Sam's business settings first, then people and the logs */
-    ['Website', [['pages', 'SEO', '#/pages', 'search', 'content.edit'], ['areas', 'Area pages', '#/area-pages', 'pin', 'content.edit'], ['blog', 'Blog', '#/blog', 'pencil', 'blog.edit'], ['brand', 'Brand and theme', '#/brand', 'image', 'publish']]],
-    ['App content', [['guidance', 'Guidance', '#/guidance', 'info', 'rulebook.view'], ['resources', 'Builder documents', '#/resources', 'file', 'content.edit']]],
+    ['', [['overview', 'Overview', '#/overview', 'console', 'houses.view'], ['houses', 'Houses', '#/houses', 'house', 'houses.view']]],
+    ['Quality', [['checks', 'Check results', '#/checks', 'shield', 'houses.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view'], ['accuracy', 'Photo accuracy', '#/accuracy', 'eye', 'accuracy.manage']]],
+    ['Rulebook', [['templates', 'Room templates', '#/room-templates', 'ruler', 'rulebook.view'], ['sheets', 'Condition sheets', '#/condition-sheets', 'sliders', 'rulebook.view'], ['rules', 'Rules and families', '#/rules', 'list', 'rulebook.view'], ['packages', 'Packages and catalog', '#/packages', 'tag', 'rulebook.view']]],
+    ['Pricing', [['rates', 'Rates', '#/rates', 'file', 'rulebook.view'], ['products', 'Products', '#/products', 'tag', 'rulebook.view'], ['regions', 'Regions', '#/regions', 'pin', 'rulebook.view']]],
     ['Changes', [['publish', 'Publish queue', '#/publish', 'refresh', ['rulebook.edit', 'pricing.edit', 'content.edit']], ['backtests', 'Back-tests', '#/backtests', 'clock', 'backtests.run']]],
-    ['Customers', [['feedback', 'Contacts and feedback', '#/feedback', 'mail', 'contacts.export'], ['funnel', 'Funnel', '#/funnel', 'sliders', 'funnel.view'], ['referrals', 'Referrals', '#/referrals', 'share', 'users.view']]],
-    ['Admin', [['plans', 'Plans and offers', '#/plans', 'tag', 'publish'], ['emails', 'Emails', '#/emails', 'mail', 'publish'], ['users', 'Users and staff', '#/users', 'user', 'users.view'], ['aimodel', 'AI model', '#/ai-model', 'ai', 'publish'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view'], ['jobs', 'Failed jobs', '#/jobs', 'warn', 'jobs.view']]]
+    ['Admin', [['users', 'Users and staff', '#/users', 'user', 'users.view'], ['plans', 'Plans and offers', '#/plans', 'tag', 'publish'], ['emails', 'Emails', '#/emails', 'mail', 'publish'], ['aimodel', 'AI model', '#/ai-model', 'ai', 'publish'], ['audit', 'Audit log', '#/audit', 'console', 'audit.view']]],
+    ['Website', [['blog', 'Blog', '#/blog', 'pencil', 'blog.edit'], ['pages', 'SEO', '#/pages', 'search', 'content.edit'], ['areas', 'Area pages', '#/area-pages', 'pin', 'content.edit'], ['brand', 'Brand and theme', '#/brand', 'image', 'publish']]],
+    ['App content', [['guidance', 'Guidance', '#/guidance', 'info', 'rulebook.view'], ['resources', 'Builder documents', '#/resources', 'file', 'content.edit']]],
+    ['Customers', [['feedback', 'Contacts and feedback', '#/feedback', 'mail', 'contacts.export'], ['referrals', 'Referrals', '#/referrals', 'share', 'users.view'], ['funnel', 'Funnel', '#/funnel', 'sliders', 'funnel.view']]]
   ];
-  /* v2 (RI.v2, site.js): Rulebook > Assemblies, after Room templates */
+  /* v2 (RI.v2, site.js): Rulebook > Assemblies, after Rules and families */
   if(RI.v2) C.SCREENS.forEach(function(g){ if(g[0] === 'Rulebook') g[1].splice(3, 0, ['assemblies', 'Assemblies', '#/assemblies', 'hammer', 'rulebook.view']); });
   function shell(active, bare){
     var side = doc.getElementById('con-side'), top = doc.getElementById('con-top'), m = C.me();
     var q = C.queued().filter(C.mine).length, seeQ = C.can(['rulebook.edit', 'pricing.edit', 'content.edit']);
-    if(bare){ side.innerHTML = ''; side.hidden = true; top.innerHTML = '<div class="ct-in"><a class="c-brand" href="' + RI.url('') + '">' + RI.LOGO + '<span><b>Renovation Intelligence</b><small>Console</small></span></a></div>'; return; }
+    if(bare){ side.innerHTML = ''; side.hidden = true; top.innerHTML = '<div class="ct-in"><a class="c-brand" href="' + RI.url('') + '" aria-label="' + RI.esc(RI.logoName()) + ', website">' + RI.logoMark(false) + '<span>' + (RI.logoIsImg() ? '' : '<b>' + RI.esc(RI.logoName()) + '</b>') + '<small>Console</small></span></a></div>'; return; }
     side.hidden = false;
     var was = side.querySelector('.cs-nav'), navY = was ? was.scrollTop : 0;
     var groupOf = '', nameOf = '', listOf = '#/houses';
-    side.innerHTML = '<div class="cs-in"><a class="c-brand" href="#/overview" aria-label="Console home, the overview">' + RI.LOGO + '<span><b>Renovation Intelligence</b><small>Console</small></span></a>' +
+    side.innerHTML = '<div class="cs-in"><a class="c-brand" href="#/overview" aria-label="Console home, the overview">' + RI.logoMark(true) + '<span>' + (RI.logoIsImg() ? '' : '<b>' + RI.esc(RI.logoName()) + '</b>') + '<small>Console</small></span></a>' +
       '<nav class="cs-nav" aria-label="Console">' + C.SCREENS.map(function(g){
         var items = g[1].filter(function(it){ return C.can(it[4]); }); if(!items.length) return '';
         return '<div class="cs-g">' + (g[0] ? '<p class="cs-gt">' + g[0] + '</p>' : '') + items.map(function(it){
