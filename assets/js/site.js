@@ -226,6 +226,11 @@
 
   /* ---------- Icons: one small hand-drawn set, regular weight ---------- */
   var ICONS = {
+    /* More (⋯): the menu on a theme of your own (Brand and theme, Dec 10) */
+    /* Brand and theme tabs (Dec 10): a paint palette (Colours) and a type mark (Fonts) */
+    palette:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.9-.9 1.4-1.9-.6-1.3.2-2.6 1.6-2.6H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9Z"/><circle cx="7.6" cy="11" r="1.1" fill="currentColor"/><circle cx="10.2" cy="7.4" r="1.1" fill="currentColor"/><circle cx="14.6" cy="7.6" r="1.1" fill="currentColor"/>',
+    type:'<path d="M5 7.5V5h14v2.5"/><path d="M12 5v14"/><path d="M9 19h6"/>',
+    dots:'<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
     /* Account types (console trial invite, Dec 10): a house in the lens (buyer), a for-sale sign (seller),
        a handshake (agent), a hard hat (builder). Homeowner keeps "house", investor keeps "trend" */
     'house-search':'<circle cx="10.5" cy="10.5" r="7"/><path d="M15.6 15.6L21 21"/><path d="M7.2 11.2l3.3-2.9 3.3 2.9"/><path d="M8.3 10.3v3.6h4.4v-3.6"/>',
