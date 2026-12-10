@@ -377,8 +377,10 @@
       var acts = (d ? btn('bg-undo', 'Undo', 'btn-secondary') : '') +
         (live ? btn('bg-unpub', 'Unpublish', 'btn-secondary') + btn('bg-save', 'Save changes', d ? 'btn-primary' : 'btn-secondary') :
           (d || isNew ? btn('bg-save', 'Save draft', 'btn-secondary') : '') + (s === 'scheduled' ? btn('bg-draft', 'Back to draft', 'btn-secondary') : '') + btn('bg-sched', s === 'scheduled' ? 'Change the date' : 'Schedule', 'btn-secondary') + btn('bg-pub', 'Publish now', 'btn-primary'));
-      var el = doc.getElementById('bg-bar');
-      el.innerHTML = '<div class="' + (d ? 'c-savebar' : 'bg-bar') + '" role="region" aria-label="Article actions"><span>' + RI.icon(d ? 'info' : live ? 'check' : 'file', 'i-sm') + '<span>' + text + '</span></span>' + acts + '</div>';
+      var el = doc.getElementById('bg-bar'), html = '<div class="' + (d ? 'c-savebar' : 'bg-bar') + '" role="region" aria-label="Article actions"><span>' + RI.icon(d ? 'info' : live ? 'check' : 'file', 'i-sm') + '<span>' + text + '</span></span>' + acts + '</div>';
+      /* Drawn again only when it changes: redrawing on every key replayed the save bar's slide-in, so it blinked */
+      if(el._html === html) return;
+      el._html = html; el.innerHTML = html;
       RI.fillIcons(el);
     }
     function counts(){
@@ -387,10 +389,20 @@
       sc.textContent = f.summary.length + ' of 160'; sc.classList.toggle('over', f.summary.length > 160);
       bc.textContent = B.words(f.body) + ' words, about ' + B.mins(f.body) + ' min read';
     }
+    /* A side panel is drawn again only when what it shows changes. The photo already on screen is kept (no flash
+       while typing) and "See the whole article" stays open if it was */
+    function put(id, html){
+      var el = doc.getElementById(id); if(el._html === html) return false;
+      var img = el.querySelector('img'), wasOpen = !!el.querySelector('details[open]');
+      el._html = html; el.innerHTML = html;
+      var nimg = el.querySelector('img'); if(img && nimg && img.getAttribute('src') === nimg.getAttribute('src')) nimg.replaceWith(img);
+      var det = el.querySelector('details'); if(det && wasOpen) det.open = true;
+      return true;
+    }
     function refresh(){
-      doc.getElementById('bg-pv').innerHTML = previewHTML();
-      doc.getElementById('bg-serp').innerHTML = serpHTML();
-      doc.getElementById('bg-ck').innerHTML = checksHTML(checks(f, p.id)); RI.fillIcons(doc.getElementById('bg-ck'));
+      put('bg-pv', previewHTML());
+      put('bg-serp', serpHTML());
+      if(put('bg-ck', checksHTML(checks(f, p.id)))) RI.fillIcons(doc.getElementById('bg-ck'));
       seoLive(); counts(); bar();
     }
     /* While typing: the automatic values and the counts follow; open inputs (and the image) are left alone. The URL

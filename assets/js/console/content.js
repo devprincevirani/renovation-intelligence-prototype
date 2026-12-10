@@ -328,7 +328,7 @@
     {email:'will.ade@example.com', type:'agent', from:'Waitlist', consent:'given', v:1, at:now - 15 * DAY},
     {email:'ben.okafor@example.com', type:'buyer', from:'Sign up', consent:'none', at:now - 17 * DAY},
     {email:'lena.fischer@example.com', type:'seller', from:'Sign up', consent:'given', v:1, at:now - 20 * DAY},
-    {email:'lee.morgan@example.com', type:'other', from:'Waitlist', consent:'none', at:now - 22 * DAY},
+    {email:'lee.morgan@example.com', type:'investor', from:'Waitlist', consent:'none', at:now - 22 * DAY},
     {email:'carlos.mena@example.com', type:'homeowner', from:'Sign up', consent:'given', v:1, at:now - 24 * DAY},
     {email:'nina.petrov@example.com', type:'homeowner', from:'Sign up', consent:'withdrawn', v:1, at:now - 28 * DAY, off:now - 6 * DAY},
     {email:'tom.becker@example.com', type:'builder', from:'Sign up', consent:'given', v:1, at:now - 34 * DAY},

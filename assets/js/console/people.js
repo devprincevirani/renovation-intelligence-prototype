@@ -135,16 +135,17 @@
     {email:'sara.l@example.com', type:'buyer', source:'waitlist', at:now - 10 * DAY},
     {email:'aisha.khan@example.com', type:'agent', source:'home', at:now - 16 * DAY, invitedAt:now - 12 * DAY},
     {email:'j.carter@example.com', type:'buyer', source:'waitlist', at:now - 20 * DAY, invitedAt:now - 15 * DAY},
-    {email:'lee.morgan@example.com', type:'other', source:'home', at:now - 22 * DAY}
+    {email:'lee.morgan@example.com', type:'investor', source:'home', at:now - 22 * DAY}
   ];
   /* Trial invites Sam sent straight to an email, without a waitlist row. Invites made in this browser go on top */
   var SAMPLE_DIRECT = [
     {email:'priya.shah@example.com', type:'builder', at:now - DAY},
     {email:'tom.becker@example.com', type:'seller', at:now - 6 * DAY}
   ];
-  /* The same account types, words and icons as the sign-up and waitlist pages */
-  var TYPES = [['homeowner', 'Homeowner', 'house', 'I own the house'], ['buyer', 'Buyer', 'search', 'I am looking at a house'], ['seller', 'Seller', 'tag', 'I am selling a house'],
-    ['builder', 'Builder', 'hammer', 'I renovate houses for clients'], ['agent', 'Agent', 'key', 'I help people buy and sell'], ['other', 'Other', 'more', 'Something else']];
+  /* The account types for a trial invite: the same values as sign-up, in its two groups (their own house; their work,
+     who can take Pro), each with its icon and what it means in Sam's words */
+  var TYPES = [['homeowner', 'Homeowner', 'house', 'Owns the house', 'own'], ['buyer', 'Buyer', 'house-search', 'Buying a house', 'own'], ['seller', 'Seller', 'sale-sign', 'Selling a house', 'own'],
+    ['agent', 'Agent', 'handshake', 'Helps buy and sell', 'work'], ['builder', 'Builder', 'hardhat', 'Renovates for clients', 'work'], ['investor', 'Investor', 'trend', 'Buys to invest', 'work']];
   /* Short names for the grid; the full sentence stays in the invite and permissions dialogs */
   var SHORT = {'houses.view':'See houses', 'houses.grade':'Grade decisions', 'rulebook.view':'Read the rulebook', 'rulebook.edit':'Edit rulebook drafts',
     'pricing.edit':'Edit products and rates', 'content.edit':'Edit guidance and documents', 'blog.edit':'Write and publish blog articles', 'accuracy.manage':'Label photos for accuracy', 'backtests.run':'Run back-tests',
@@ -358,23 +359,22 @@
       tools.querySelector('#us-tq').addEventListener('input', function(){ st.tq = this.value.trim().toLowerCase(); var p = this.selectionStart; bodyInvites(el); var n = doc.getElementById('us-tq'); n.focus(); n.setSelectionRange(p, p); });
       tools.querySelector('#us-tf').addEventListener('change', function(){ st.tf = this.value; bodyInvites(el); doc.getElementById('us-tf').focus(); });
     }
-    /* Invite to trial: an email and an account type, picked with the same cards as the sign-up page */
+    /* Invite to trial: an email and an account type. The types come in sign-up's two groups, and every tile says what
+       it means, so nothing is hidden. One radio group (ti-type) across both rows */
     function newTrialDialog(){
+      var tile = function(t){ return '<label class="ti-tile"><input type="radio" name="ti-type" value="' + t[0] + '"' + (t === TYPES[0] ? ' checked' : '') + '><span>' +
+        '<span class="ti-ic">' + RI.icon(t[2]) + '</span><b>' + t[1] + '</b><small>' + t[3] + '</small><span class="ti-ok" aria-hidden="true">' + RI.icon('check') + '</span></span></label>'; };
+      var group = function(g, id, title){ return '<p class="ti-grp" id="' + id + '">' + title + '</p><div class="ti-tiles" role="group" aria-labelledby="' + id + '">' + TYPES.filter(function(t){ return t[4] === g; }).map(tile).join('') + '</div>'; };
       var d = C.dialog('Invite to the trial',
         '<p>They get an email with a link to sign up for a 15-day trial.</p>' +
         '<div class="field"><label for="ti-em">Email</label><input class="input" id="ti-em" type="email" placeholder="name@example.com" autocomplete="off"><span class="err"></span></div>' +
-        '<fieldset class="field tp-field"><legend class="flabel tp-head"><span>Account type</span><span class="tp-desc" id="ti-type-desc" aria-live="polite">' + TYPES[0][3] + '</span></legend><div class="types-pick3">' + TYPES.map(function(t, i){
-          return '<label><input type="radio" name="ti-type" value="' + t[0] + '" data-d="' + t[3] + '"' + (i === 0 ? ' checked' : '') + '><span><span class="tp-ic">' + RI.icon(t[2]) + '</span><b>' + t[1] + '</b><span class="tp-ok" aria-hidden="true">' + RI.icon('check') + '</span></span></label>';
-        }).join('') + '</div></fieldset>' +
+        '<fieldset class="ti-type"><legend class="ti-lgd"><span>Account type</span><small>They can change it when they sign up</small></legend>' +
+          group('own', 'ti-g-own', 'Their own house') + group('work', 'ti-g-work', 'Their work <span class="ti-pro">Pro</span>') + '</fieldset>' +
         '<div class="cta-row" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" id="ti-go">' + RI.icon('mail','i-sm') + 'Send the invite</button></div>');
       RI.fillIcons(d);
-      var em = d.querySelector('#ti-em'), desc = d.querySelector('#ti-type-desc');
+      var em = d.querySelector('#ti-em');
       em.focus();
       em.addEventListener('input', function(){ RI.form.setInvalid(em, ''); });
-      d.addEventListener('change', function(e){
-        if(e.target.name !== 'ti-type') return;
-        desc.textContent = e.target.getAttribute('data-d'); desc.classList.remove('flip'); void desc.offsetWidth; desc.classList.add('flip');
-      });
       d.querySelector('#ti-go').addEventListener('click', function(){
         var v = em.value.trim().toLowerCase(), type = d.querySelector('input[name="ti-type"]:checked').value;
         if(!RI.form.emailOk(v)){ RI.form.setInvalid(em, 'Check the email address, for example name@example.com.'); em.focus(); return; }

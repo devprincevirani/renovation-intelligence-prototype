@@ -384,7 +384,7 @@
     items.push(['account','Account','#/account','user']);
     var initials = s ? (s.name || s.email).split(/[\s@.]/).filter(Boolean).slice(0, 2).map(function(x){ return x[0].toUpperCase(); }).join('') : '';
     var focusExit = doc.body.classList.contains('is-focus');
-    top.innerHTML = '<div class="app-top-in"><a class="brand" href="#/houses" aria-label="Renovation Intelligence, my houses">' + RI.LOGO + '<span><span class="bn">Renovation Intelligence</span><small>' + (A.isPro() ? 'Builder' : 'My houses') + '</small></span></a>' +
+    top.innerHTML = '<div class="app-top-in"><a class="brand" href="#/houses" aria-label="' + RI.esc(RI.logoName()) + ', my houses">' + RI.logoHTML(true, A.isPro() ? 'Builder' : 'My houses') + '</a>' +
       (focusExit ? '<div class="focus-exit" id="focus-exit"></div>' :
       '<nav class="app-nav" aria-label="App">' + items.map(function(i){ return '<a href="' + i[2] + '"' + (active === i[0] ? ' aria-current="page"' : '') + '>' + i[1] + '</a>'; }).join('') + '</nav>' +
       (s ? '<div class="who"><button type="button" class="who-btn" aria-haspopup="true" aria-expanded="false"><span class="av">' + initials + '</span><span class="who-n">' + RI.esc(s.name) + '</span>' + RI.icon('chev','i-sm who-chev') + '</button>' +

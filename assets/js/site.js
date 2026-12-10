@@ -129,9 +129,10 @@
     function ok(h){ return /^#[0-9a-f]{6}$/i.test(String(h || '')); }
     /* Moves a colour towards "to" until it reads at the ratio on the ground */
     function readable(fg, ground, to, ratio){ var c = fg; for(var i = 0; i < 24 && contrast(c, ground) < ratio; i++) c = mix(c, to, .1); return c; }
-    return {rgb:rgb, hex:hex, mix:mix, contrast:contrast, ok:ok, readable:readable};
+    return {rgb:rgb, hex:hex, mix:mix, lum:lum, contrast:contrast, ok:ok, readable:readable};
   })();
   RI.themeMerge = function(t){ var D = RI.THEME_DEFAULT, o = {colors:{}, fonts:{}, tags:{}}; t = t || {}; ['colors', 'fonts', 'tags'].forEach(function(g){ Object.keys(D[g]).forEach(function(k){ o[g][k] = (t[g] && t[g][k]) || D[g][k]; }); }); return o; };
+  RI.themeDark = function(m){ return RI.color.lum(RI.themeMerge(m).colors.ivory) < .2; };
   RI.fontStack = function(name){ var all = RI.FONTS.display.concat(RI.FONTS.body), f = all.filter(function(x){ return x[0] === name; })[0]; return '"' + name + '",' + (f && f[1] === 'serif' ? 'Georgia,"Times New Roman",serif' : '"Helvetica Neue",Arial,system-ui,sans-serif'); };
   /* The CSS variables a theme sets. The tokens that point at a brand colour (accent, page, text...) are set too, so the
      theme also works when applied on one element (the console's preview) and not only on <html> */
@@ -148,6 +149,20 @@
     if(ch('colors', 'forest') || ch('colors', 'ivory')) v['--on-inverse-muted'] = X.mix(c.ivory, c.forest, .22);
     ['ok', 'info', 'warn', 'bad'].forEach(function(k){ if(ch('tags', k)){ v['--' + k] = m.tags[k][0]; v['--' + k + '-bg'] = m.tags[k][1]; } });
     if(ch('tags', 'state')){ v['--state-ink'] = m.tags.state[0]; v['--state-line'] = m.tags.state[1]; }
+    /* Button text: white, or near black when white would not read on the main colour (a light main colour) */
+    if(ch('colors', 'forest')) v['--on-accent'] = X.contrast('#FFFFFF', c.forest) >= 4.5 ? '#FFFFFF' : '#111414';
+    if(ch('colors', 'forest') || ch('colors', 'ivory')) v['--on-accent-soft'] = (v['--on-accent'] || '#FFFFFF') !== '#FFFFFF' ? v['--on-accent'] : c.ivory;   /* light text on the main colour (chips, tips) */
+    /* A dark theme (user, Dec 10: "Night"): a dark page background. Cards and raised parts are the page lifted a little,
+       sunken parts are darker, bands and the menu are a raised dark surface (not the main colour, which is light here),
+       and the highlight text is lightened until it reads */
+    if(RI.themeDark(m)){
+      v['--raised'] = v['--dk-surface'] = X.mix(c.ivory, '#FFFFFF', .06);   /* --dk-surface: the fixed near-white surfaces in the CSS (var(--dk-surface,#FBFAF7)) */ v['--sunken'] = X.mix(c.ivory, '#000000', .32); v['--border-soft'] = X.mix(c.ivory, c.stone, .6);
+      v['--inverse'] = X.mix(c.ivory, '#FFFFFF', .1); v['--inverse-raised'] = X.mix(c.ivory, '#FFFFFF', .15); v['--inverse-line'] = X.mix(c.ivory, '#FFFFFF', .22);
+      v['--on-inverse'] = c.charcoal; v['--on-inverse-muted'] = X.readable(X.mix(c.charcoal, c.ivory, .3), v['--inverse'], c.charcoal, 4.6);
+      v['--hl-text'] = X.readable(c.bronze, c.ivory, '#FFFFFF', 4.6); v['--hl-on-dark'] = X.readable(c.bronze, v['--inverse'], '#FFFFFF', 4.6);
+      v['--accent-hover'] = X.mix(c.forest, '#FFFFFF', .14); v['--accent-pressed'] = X.mix(c.forest, '#000000', .2);
+      v['--shadow-float'] = '0 18px 40px -18px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.35)';
+    }
     if(ch('fonts', 'display')) v['--display'] = RI.fontStack(m.fonts.display);
     if(ch('fonts', 'body')) v['--body'] = RI.fontStack(m.fonts.body);
     return v;
@@ -157,16 +172,24 @@
   RI.THEME_BASE = {'--deep-forest':'#203B38', '--warm-stone':'#D8C9B5', '--soft-ivory':'#F5F2EC', '--bronze':'#A17D58', '--charcoal':'#303332',
     '--page':'#F5F2EC', '--sunken':'#F2EAE0', '--inverse':'#203B38', '--text':'#303332', '--muted':'#655F58', '--hl':'#A17D58', '--hl-text':'#815E3A', '--hl-on-dark':'#C9A57F',
     '--on-inverse':'#F5F2EC', '--on-inverse-muted':'#CFC3B2', '--inverse-line':'#3F5956', '--inverse-raised':'#2A4744', '--border':'#D8C9B5', '--border-soft':'#EAE1D5', '--border-strong':'#887F72',
-    '--accent':'#203B38', '--accent-hover':'#2E4B48', '--accent-pressed':'#122C29',
+    '--accent':'#203B38', '--accent-hover':'#2E4B48', '--accent-pressed':'#122C29', '--on-accent':'#FFFFFF', '--on-accent-soft':'#F5F2EC', '--raised':'#FFFFFF', '--dk-surface':'initial',
+    '--shadow-float':'0 18px 40px -18px rgba(32,59,56,.35),0 2px 6px rgba(32,59,56,.06)',
     '--ok':'#31693F', '--ok-bg':'#E6F2E7', '--warn':'#7F5314', '--warn-bg':'#F8EEDC', '--bad':'#9D3629', '--bad-bg':'#FBE9E5', '--info':'#33607E', '--info-bg':'#E5EFF5', '--state-ink':'#5A544D', '--state-line':'#9C9286',
     '--display':'"Jost","Century Gothic","Avenir Next",system-ui,sans-serif', '--body':'"Hanken Grotesk","Helvetica Neue",Arial,system-ui,sans-serif'};
   RI.themeVarsAll = function(t){ return Object.assign({}, RI.THEME_BASE, RI.themeVars(t)); };
   RI.fontHref = function(names){ return 'https://fonts.googleapis.com/css2?' + names.filter(function(x, i, a){ return a.indexOf(x) === i; }).map(function(n){ return 'family=' + n.replace(/ /g, '+') + ':wght@400;500;600'; }).join('&') + '&display=swap'; };
+  /* Puts a theme on the page: its variables on <html> (the ones from the last theme are cleared first, so a theme saved in
+     the console shows at once without a reload) */
+  RI.applyTheme = function(t){
+    var de = doc.documentElement, v = RI.themeVars(t);
+    Object.keys(RI.THEME_BASE).concat(['--on-accent-soft', '--hl-on-dark', '--on-inverse-muted']).forEach(function(k){ if(!(k in v)) de.style.removeProperty(k); });
+    Object.keys(v).forEach(function(k){ de.style.setProperty(k, v[k]); });
+    de.style.colorScheme = RI.themeDark(t) ? 'dark' : '';   /* form controls and scrollbars follow a dark theme */
+  };
   (function(){
     var t = RI.store.get('con.theme', null); if(!t) return;
     var base = new URL(ROOT || './', location.href).pathname, p = location.pathname, key = p.indexOf(base) === 0 ? p.slice(base.length) : '';
-    var v = RI.themeVars(t), de = doc.documentElement;
-    Object.keys(v).forEach(function(k){ de.style.setProperty(k, v[k]); });
+    RI.applyTheme(t);
     var m = RI.themeMerge(t), D = RI.THEME_DEFAULT;
     if(m.fonts.display !== D.fonts.display || m.fonts.body !== D.fonts.body){
       var l = doc.querySelector('link[href*="fonts.googleapis.com/css2"]'), href = RI.fontHref([m.fonts.display, m.fonts.body]);
@@ -203,6 +226,12 @@
 
   /* ---------- Icons: one small hand-drawn set, regular weight ---------- */
   var ICONS = {
+    /* Account types (console trial invite, Dec 10): a house in the lens (buyer), a for-sale sign (seller),
+       a handshake (agent), a hard hat (builder). Homeowner keeps "house", investor keeps "trend" */
+    'house-search':'<circle cx="10.5" cy="10.5" r="7"/><path d="M15.6 15.6L21 21"/><path d="M7.2 11.2l3.3-2.9 3.3 2.9"/><path d="M8.3 10.3v3.6h4.4v-3.6"/>',
+    'sale-sign':'<path d="M5.5 21V3.5"/><path d="M3.5 21h5"/><path d="M5.5 5.5h13.5"/><path d="M9.5 5.5v2.5M16 5.5v2.5"/><rect x="7.5" y="8" width="11" height="7" rx="1"/>',
+    handshake:'<path d="M11 17l2 2a1 1 0 103-3"/><path d="M14 14l2.5 2.5a1 1 0 103-3l-3.88-3.88a3 3 0 00-4.24 0l-.88.88a1 1 0 11-3-3l2.81-2.81a5.79 5.79 0 017.06-.87l.47.28a2 2 0 001.42.25L21 4"/><path d="M21 3l1 11h-2"/><path d="M3 3L2 14l6.5 6.5a1 1 0 103-3"/><path d="M3 4h8"/>',
+    hardhat:'<path d="M10 10V5a1 1 0 011-1h2a1 1 0 011 1v5"/><path d="M14 6a6 6 0 016 6v3"/><path d="M4 15v-3a6 6 0 016-6"/><rect x="2" y="15" width="20" height="4" rx="1"/>',
     arrow:'<path d="M4 12h15M13 6l6 6-6 6"/>',
     check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     x:'<path d="M6 6l12 12M18 6L6 18"/>',
@@ -281,7 +310,37 @@
 
   var LOGO = '<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x=".5" y=".5" width="33" height="33" rx="4" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="M8 17.5L17 10l9 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10.5 16v7.5h13V16" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 27.5h18" stroke="#C9A57F" stroke-width="1.6"/><path d="M8 25.5v4M26 25.5v4" stroke="#C9A57F" stroke-width="1.6"/></svg>';
   RI.LOGO = LOGO;
-  function brand(){ return '<a class="brand" href="' + (RI.url('') || './') + '" aria-label="Renovation Intelligence, home">' + LOGO + '<span><span class="bn">Renovation Intelligence</span></span></a>'; }
+  /* Logo and browser icon (Brand and theme > Logo and icon, user, Dec 10). con.brand keeps only what differs: the name
+     beside the mark, or an uploaded logo (and a light one for dark bars), and the browser icon (our mark in the main
+     colour, or an uploaded square). The images live in this browser in the prototype */
+  RI.BRAND_DEFAULT = {logo:{mode:'mark', name:'Renovation Intelligence', img:'', imgDark:''}, icon:{mode:'mark', img:''}};
+  RI.brandMerge = function(b){ var d = JSON.parse(JSON.stringify(RI.BRAND_DEFAULT)); ['logo', 'icon'].forEach(function(g){ if(b && b[g]) Object.keys(d[g]).forEach(function(k){ if(b[g][k] != null) d[g][k] = b[g][k]; }); }); return d; };
+  RI.brand = function(){ return RI.brandMerge(RI.store.get('con.brand', null)); };
+  RI.logoName = function(b){ b = b || RI.brand(); return (b.logo.name || '').trim() || RI.BRAND_DEFAULT.logo.name; };
+  RI.logoIsImg = function(b){ b = b || RI.brand(); return !!b.logo.img; };   /* one screen (user, Dec 10): an uploaded logo is used, else the mark and the name */
+  /* The mark itself: our house SVG, or the uploaded logo (on a dark bar its light version, else a small white chip) */
+  RI.logoMark = function(dark, b){
+    b = b || RI.brand(); if(!RI.logoIsImg(b)) return LOGO;
+    var L = b.logo, own = dark && L.imgDark;
+    return '<span class="brand-img' + (dark && !own ? ' brand-chip' : '') + '"><img src="' + RI.esc(own ? L.imgDark : L.img) + '" alt="' + RI.esc(RI.logoName(b)) + '"></span>';
+  };
+  /* Mark and name together, with an optional line under the name (the app's "My houses", the console's "Console") */
+  RI.logoHTML = function(dark, sub, b){
+    b = b || RI.brand(); var nm = RI.esc(RI.logoName(b));
+    return RI.logoMark(dark, b) + (RI.logoIsImg(b) ? (sub ? '<span><small>' + sub + '</small></span>' : '') : '<span><span class="bn">' + nm + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>');
+  };
+  RI.faviconHref = function(main, b){
+    b = b || RI.brand(); if(b.icon.img) return b.icon.img;
+    return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34" rx="6" fill="' + main + '"/><path d="M8 17.5L17 10l9 7.5" fill="none" stroke="#F5F2EC" stroke-width="2" stroke-linejoin="round"/><path d="M10.5 16v7.5h13V16" fill="none" stroke="#F5F2EC" stroke-width="2"/><path d="M8 27.5h18M8 25.5v4M26 25.5v4" stroke="#C9A57F" stroke-width="2"/></svg>');
+  };
+  /* Every page: the browser icon follows the main colour (SEO_CONVERSION: a favicon set from the palette) or the upload */
+  (function(){
+    var b = RI.brand(), main = RI.themeMerge(RI.store.get('con.theme', null)).colors.forest;
+    if(!b.icon.img && main === RI.THEME_DEFAULT.colors.forest) return;   /* Sam's own file stays */
+    var l = doc.querySelector('link[rel="icon"]'); if(!l){ l = doc.createElement('link'); l.rel = 'icon'; doc.head.appendChild(l); }
+    l.href = RI.faviconHref(main, b); if(b.icon.img) l.removeAttribute('type'); else l.type = 'image/svg+xml';
+  })();
+  function brand(dark){ return '<a class="brand" href="' + (RI.url('') || './') + '" aria-label="' + RI.esc(RI.logoName()) + ', home">' + RI.logoHTML(dark !== false) + '</a>'; }
 
   /* ---------- Primary action, per site state (docs/APP_FLOW.md section 3) ---------- */
   function ctaFor(variant){
@@ -347,7 +406,7 @@
     var host = doc.getElementById('focus-head'); if(!host) return;
     var exit = host.getAttribute('data-exit') || '';
     var exitText = host.getAttribute('data-exit-text') || 'Back to the site';
-    host.outerHTML = '<header class="focus-head"><div class="wrap">' + brand() + '<a class="fh-back" href="' + RI.url(exit) + '" aria-label="' + exitText + '"><span class="fh-ic" aria-hidden="true">' + RI.icon('arrow','i-sm') + '</span><span class="fh-long">' + exitText + '</span><span class="fh-short" aria-hidden="true">Back</span></a></div></header>';
+    host.outerHTML = '<header class="focus-head"><div class="wrap">' + brand(false) + '<a class="fh-back" href="' + RI.url(exit) + '" aria-label="' + exitText + '"><span class="fh-ic" aria-hidden="true">' + RI.icon('arrow','i-sm') + '</span><span class="fh-long">' + exitText + '</span><span class="fh-short" aria-hidden="true">Back</span></a></div></header>';
   }
 
   function renderFooter(){
@@ -406,7 +465,7 @@
   if(RI.devTools) document.documentElement.classList.add('team');
 
   /* ---------- Version switches (RI.ver, set at the top of this file) ----------
-     v2 is what we propose to Sam (console Assemblies; View details on Check what we found), for example
+     v2 is what we propose to Sam (console Assemblies; View details moved into main on Dec 10), for example
      /admin/?v=2#/assemblies. v3 holds everything in v2 plus rates that include the product (Rates and Assemblies,
      Dec 8). When Sam approves a change it moves into main and loses its switch (Dec 8: the blog changes and the
      one-number Room templates count). */
@@ -488,16 +547,17 @@
       ['Builder', [['Client houses', 'app/#/houses', 'Six client houses with names', 'hammer'], ['Presentation with task lists', 'app/#/go/open/presentation', 'Task lists per trade, as CSV', 'list'], ['Resources', 'app/#/resources', 'Scope documents', 'file'], ['Account and Pro plan', 'app/#/account', 'Your plan and the credits left this month', 'user']]]
     ]},
     {key:'console', name:'Admin console', icon:'console', role:'admin', sections:[
+      /* The same groups and order as the console menu (core.js C.SCREENS, option A, Dec 10) */
       ['Overview', [['Overview', 'admin/#/overview', 'Proposal: what needs Sam and how the engine is doing', 'console']]],
       ['Houses', [['Houses', 'admin/#/houses', 'Every house, with search and filters', 'house'], ['House inspector', 'admin/#/go/inspector', 'One house end to end', 'list'], ['Decision tree', 'admin/#/go/tree', 'Follow a branch and grade it', 'sliders']]],
-      ['Quality', [['Check results', 'admin/#/checks', 'Lines held by the seven checks', 'shield'], ['Photo accuracy', 'admin/#/accuracy', 'Labelled photos and the score', 'eye']]],
-      ['Rulebook', [['Rules and families', 'admin/#/rules', 'The rule registry by family', 'list'], ['One rule', 'admin/#/rules/CORE-01', 'Why it exists, values, tests and versions', 'list'], ['Condition sheets', 'admin/#/condition-sheets', 'Thresholds per component', 'sliders'], ['Room templates', 'admin/#/room-templates', 'What each room type holds', 'ruler']].concat(RI.v2 ? [['Assemblies', 'admin/#/assemblies', 'Jobs that join a rate and products', 'hammer'], ['One assembly', 'admin/#/assemblies/A-FL-TILE-SF', 'Its rate, a product per goal, the line maths', 'hammer']] : []).concat([['Packages and catalog', 'admin/#/packages', 'Goals and the 23 presets', 'tag']])],
-      ['Pricing', [['Regions', 'admin/#/regions', 'US regions, and whose rates each state uses', 'pin'], ['Rates', 'admin/#/rates', 'Low and High per line', 'file'], ['Products', 'admin/#/products', 'The product library by tier', 'tag']]],
-      ['Website', [['SEO', 'admin/#/pages', 'SEO title, meta description, URL slug and image of each public page', 'search'], ['Area pages', 'admin/#/area-pages', 'The public page for each area', 'pin'], ['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil'], ['Brand and theme', 'admin/#/brand', 'Colours, fonts and tag colours', 'image']]],
-      ['App content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file']]],
+      ['Quality', [['Check results', 'admin/#/checks', 'Lines held by the seven checks', 'shield'], ['Failed jobs', 'admin/#/jobs', 'Photo checks and emails that still failed', 'warn'], ['Photo accuracy', 'admin/#/accuracy', 'Labelled photos and the score', 'eye']]],
+      ['Rulebook', [['Room templates', 'admin/#/room-templates', 'What each room type holds', 'ruler'], ['Condition sheets', 'admin/#/condition-sheets', 'Thresholds per component', 'sliders'], ['Rules and families', 'admin/#/rules', 'The rule registry by family', 'list'], ['One rule', 'admin/#/rules/CORE-01', 'Why it exists, values, tests and versions', 'list']].concat(RI.v2 ? [['Assemblies', 'admin/#/assemblies', 'Jobs that join a rate and products', 'hammer'], ['One assembly', 'admin/#/assemblies/A-FL-TILE-SF', 'Its rate, a product per goal, the line maths', 'hammer']] : []).concat([['Packages and catalog', 'admin/#/packages', 'Goals and the 23 presets', 'tag']])],
+      ['Pricing', [['Rates', 'admin/#/rates', 'Low and High per line', 'file'], ['Products', 'admin/#/products', 'The product library by tier', 'tag'], ['Regions', 'admin/#/regions', 'US regions, and whose rates each state uses', 'pin']]],
       ['Changes', [['Publish queue', 'admin/#/publish', 'Drafts waiting for Sam', 'refresh'], ['Back-tests', 'admin/#/backtests', 'Replay houses after a change', 'clock'], ['Back-test report', 'admin/#/go/backtest', 'One finished run, house by house', 'clock']]],
-      ['Customers', [['Contacts and feedback', 'admin/#/feedback', 'Feedback and the updates list', 'mail'], ['Funnel', 'admin/#/funnel', 'Where people leave', 'sliders'], ['Referrals', 'admin/#/referrals', 'Rewards to review, settings', 'share']]],
-      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['Plans and offers', 'admin/#/plans', 'The free room, prices and sign-up', 'tag'], ['Emails', 'admin/#/emails', 'The automatic emails to homeowners', 'mail'], ['AI model', 'admin/#/ai-model', 'The platform and model that read the photos', 'ai'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console'], ['Failed jobs', 'admin/#/jobs', 'Photo checks and emails that still failed', 'warn']]]
+      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['Plans and offers', 'admin/#/plans', 'The free room, prices and sign-up', 'tag'], ['Emails', 'admin/#/emails', 'The automatic emails to homeowners', 'mail'], ['AI model', 'admin/#/ai-model', 'The platform and model that read the photos', 'ai'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console']]],
+      ['Website', [['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil'], ['SEO', 'admin/#/pages', 'SEO title, meta description, URL slug and image of each public page', 'search'], ['Area pages', 'admin/#/area-pages', 'The public page for each area', 'pin'], ['Brand and theme', 'admin/#/brand', 'Colours, fonts and tag colours', 'image']]],
+      ['App content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file']]],
+      ['Customers', [['Contacts and feedback', 'admin/#/feedback', 'Feedback and the updates list', 'mail'], ['Referrals', 'admin/#/referrals', 'Rewards to review, settings', 'share'], ['Funnel', 'admin/#/funnel', 'Where people leave', 'sliders']]]
     ]},
     {key:'other', name:'Shared view', icon:'share', sections:[
       ['Shared view', [['Shared estimate', 'app/#/go/open/share', 'Read only, as the person it was sent to sees it', 'eye', 'homeowner'], ['Share link not valid', 's/?t=nope', 'What a dead share link shows', 'share']]]

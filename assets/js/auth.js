@@ -48,13 +48,10 @@
     /* Tap a chosen chip again to clear it: the field is optional */
     doc.querySelectorAll('input[name=wl-type]').forEach(function(r){
       r.closest('label').addEventListener('pointerdown', function(){ r.dataset.was = r.checked ? '1' : ''; });
-      r.addEventListener('click', function(){ if(r.dataset.was){ r.checked = false; r.dataset.was = ''; } wlDesc(); });
+      r.addEventListener('click', function(){ if(r.dataset.was){ r.checked = false; r.dataset.was = ''; } });
     });
-    /* The label line says "Optional" until a type is chosen, then what that type means */
-    function wlDesc(){ var c = doc.querySelector('input[name=wl-type]:checked'), d = $('wl-type-desc'); d.textContent = c ? c.getAttribute('data-d') : 'Optional'; d.classList.remove('flip'); void d.offsetWidth; d.classList.add('flip'); }
     if(P.email) em.value = P.email;
     if(P.type) ty.value = P.type;
-    wlDesc();
     blurEmail(em);
     $('wl-form').addEventListener('submit', function(e){
       e.preventDefault();
@@ -74,7 +71,7 @@
         d.focus();
       });
     });
-    $('wl-again').addEventListener('click', function(){ $('wl-form').reset(); wlDesc(); $('wl-done').hidden = true; $('wl-form').hidden = false; em.focus(); });
+    $('wl-again').addEventListener('click', function(){ $('wl-form').reset(); $('wl-done').hidden = true; $('wl-form').hidden = false; em.focus(); });
   }
 
   /* ---------- Sign up ---------- */
