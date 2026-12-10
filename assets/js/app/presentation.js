@@ -77,6 +77,8 @@
     var h = A.get(p.id); if(!h){ view.innerHTML = A.notFound(); return; }
     if(A.status(h) !== 'open'){ RI.toast('Open the presentation from the price page first.', 'lock'); A.go('#/houses/' + h.id); return; }
     var est = A.estimate(h); RI.CURRENT = est; RI.track('presentation_opened', {house:h.id});
+    h.picks = h.picks || {}; est.picks = h.picks;   /* the homeowner's product picks, per package */
+    var PN = {E:'Essential', S:'Standard', P:'Premium'};
     h.pk = h.pk || 'S'; h.off = h.off || {};
     /* Task lists come with Pro (Sam, Nov 27): Pro = everything in the $50 report + task lists */
     var pro = A.proOn(), open = {}, held = A.heldCount(est), tab = 'where';
@@ -86,7 +88,7 @@
       '<header class="pr-head">' + (A.cover(h) ? '<img class="pr-photo" src="' + A.cover(h) + '" alt="' + RI.esc(A.addr(h)) + '">' : '') + '<div class="pr-ht"><p class="label">Presentation' + (h.version > 1 ? ' · version ' + h.version : '') + '</p><h1>' + RI.esc(A.addr(h)) + '</h1><p class="muted small">' + RI.esc(A.place(h)) + ' · ' + RI.esc(h.title || '') + '</p><p class="xsmall muted">Based on: ' + A.photoCount(h) + ' photos' + (Object.keys(h.sizes || {}).length ? ' and your room sizes' : '') + ', as of ' + A.date(h.run.start) + '. Prepared for ' + RI.esc(h.client || A.me().name) + '.</p></div>' +
         '<div class="pr-actions"><button type="button" class="btn btn-secondary btn-sm" id="share">' + RI.icon('share','i-sm') + 'Share</button><button type="button" class="btn btn-secondary btn-sm" id="pdf">' + RI.icon('file','i-sm') + 'PDF</button><button type="button" class="btn btn-secondary btn-sm" id="fb">Feedback</button></div>' + (A.proOn() ? '<p class="pro-free">' + RI.icon('check','i-sm') + 'Downloads and shares use no credit. One correction to this house is free.</p>' : '') + '</header>' +
       '<div class="pr-layout"><aside class="pr-side" id="pr-bar" aria-label="Package and total"><div class="pr-side-in"><div class="seg" role="tablist" aria-label="Package" id="pk"><span class="seg-thumb"></span>' + RI.PACKAGES.map(function(x){ return '<button type="button" role="tab" data-pk="' + x.key + '" aria-selected="' + (x.key === h.pk) + '">' + x.name + '</button>'; }).join('') + '</div>' +
-        '<span class="small muted pr-goal" id="pr-goal"></span><div class="pr-total" aria-live="polite"><span class="lbl"><span id="pr-off"></span>' + (held.u + held.m ? '<span class="state state-partial">Partial</span>' : '') + '</span><span class="range-txt" id="pr-tot"></span><div data-scale="0,1"><div class="rl' + (held.u + held.m ? ' partial' : '') + '" id="pr-rl" data-low="0" data-high="0"></div></div></div><button type="button" class="linkbtn small pr-reset" id="pr-reset">Turn all items on</button></div></aside><div class="pr-main">' +
+        '<span class="small muted pr-goal" id="pr-goal"></span><div class="pr-total" aria-live="polite"><span class="lbl"><span id="pr-off"></span>' + (held.u + held.m ? '<span class="state state-partial">Partial</span>' : '') + '</span><span class="range-txt" id="pr-tot"></span><div data-scale="0,1"><div class="rl' + (held.u + held.m ? ' partial' : '') + '" id="pr-rl" data-low="0" data-high="0"></div></div></div><p class="pr-picks" id="pr-picks" hidden></p><button type="button" class="linkbtn small pr-reset" id="pr-reset">Turn all items on</button></div></aside><div class="pr-main">' +
       '<div class="tabs-s" role="tablist" aria-label="Views" id="views">' + [['where','Where to start'],['rooms','Rooms'],['trades','Trades'],['products','Products'],['unk','Not confirmed <span class="n' + (held.u + held.m ? ' n-warn n-pulse' : '') + '">' + (held.u + held.m) + '</span>'],['extras','Potential extra costs'],['notinc','Not included'],['sys','House systems']].concat(pro ? [['tasks','Task lists']] : []).map(function(t, i){ return '<button role="tab" data-v="' + t[0] + '" aria-selected="' + (i === 0) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="pv"></div>' +
       '<section class="fb-inline" id="fb-inline"></section></div></div>' +
@@ -100,6 +102,8 @@
       if(bump){ el.classList.remove('bump-l'); void el.offsetWidth; el.classList.add('bump-l'); }
       view.querySelector('#pr-goal').textContent = pkd.goal;
       var n = Object.keys(h.off).length; view.querySelector('#pr-off').textContent = n ? n + ' item' + (n > 1 ? 's' : '') + ' off' : 'All items';
+      var np = Object.keys(h.picks[h.pk] || {}).length, pe = view.querySelector('#pr-picks');
+      if(pe){ pe.hidden = !np; pe.innerHTML = np ? '<span>' + np + (np === 1 ? ' product' : ' products') + ' changed by you</span><button type="button" class="linkbtn small" data-unpick-all>Undo all</button>' : ''; }
       var rl = view.querySelector('#pr-rl'); rl.setAttribute('data-low', t.low); rl.setAttribute('data-high', t.high); RI.drawRange(rl); rl.classList.add('drawn');
     }
     function heldTag(it){ return '<span class="state ' + (it.state === 'measure' ? 'state-measure' : 'state-unverified') + '">' + (it.state === 'measure' ? 'Needs measurement' : 'Unverified') + '</span>'; }
@@ -113,7 +117,41 @@
        its product, the kind of work and its own range, biggest first. Kept parts fold away; held lines stay out of the sum. */
     var end = h.end === 'hi' ? 'hi' : 'lo'; /* Low or High: the end of each line shown, with its own product */
     function buyLine(it){
-      return RI.RoomCard.buyRow(it, h.pk, end, {sw:true, off:!!h.off[it.id], img:RI.RoomCard.endImg(it, h.pk, end) || productImg(it)});
+      var so = RI.swapOptions(it, h.pk);
+      return RI.RoomCard.buyRow(it, h.pk, end, {sw:true, off:!!h.off[it.id], img:RI.RoomCard.endImg(it, h.pk, end) || productImg(it), swap:so.same.length + so.other.length > 1, swapN:so.same.length + so.other.length - 1});
+    }
+    /* ---------- Change product (Dec 10, 2026; user: option A) ----------
+       A side panel (a sheet from the bottom on a phone): this package's products first, then the other packages' ones
+       of the same kind, each with this room's installed price at the end on show and the difference from now. Nothing
+       changes until Use this product. The line keeps its work; only the product's cost changes */
+    function itemById(id){ var f = null; est.rooms.forEach(function(r){ r.items.forEach(function(it){ if(it.id === id) f = it; }); }); return f; }
+    function curKey(it){ var k = RI.pickOf(it, h.pk); return k ? k.pk + '|' + k.end : h.pk + '|' + end; }
+    function priceWith(it, p){ var a = it.pk[h.pk], base = end === 'hi' ? a[2] : a[1], own = RI.productEndRaw(it, h.pk, end), v = Math.round(base - (own ? Math.min(own.total, base) : 0) + p.total); return {v:v, d:v - RI.lineVals(it, h.pk)[end === 'hi' ? 1 : 0]}; }
+    function swapPanel(it){
+      var so = RI.swapOptions(it, h.pk), cur = curKey(it), room = est.rooms.filter(function(r){ return r.items.indexOf(it) > -1; })[0];
+      var per = function(p){ return '$' + (p.price % 1 ? p.price.toFixed(2) : p.price.toLocaleString('en-US')) + ' ' + (p.per === 'each' ? 'each' : 'per ' + p.per) + (p.qty > 1 ? (p.per === 'each' ? ' × ' + p.qty : ' · ' + p.qty.toLocaleString('en-US') + ' ' + p.per) : ''); };
+      var diff = function(d){ return d === 0 ? '<span class="sw-d same">Same price</span>' : '<span class="sw-d ' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '+' : '−') + RI.money(Math.abs(d)) + '</span>'; };
+      var tag = function(p){ return p.pk !== h.pk ? '<span class="sw-tag other">From ' + PN[p.pk] + '</span>' : p.key === h.pk + '|' + end ? '<span class="sw-tag def">In your plan</span>' : '<span class="sw-tag">' + PN[p.pk] + '</span>'; };
+      var opt = function(p){ var w = priceWith(it, p), on = p.key === cur;
+        return '<label class="sw-o"><input type="radio" name="sw-p" value="' + p.key + '"' + (on ? ' checked' : '') + '><span class="sw-th">' + (p.img ? '<img src="' + p.img + '" alt="" decoding="async">' : RI.icon('camera', 'i-lg')) + '</span>' +
+          '<span class="sw-tx"><b>' + RI.esc(p.name) + '</b><span>' + per(p) + '</span>' + tag(p) + '</span><span class="sw-pr"><b>' + RI.money(w.v) + '</b>' + (on ? '<span class="sw-d now">Now</span>' : diff(w.d)) + '</span></label>'; };
+      var blocked = so.blocked.length ? '<p class="sw-block">' + RI.icon('info', 'i-sm') + '<span>' + so.blocked.map(function(k){ return PN[k]; }).join(' and ') + ' ' + (so.blocked.length > 1 ? 'do' : 'does') + ' a different job here (' + RI.esc(String((it.pk[so.blocked[0]] || [])[0] || '').toLowerCase()) + '), not just another product. Switch the package to see it.</span></p>' : '';
+      var d = A.dialog('Change ' + RI.esc(RI.RoomCard.partName(it).toLowerCase()),
+        '<div class="sw-pan"><p class="sw-lead">Prices are for this ' + RI.esc((room ? room.name : 'room').toLowerCase()) + ', installed, at the ' + (end === 'hi' ? 'high' : 'low') + ' end. The work stays the same; only the product changes.</p>' +
+          '<h3 class="sw-h">In your ' + PN[h.pk] + ' plan</h3><div class="sw-list">' + so.same.map(opt).join('') + '</div>' +
+          (so.other.length ? '<h3 class="sw-h">From the other plans</h3><div class="sw-list">' + so.other.map(opt).join('') + '</div>' : '') + blocked + '</div>' +
+          '<div class="sw-foot"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" id="sw-use">Use this product</button></div>');
+      d.classList.add('sw-dlg');
+      d.querySelector('#sw-use').addEventListener('click', function(){ var v = (d.querySelector('input[name="sw-p"]:checked') || {}).value; d.close(); if(v && v !== cur) applyPick(it.id, v); });
+    }
+    /* key 'pk|end', or null for the plan's own product */
+    function applyPick(id, key){
+      var it = itemById(id); if(!it) return; var mp = h.picks[h.pk] = h.picks[h.pk] || {}, ix = end === 'hi' ? 1 : 0, before = RI.lineVals(it, h.pk)[ix];
+      if(!key || key === h.pk + '|' + end) delete mp[id]; else { var kk = key.split('|'); mp[id] = {pk:kk[0], end:kk[1]}; }
+      if(!Object.keys(mp).length) delete h.picks[h.pk];
+      save(); totals(true); drawCard('fade'); refreshRooms();
+      var p = RI.productEnd(it, h.pk, end), dd = RI.lineVals(it, h.pk)[ix] - before;
+      RI.toast(RI.RoomCard.partName(it) + ': ' + (p ? p.name : '') + (dd ? '. ' + (dd > 0 ? '+' : '−') + RI.money(Math.abs(dd)) : '. Same price') + '.', 'check');
     }
     function heldLine(it){
       return RI.RoomCard.heldRow(it, '#/houses/' + h.id + '/intake/rooms');
@@ -231,7 +269,7 @@
       est.rooms.forEach(function(r){ r.items.forEach(function(it){
         var a = it.pk[h.pk], held = RI.isHeld(it); if(!held && (!a || a[1] == null)) return;
         var g = RI.tradeOf(it), t = by[g] = by[g] || {lo:0, hi:0, lines:[], held:0, rooms:{}};
-        t.rooms[r.key] = 1; t.lines.push([r, it]); if(held){ t.held++; return; } if(!h.off[it.id]){ t.lo += a[1]; t.hi += a[2]; }
+        t.rooms[r.key] = 1; t.lines.push([r, it]); if(held){ t.held++; return; } if(!h.off[it.id]){ var lv = RI.lineVals(it, h.pk); t.lo += lv[0]; t.hi += lv[1]; }
       }); });
       var keys = Object.keys(by).sort(function(a, b){ return by[b].hi - by[a].hi || order.indexOf(a) - order.indexOf(b); }), mx = Math.max.apply(null, keys.map(function(k){ return by[k].hi; })) || 1;
       var part = function(it){ return RI.esc((RI.ITEM_PART && RI.ITEM_PART[it.id]) || it.name); };
@@ -244,7 +282,7 @@
         }
         var title = one ? part(it) : RI.esc(r.name), sub = (one ? RI.esc(r.name) : part(it)) + ' · ' + RI.esc(it.qty) + ' · ' + RI.esc(a[0]);
         return '<li class="tv-r' + (off ? ' off' : '') + '" data-item="' + it.id + '"><span><b>' + title + '</b><small>' + sub + '</small></span>' +
-          '<span class="p"><span class="v range-txt">' + RI.range(a[1], a[2]) + '</span>' + (off ? '<span class="offt">Turned off</span>' : '') + '</span>' +
+          '<span class="p"><span class="v range-txt">' + RI.range(RI.lineVals(it, h.pk)[0], RI.lineVals(it, h.pk)[1]) + '</span>' + (off ? '<span class="offt">Turned off</span>' : '') + '</span>' +
           '<label class="switch sw"><input type="checkbox" data-id="' + it.id + '"' + (off ? '' : ' checked') + '><span class="track"></span><span class="sr">Include ' + RI.esc(r.name) + ', ' + part(it).toLowerCase() + '</span></label></li>';
       }
       var t = RI.totals(h.pk, h.off), n = keys.length;
@@ -281,7 +319,7 @@
       pv.innerHTML = '<p class="small muted tab-intro">The products in the ' + tier + ' goal. In the product each one comes from Sam\'s product library, with its own photo. <span class="state state-sample">Representative photos</span></p><div class="prods">' + cards.map(function(c){
         var img = productImg(c[1]), off = !!h.off[c[1].id];
         return '<article class="prod-card' + (off ? ' off' : '') + '"><div class="pc-img">' + (img ? '<img src="' + img + '" alt="" loading="lazy">' : '<span class="pc-ph">' + RI.icon('dot','i-lg') + '<span>' + RI.esc(c[1].trade) + '</span></span>') + '<span class="pc-tier">' + tier + '</span></div>' +
-          '<div class="pc-b"><b>' + RI.esc(c[2][3]) + '</b><span class="xsmall muted">' + c[0].name + ' · ' + RI.esc(c[1].name) + '</span><span class="range-txt small">' + RI.range(c[2][1], c[2][2]) + '</span>' + (off ? '<span class="state state-partial">Turned off</span>' : '') + '</div></article>';
+          '<div class="pc-b"><b>' + RI.esc(RI.pickOf(c[1], h.pk) ? RI.productEnd(c[1], h.pk, 'lo').name : c[2][3]) + '</b><span class="xsmall muted">' + c[0].name + ' · ' + RI.esc(c[1].name) + (RI.pickOf(c[1], h.pk) ? ' · your pick' : '') + '</span><span class="range-txt small">' + RI.range(RI.lineVals(c[1], h.pk)[0], RI.lineVals(c[1], h.pk)[1]) + '</span>' + (off ? '<span class="state state-partial">Turned off</span>' : '') + '</div></article>';
       }).join('') + '</div>';
     }
     /* Potential extra costs: conditional work and hidden-condition risks, apart from the base total */
@@ -348,6 +386,7 @@
 
     function setPk(k){ h.pk = k; save(); seg.querySelectorAll('[data-pk]').forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-pk') === k); }); RI.syncSeg(seg); totals(true); show(tab, 'fade'); }
     seg.addEventListener('click', function(e){ var b = e.target.closest('[data-pk]'); if(b) setPk(b.getAttribute('data-pk')); });
+    view.addEventListener('click', function(e){ if(!e.target.closest('[data-unpick-all]')) return; delete h.picks[h.pk]; save(); totals(true); if(tab === 'rooms') drawCard('fade'); else show(tab, 'fade'); refreshRooms(); RI.toast('Back to the ' + PN[h.pk] + ' products.', 'check'); });
     seg.addEventListener('keydown', function(e){ if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; var ks = ['E','S','P'], n = ks[(ks.indexOf(h.pk) + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; setPk(n); seg.querySelector('[data-pk="' + n + '"]').focus(); });
 
     pv.addEventListener('click', function(e){
@@ -357,6 +396,8 @@
       var tc = e.target.closest('[data-tv-close]'); if(tc){ var dg = tc.closest('details'), sm = dg.querySelector('summary'); dg.open = false; if(sm.getBoundingClientRect().top < 80) sm.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); sm.focus({preventScroll:true}); return; }
       var sh = e.target.closest('[data-shot],[data-shot-step]'); if(sh){ showShot(sh.hasAttribute('data-shot') ? +sh.getAttribute('data-shot') : (shot[selRoom] || 0) + +sh.getAttribute('data-shot-step'), false, sh.classList.contains('rc-next') ? '.rc-next' : sh.classList.contains('rc-prev') ? '.rc-prev' : null); return; }
       var ph = e.target.closest('[data-ph]'); if(ph){ var kk = ph.getAttribute('data-ph').split('|'), pp = (h.photos[kk[0]] || []).filter(function(x){ return x.state === 'done'; })[+kk[1]]; if(pp) A.dialog(RI.esc(est.rooms.filter(function(r){ return r.key === kk[0]; })[0].name), '<img class="plan-view" src="' + pp.src + '" alt="' + RI.esc(pp.name) + '">', {wide:true}); return; }
+      var sw = e.target.closest('[data-swap]'); if(sw){ var sit = itemById(sw.getAttribute('data-swap')); if(sit) swapPanel(sit); return; }
+      var up = e.target.closest('[data-unpick]'); if(up){ applyPick(up.getAttribute('data-unpick'), null); return; }
       var pick = e.target.closest('[data-pick]'); if(pick){ if(pick.getAttribute('data-pick') !== selRoom){ selRoom = pick.getAttribute('data-pick'); drawCard('room'); } return; }
       var en = e.target.closest('[data-end]'); if(en){ if(en.getAttribute('data-end') !== end){ end = en.getAttribute('data-end'); h.end = end; save(); drawEnd(); } }
     });
@@ -402,7 +443,7 @@
       var R = RI.RoomCard, E = R.split ? end : 'lo', pkd = RI.PACKAGES.filter(function(p){ return p.key === h.pk; })[0], held = A.heldCount(est), nh = held.u + held.m;
       var rg = function(lo, hi){ return RI.money(lo) + ' to ' + RI.money(hi); }, esc = RI.esc;
       var facts = (est.facts && est.facts.length ? est.facts.filter(function(f){ return f[0] !== 'Photos'; }).map(function(f){ return f[0] + ' ' + f[1]; }) : [h.facts && h.facts.year ? 'Built ' + h.facts.year : '', h.facts && h.facts.sqft ? (+h.facts.sqft).toLocaleString('en-US') + ' sq ft' : '', h.facts && h.facts.beds ? h.facts.beds + ' bed' : '', h.facts && h.facts.baths ? h.facts.baths + (h.facts.halfBaths ? '.5' : '') + ' bath' : '']).filter(Boolean).join(' · ');
-      var by = {}; est.rooms.forEach(function(r){ r.items.forEach(function(it){ var a = it.pk[h.pk]; if(RI.isHeld(it) || !a || a[1] == null || h.off[it.id]) return; var g = RI.tradeOf(it); by[g] = by[g] || [0, 0]; by[g][0] += a[1]; by[g][1] += a[2]; }); });
+      var by = {}; est.rooms.forEach(function(r){ r.items.forEach(function(it){ var a = it.pk[h.pk]; if(RI.isHeld(it) || !a || a[1] == null || h.off[it.id]) return; var g = RI.tradeOf(it), lv = RI.lineVals(it, h.pk); by[g] = by[g] || [0, 0]; by[g][0] += lv[0]; by[g][1] += lv[1]; }); });
       var tr = Object.keys(by).sort(function(x, y){ return by[y][1] - by[x][1]; }), t = RI.totals(h.pk, h.off);
       var offs = [], unk = [];
       est.rooms.forEach(function(r){ r.items.forEach(function(it){ if(h.off[it.id]) offs.push(r.name + ', ' + ((RI.ITEM_PART && RI.ITEM_PART[it.id]) || it.name).toLowerCase()); if(RI.isHeld(it)) unk.push('<li><b>' + esc(r.name) + ', ' + esc(it.name.toLowerCase()) + '.</b> ' + (it.fix ? esc(it.fix) + ' would settle it.' : '') + '</li>'); }); });

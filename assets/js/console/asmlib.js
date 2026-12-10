@@ -57,6 +57,12 @@
   /* Shared with Rates (pricing.js), so Add a rate offers the same actions and components: never a second copy */
   C.ACTIONS = ACTS;
   C.compOptions = function(sel){ return Object.keys(WT).filter(function(w){ return compsOf(w).length; }).map(function(w){ return '<optgroup label="' + esc(WT[w]) + '">' + compsOf(w).map(function(c){ return '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>' + esc(compLabel(c)) + ' (' + compUnit(c) + ')</option>'; }).join('') + '</optgroup>'; }).join(''); };
+  /* Components (user, Dec 10): Sam's nine work types, the same as Room templates (reasoning.js C.COMPONENTS, C.compOf).
+     Mechanicals are never priced, so they are left out here. itemsOf: a component's items that Room templates use */
+  var COMPS = function(){ return (C.COMPONENTS || []).filter(function(c){ return c[0] !== 'SY'; }); };
+  var comp9 = function(k){ return C.compOf ? C.compOf(k) : compWT(k); };
+  var comp9Name = function(k){ var id = comp9(k), c = (C.COMPONENTS || []).filter(function(x){ return x[0] === id; })[0]; return c ? c[1] : (WT[compWT(k)] || ''); };
+  var itemsOf = function(cid){ return Object.keys(C.CATALOG || {}).filter(function(k){ return C.CATALOG[k][2] !== 'SY' && C.CATALOG[k][3] && inTemplates(k) && comp9(k) === cid; }); };
   /* Inspect is priced per visit: an each-rate fits any component */
   var unitOk = function(r, t, k){ return SHORT[r.unit] === compUnit(t.comp) || (k === 'inspect' && r.unit === 'each'); };
 
@@ -379,7 +385,7 @@
     REG = regionOK(C.query().region); var t = working(t0), qd = queued(t0), R = RT(REG), g = stOf(t0), ed = can();
     var pend = !t0.draft && qd ? '<div class="asm-pend">' + RI.icon('clock', 'i-sm') + '<span><b>v' + (t0.v + 1) + ' is in the publish queue, and this page shows it.</b> ' + esc(qd.summary || '') + ' Homeowners see v' + t0.v + ' until Sam publishes it.</span><a class="btn btn-secondary btn-sm" href="#/publish">Open the publish queue</a></div>' : '';
     var thing = '<section class="c-card asm-card"><header><h2>The thing</h2>' + (ed ? '<button type="button" class="btn btn-secondary btn-sm" data-act="details">Edit details</button>' : '') + '</header><dl class="asm-dl">' +
-      '<div><dt>Item</dt><dd>' + esc(compLabel(t.comp)) + '</dd></div><div><dt>Component</dt><dd>' + (WT[compWT(t.comp)] || '') + '</dd></div><div><dt>Measured in</dt><dd>' + unitWord(t.comp) + ', ' + esc(t.qty) + '</dd></div>' +
+      '<div><dt>Item</dt><dd>' + esc(compLabel(t.comp)) + '</dd></div><div><dt>Component</dt><dd>' + esc(comp9Name(t.comp)) + '</dd></div><div><dt>Measured in</dt><dd>' + unitWord(t.comp) + ', ' + esc(t.qty) + '</dd></div>' +
       '<div><dt>Cost owner</dt><dd>' + esc(t.owner) + ' <small class="muted">One owner, so nothing is charged twice</small></dd></div></dl></section>';
     var slot = function(k){ var pr = t.prods[k];
       if(!pr) return '<div class="asm-slot is-empty"><p class="asm-tier">' + TN[k] + '</p><p class="muted small">No product yet.</p>' + (ed ? '<button type="button" class="btn btn-secondary btn-sm" data-act="prod" data-k="' + k + '">' + RI.icon('plus', 'i-sm') + 'Pick a product</button>' : '') + '</div>';
@@ -587,9 +593,14 @@
      and default plans by condition. One review, one Save */
   function addDialog(){
     var st = store();
-    var compOpts = C.compOptions('');
+    /* Step 1 (user, Dec 10): the component first, then one of its items; the item list shows only that component's items */
+    var comps = COMPS().filter(function(c){ return itemsOf(c[0]).length; });
+    var itemOpts = function(cid){ return itemsOf(cid).map(function(k){ return '<option value="' + k + '">' + esc(compLabel(k)) + ' (' + compUnit(k) + ')</option>'; }).join(''); };
+    var pick = comps.length ? '<div class="al-pick"><div class="field"><label for="al-cm">Component</label><span class="c-select pf-wide"><select id="al-cm">' + comps.map(function(c){ return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('') + '</select></span></div>' +
+        '<div class="field"><label for="al-cp">Item</label><span class="c-select pf-wide"><select id="al-cp">' + itemOpts(comps[0][0]) + '</select></span></div></div>'
+      : '<div class="field"><label for="al-cp">Item <span class="opt">(from Room templates)</span></label><span class="c-select pf-wide"><select id="al-cp">' + C.compOptions('') + '</select></span></div>';
     var d = C.dialog('Add an assembly', '<form class="ax-scroll pf" id="al-f" novalidate>' +
-      '<section class="pf-sec"><h3 class="pf-h"><span>1</span>Item</h3><div class="field"><label for="al-cp">Item <span class="opt">(from Room templates)</span></label><span class="c-select pf-wide"><select id="al-cp">' + compOpts + '</select></span></div><p class="asm-unit" id="al-u"></p></section>' +
+      '<section class="pf-sec"><h3 class="pf-h"><span>1</span>' + (comps.length ? 'Component and item <small>(from Room templates)</small>' : 'Item') + '</h3>' + pick + '<p class="asm-unit" id="al-u"></p></section>' +
       '<section class="pf-sec"><h3 class="pf-h"><span>2</span>Filled in for you</h3><p class="small muted">Check it; change anything later on its page.</p>' +
         '<div class="field"><label for="al-n">Name of the thing</label><input class="input" id="al-n"><span class="err"></span></div>' +
         '<div class="field"><span class="flabel">Actions that apply</span><div class="asm-chips" id="al-as"></div><span class="err"></span><span class="help" id="al-ah"></span></div>' +
@@ -612,6 +623,7 @@
       q('al-as').innerHTML = PRICED.map(function(k){ return '<label class="asm-chip" title="' + esc(AK[k].means) + '"><input type="checkbox" value="' + k + '"' + ((m || []).indexOf(k) > -1 ? ' checked' : '') + '><span>' + RI.icon('check', 'i-sm') + an(k) + '</span></label>'; }).join('');
       q('al-ah').textContent = m ? 'Ticked: the actions the client\'s matrix allows for the ' + cs(c) + '.' : 'The client\'s matrix does not list the ' + cs(c) + '. Tick the actions that apply.';
       RI.fillIcons(d); review(); }
+    if(q('al-cm')) q('al-cm').addEventListener('change', function(){ q('al-cp').innerHTML = itemOpts(this.value); fill(); });
     q('al-cp').addEventListener('change', fill); q('al-n').addEventListener('input', function(){ named = true; }); q('al-as').addEventListener('change', review); fill();
     q('al-f').addEventListener('submit', function(e){ e.preventDefault(); d.querySelectorAll('.field.invalid').forEach(function(f){ f.classList.remove('invalid'); });
       var t = draft(), n = q('al-n').value.trim(), R = RT();
@@ -622,6 +634,6 @@
       st.things.push({code:code, name:n, comp:c, kind:'', qty:compUnit(c) === 'EA' ? '1 per ' + cs(c) : '1.0 × ' + cs(c) + ' ' + (compUnit(c) === 'LF' ? 'length' : 'area'), waste:0, owner:WT[compWT(c)] || 'Other',
         draft:true, v:0, at:Date.now(), by:(C.me() || {}).name || 'Sam', rooms:compRooms(c), desc:'', prods:autoProds(t), allowed:t.allowed, cells:cells, plans:autoPlans(t), src:'Defaults from its actions, to confirm'});
       save(st); d.close(); C.toast('Saved as a draft, with everything filled in. Check it, then send it to the publish queue.'); location.hash = '#/assemblies/' + code; });
-    setTimeout(function(){ q('al-cp').focus({preventScroll:true}); }, 40);
+    setTimeout(function(){ (q('al-cm') || q('al-cp')).focus({preventScroll:true}); }, 40);
   }
 })();

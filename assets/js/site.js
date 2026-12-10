@@ -281,6 +281,8 @@
     grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
     search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     chev:'<path d="M6 9.5l6 6 6-6"/>',
+    unfold:'<path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/>',   /* open all (Room templates, Dec 10) */
+    fold:'<path d="M7 20l5-5 5 5"/><path d="M7 4l5 5 5-5"/>',     /* close all */
     dot:'<circle cx="12" cy="12" r="3"/>',
     trend:'<path d="M3.5 20h17"/><path d="M5.5 15.5l4.5-5 3.5 3.5 6-7"/><path d="M15 7h4.5v4.5"/>',
     copy:'<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5.5A1.5 1.5 0 0 0 14 4H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3"/>',
