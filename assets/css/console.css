@@ -4845,37 +4845,6 @@ dialog.dlg.th-sheet-dlg .th-pvh{justify-content:flex-end;min-height:0}
 .ar-pvb small{font-size:.78rem;color:var(--muted)}
 .ar-pvp{margin:4px 0 0;font-size:.82rem;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 @media (min-width:600px){ .ar-two,.ar-types{grid-template-columns:repeat(2,minmax(0,1fr))} }
-/* Users and staff > Invite to the trial: the account type as tiles that explain themselves (Dec 10), in sign-up's two
-   groups. Phone first: each group is a list (icon, then name over meaning); a wide dialog puts three tiles in a row.
-   Sized by the dialog itself, not the window */
-.ti-type{container-type:inline-size;border:0;margin:0;padding:0;min-width:0}
-.ti-lgd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;width:100%;padding:0;margin:0 0 8px;font-weight:600;font-size:.95rem}
-.ti-lgd small{font-size:.8rem;font-weight:500;color:var(--muted)}
-.ti-grp{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.ti-lgd+.ti-grp{margin-top:0}
-.ti-pro{padding:1px 6px;border-radius:2px;background:var(--sunken);color:var(--hl-text);font-size:.68rem;letter-spacing:.04em}
-.ti-tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-.ti-tile{position:relative;display:grid;cursor:pointer}
-.ti-tile input{position:absolute;opacity:0;pointer-events:none}
-.ti-tile>span{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-areas:"ic name" "ic mean";align-items:center;column-gap:10px;min-height:52px;padding:7px 10px 7px 8px;border:1px solid var(--border-strong);border-radius:4px;background:var(--raised);transition:border-color var(--fast),box-shadow var(--fast)}
-.ti-ic{grid-area:ic;display:grid;place-items:center;width:30px;height:30px;border-radius:4px;background:var(--sunken);color:var(--muted);transition:background var(--fast),color var(--fast)}
-.ti-ic .i{width:17px;height:17px}
-.ti-tile b{grid-area:name;align-self:end;font-size:.88rem;font-weight:600;line-height:1.25}
-.ti-tile small{grid-area:mean;align-self:start;font-size:.76rem;line-height:1.3;color:var(--muted)}
-.ti-ok{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--deep-forest);color:var(--on-accent);opacity:0;transform:scale(.4);transition:opacity var(--fast),transform var(--fast)}
-.ti-ok .i{width:11px;height:11px;stroke-width:3}
-.ti-tile:hover>span{border-color:var(--deep-forest)}
-.ti-tile:hover .ti-ic{color:var(--deep-forest)}
-.ti-tile input:checked+span{border-color:var(--deep-forest);box-shadow:inset 0 0 0 1px var(--deep-forest)}
-.ti-tile input:checked+span .ti-ic{background:var(--deep-forest);color:var(--on-accent)}
-.ti-tile input:checked+span .ti-ok{opacity:1;transform:none}
-.ti-tile input:focus-visible+span{outline:2px solid var(--deep-forest);outline-offset:2px}
-@container (min-width:420px){
-  .ti-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .ti-tile>span{grid-template-areas:"ic name" "mean mean";align-content:start;row-gap:6px;min-height:0;padding:9px 10px}
-  .ti-tile b{align-self:center}
-}
-@media (prefers-reduced-motion:reduce){ .ti-tile>span,.ti-ic,.ti-ok{transition:none} }
 
 /* Users and staff > Waitlist: Sign-up on top (moved from Plans and offers, Dec 9): its name, "i" and last change,
    then the two choices; a phone stacks them */
