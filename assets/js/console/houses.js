@@ -20,29 +20,49 @@
   C.runId = function(h){ return 'run_' + h.id.slice(1, 6) + '_' + ('000' + (h.version || 1)).slice(-4); };
 
   var GROUP = {draft:'draft', queued:'work', reading:'work', planning:'work', ready:'ready', open:'open'};
-  /* The four stages a house moves through, in order. One marker drawn the same way in the strip and in each row */
-  var STAGES = [['draft','Draft'], ['work','Working'], ['ready','Price ready'], ['open','Presentation open']];
+  /* The four stages a house moves through, in order, with what each means. The half ring, the stage list and the
+     marker in each row share one colour per stage (light to dark, from the theme's Deep Forest) */
+  var STAGES = [['draft','Draft','Started, not submitted yet'], ['work','Working','In line, reading photos or working out the plan'],
+    ['ready','Price ready','Price shown, report not unlocked yet'], ['open','Presentation open','Report unlocked: bought, trial or Pro']];
   var STEP = {draft:1, work:2, ready:3, open:4};
   C.stageMark = function(g){ var n = STEP[g] || 0; return '<span class="hl-mark s-' + g + '" aria-hidden="true">' + [1,2,3,4].map(function(k){ return '<i' + (k <= n ? ' class="on"' : '') + '></i>'; }).join('') + '</span>'; };
   var PER = [5, 10, 25];
+  /* Owner filter: the six account types (the same as sign-up), then Sam and the team */
+  var OWNERS = [['Homeowner','Homeowners'], ['Buyer','Buyers'], ['Seller','Sellers'], ['Builder','Builders'], ['Agent','Agents'], ['Investor','Investors'], ['staff','Sam and staff']];
+  var STAFF = ['Admin', 'Staff', 'User'];
+  /* A half ring of every house, split by stage left to right. Each part is as long as its share of all houses */
+  var gauge = function(cnt, total){
+    var S = 150, W = 18, r = (S - W) / 2 - 1, c = S / 2, full = 2 * Math.PI * r, arc = Math.PI * r, gap = 3, at = 0;
+    var ring = function(cls, len, off, k){ return '<circle class="' + cls + '"' + (k ? ' data-v="' + k + '"' : '') + ' cx="' + c + '" cy="' + c + '" r="' + r + '" stroke-width="' + W + '" transform="rotate(180 ' + c + ' ' + c + ')" stroke-dasharray="' + len.toFixed(2) + ' ' + (full - len + .01).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>'; };
+    var out = ring('hl-g-trk', arc, 0);
+    if(total) STAGES.forEach(function(s){ var n = cnt[s[0]]; if(!n) return; var len = n / total * arc; out += ring('hl-g-arc s-' + s[0], Math.max(len - gap, .5), at, s[0]); at += len; });
+    return '<svg class="hl-g-svg" viewBox="0 0 ' + S + ' ' + (S / 2 + W / 2 + 1) + '" aria-hidden="true">' + out + '</svg>';
+  };
 
   C.route('/houses', function(view){
     var q = C.query(), all = A.all().slice().sort(function(a, b){ return (b.updated || b.created) - (a.updated || a.created); });
     var per = +C.get('hl.per', 5); if(PER.indexOf(per) < 0) per = 5;
-    var st = {q:q.q || '', f:q.f || 'all', owner:'all', sort:'updated', page:0, per:per};
+    var st = {q:q.q || '', f:STEP[q.f] ? q.f : 'all', held:false, owner:'all', sort:'updated', page:0, per:per};
     var info = {}; all.forEach(function(h){ info[h.id] = C.houseState(h); });
     var count = function(k){ return all.filter(function(h){ return k === 'all' || GROUP[info[h.id].st] === k; }).length; };
     var total = all.length, held = all.reduce(function(n, h){ return n + info[h.id].held; }, 0);
-    /* Stage strip: the filter and an at-a-glance view of the pipeline in one */
-    var tile = function(k, label, inner){ return '<button type="button" role="tab" class="hl-st hl-st-' + k + '" data-v="' + k + '" aria-selected="' + (k === st.f) + '"><span class="hl-st-k">' + label + '</span><b class="hl-st-n">' + count(k) + '</b>' + inner + '</button>'; };
-    var dist = '<span class="hl-dist" aria-hidden="true">' + STAGES.map(function(s){ var n = count(s[0]); return n ? '<i class="s-' + s[0] + '" style="flex:' + n + '"></i>' : ''; }).join('') + '</span>';
-    var strip = '<div class="hl-stages" id="hl-f" role="tablist" aria-label="Filter by stage">' +
-      tile('all', 'All houses', dist + '<span class="hl-st-s">' + (held ? held + ' lines held across houses' : 'No lines held') + '</span>') +
-      STAGES.map(function(s, i){ return tile(s[0], s[1], C.stageMark(s[0]) + '<span class="hl-st-s">Stage ' + (i + 1) + ' of 4</span>'); }).join('') + '</div>';
+    var heldHouses = all.filter(function(h){ return info[h.id].held; }).length;
+    var cnt = {}; STAGES.forEach(function(s){ cnt[s[0]] = count(s[0]); });
+    var pct = function(n){ return (total ? Math.round(n / total * 100) : 0) + '%'; };
+    /* Houses by stage: the half ring shows the split, the four stages beside it are the filter (click again to clear).
+       "Lines held" is its own filter: the houses with at least one line held */
+    var strip = '<section class="hl-sum" aria-label="Houses by stage"><div class="hl-sum-in">' +
+      '<div class="hl-g">' + gauge(cnt, total) + '<p class="hl-g-c"><b id="hl-n">' + total + '</b><span id="hl-nl">' + (total === 1 ? 'house' : 'houses') + '</span></p></div>' +
+      '<div class="hl-sts" id="hl-f" role="group" aria-label="Filter by stage">' + STAGES.map(function(s){
+        return '<button type="button" class="hl-s s-' + s[0] + '" data-v="' + s[0] + '" aria-pressed="' + (st.f === s[0]) + '" data-hint-title="' + s[1] + ': ' + cnt[s[0]] + ' of ' + total + '" data-hint="' + s[2] + '">' +
+          '<span class="hl-s-k"><i class="hl-sw" aria-hidden="true"></i>' + s[1] + '</span><b class="hl-s-n">' + cnt[s[0]] + '<small>' + pct(cnt[s[0]]) + '</small></b></button>';
+      }).join('') + '</div>' +
+      '<div class="hl-side">' + (held ? '<button type="button" class="hl-held" id="hl-held" aria-pressed="false" data-hint="Show the ' + heldHouses + (heldHouses === 1 ? ' house' : ' houses') + ' with lines held">' + RI.icon('warn', 'i-sm') + held + (held === 1 ? ' line held' : ' lines held') + '</button>' : '<span class="hl-noheld">No lines held</span>') +
+      '<button type="button" class="hl-clr" id="hl-clr" hidden>Show all</button></div></div></section>';
     view.innerHTML = C.page({kicker:'Houses', title:'Every house', sub:'All properties entered by users, builders and staff. Open one to see its run end to end. Nothing here holds a house back.',
       body:strip +
         '<div class="hl-bar">' + C.search('hl-q', 'Search address, owner or client', st.q) +
-        '<label class="c-select"><span class="sr">Owner</span><select id="hl-owner"><option value="all">All owners</option><option value="Homeowner">Homeowners</option><option value="Builder">Builders</option><option value="other">Other accounts</option></select></label>' +
+        '<label class="c-select"><span class="sr">Owner</span><select id="hl-owner"><option value="all">All owners</option>' + OWNERS.map(function(o){ return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="c-select"><span class="sr">Sort</span><select id="hl-sort"><option value="updated">Recently updated</option><option value="addr">Address, A to Z</option><option value="held">Most lines held</option></select></label></div>' +
         '<div id="hl-list"></div>'});
     function draw(){
@@ -50,7 +70,8 @@
       var list = all.filter(function(h){
         var i = info[h.id], o = C.owner(h.owner);
         if(st.f !== 'all' && GROUP[i.st] !== st.f) return false;
-        if(st.owner !== 'all' && (st.owner === 'other' ? (o.type === 'Homeowner' || o.type === 'Builder') : o.type !== st.owner)) return false;
+        if(st.held && !i.held) return false;
+        if(st.owner !== 'all' && (st.owner === 'staff' ? STAFF.indexOf(o.type) < 0 : o.type !== st.owner)) return false;
         return !v || [A.addr(h), A.place(h), h.owner, h.client || '', o.name].join(' ').toLowerCase().indexOf(v) > -1;
       });
       if(st.sort === 'addr') list.sort(function(a, b){ return A.addr(a).localeCompare(A.addr(b)); });
@@ -58,7 +79,7 @@
       var pages = Math.max(1, Math.ceil(list.length / st.per)); st.page = Math.min(st.page, pages - 1);
       var shown = list.slice(st.page * st.per, st.page * st.per + st.per);
       var stageName = (STAGES.filter(function(s){ return s[0] === st.f; })[0] || [])[1];
-      doc.getElementById('hl-list').innerHTML = C.table({cls:'hl', empty:v ? 'No house matches “' + RI.esc(st.q) + '”. Try part of the street, the owner email or a client name.' : stageName ? 'No houses are at ' + stageName + ' right now.' : 'No houses yet.',
+      doc.getElementById('hl-list').innerHTML = C.table({cls:'hl', empty:v ? 'No house matches “' + RI.esc(st.q) + '”. Try part of the street, the owner email or a client name.' : stageName ? 'No houses are at ' + stageName + (st.held ? ' with lines held' : '') + ' right now.' : st.held ? 'No houses have lines held.' : st.owner !== 'all' ? 'No houses from ' + (st.owner === 'staff' ? 'Sam or the team' : st.owner.toLowerCase() + 's') + ' yet.' : 'No houses yet.',
         cols:[{label:'House'}, {label:'Owner'}, {label:'Stage'}, {label:'Photos', num:true}, {label:'Release'}, {label:'Updated', num:true}],
         rows:shown.map(function(h){
           var i = info[h.id], o = C.owner(h.owner), cov = A.cover(h), g = GROUP[i.st];
@@ -74,7 +95,24 @@
         (list.length ? C.pager({page:st.page, per:st.per, total:list.length, noun:list.length === 1 ? 'house' : 'houses', perOpts:PER}) : '');
       RI.fillIcons(doc.getElementById('hl-list'));
     }
-    view.querySelector('#hl-f').addEventListener('click', function(e){ var b = e.target.closest('[data-v]'); if(!b) return; st.f = b.getAttribute('data-v'); st.page = 0; view.querySelectorAll('#hl-f [data-v]').forEach(function(x){ x.setAttribute('aria-selected', x === b); }); draw(); });
+    /* The strip follows the filters: the chosen stage stands out, the ring's middle shows its count */
+    var sum = view.querySelector('.hl-sum');
+    function sync(){
+      var on = st.f !== 'all', hb = doc.getElementById('hl-held');
+      sum.classList.toggle('is-f', on);
+      sum.querySelectorAll('[data-v]').forEach(function(x){ var me = x.getAttribute('data-v') === st.f; x.classList.toggle('on', me); if(x.tagName === 'BUTTON') x.setAttribute('aria-pressed', me); });
+      if(hb) hb.setAttribute('aria-pressed', st.held);
+      doc.getElementById('hl-n').textContent = on ? cnt[st.f] : total;
+      doc.getElementById('hl-nl').textContent = on ? 'of ' + total : (total === 1 ? 'house' : 'houses');
+      doc.getElementById('hl-clr').hidden = !on && !st.held;
+    }
+    sum.addEventListener('click', function(e){
+      if(e.target.closest('#hl-clr')){ st.f = 'all'; st.held = false; sync(); draw(); sum.querySelector('.hl-s').focus(); return; }
+      if(e.target.closest('#hl-held')) st.held = !st.held;
+      else { var b = e.target.closest('[data-v]'); if(!b) return; var v = b.getAttribute('data-v'); st.f = st.f === v ? 'all' : v; }
+      st.page = 0; sync(); draw();
+    });
+    sync();
     view.querySelector('#hl-q').addEventListener('input', function(){ st.q = this.value; st.page = 0; draw(); });
     view.querySelector('#hl-owner').addEventListener('change', function(){ st.owner = this.value; st.page = 0; draw(); });
     view.querySelector('#hl-sort').addEventListener('change', function(){ st.sort = this.value; draw(); });
