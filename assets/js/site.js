@@ -6,7 +6,28 @@
   var ROOT = html.getAttribute('data-root') || '';
   var PAGE = html.getAttribute('data-page') || '';
   RI.ROOT = ROOT;
-  RI.url = function(p){ return ROOT + p; };
+  /* ---------- Versions (user, Dec 8): main is the prototype with every approved change and loads with no v= in the
+     address. ?v=2 adds the v2 proposals for Sam; ?v=3 adds the v3 proposals on top of v2. The version lives in the
+     address only, never in the browser ("Always main"): a bookmark, a new tab or a pasted link without v= is main.
+     The old ?v2=1 link counts as ?v=2. Links and redirects inside the prototype carry the version (RI.keepV) ---------- */
+  RI.ver = (function(){
+    var s = location.search, m = /[?&]v=([23])(?=&|$)/.exec(s);
+    return m ? +m[1] : /[?&]v2=1(?=&|$)/.test(s) ? 2 : 1;
+  })();
+  /* Adds v=N to an address on this site, before any #. Leaves alone: main, addresses that already say v=, hash-only
+     links, files (images, styles, scripts, documents), mailto:, tel: and other sites */
+  RI.keepV = function(u){
+    if(RI.ver < 2 || u == null) return u;
+    u = String(u);
+    if(!u || u.charAt(0) === '#' || /^(mailto|tel|javascript|data|blob):/i.test(u)) return u || '?v=' + RI.ver;
+    if(/^([a-z][a-z0-9+.-]*:)?\/\//i.test(u)){ try { if(new URL(u, location.href).origin !== location.origin) return u; } catch(err){ return u; } }
+    var h = u.indexOf('#'), hash = h > -1 ? u.slice(h) : '', base = h > -1 ? u.slice(0, h) : u, q = base.indexOf('?');
+    var path = q > -1 ? base.slice(0, q) : base, query = q > -1 ? base.slice(q + 1) : '';
+    if(/\.(?!html?$)[a-z0-9]{2,5}$/i.test(path) || /(^|&)v=\d/.test(query)) return u;
+    query = query.split('&').filter(function(x){ return x && !/^v2=/.test(x); }).concat('v=' + RI.ver).join('&');
+    return path + '?' + query + hash;
+  };
+  RI.url = function(p){ return RI.keepV(ROOT + p); };
   RI.img = function(f){ return ROOT + 'assets/img/' + f; };
 
   /* ---------- Storage (wrapped: private windows can throw) ---------- */
@@ -17,6 +38,142 @@
     clearAll:function(){ try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('ri.') === 0) localStorage.removeItem(k); }); }catch(e){} }
   };
   RI.mode = function(){ return RI.store.get('mode', 'prelaunch'); };
+  /* Area pages: the first sentence of the opening, for the lists (hub, home, map) */
+  RI.areaBlurb = function(intro){ var t = ((intro || [])[0] || '').trim(), m = t.match(/^.{20,140}?[.!?](\s|$)/); return m ? m[0].trim() : t.slice(0, 120); };
+  /* An area's address: its own folder for the five first areas, the shared page for the rest; extra = a query, e.g. "type=colonial" */
+  RI.areaUrl = function(k, extra){ var own = (RI.AREA_FOLDERS || []).indexOf(k) > -1, p = own ? 'renovation-cost/' + k + '/' + (extra ? '?' + extra : '') : 'renovation-cost/area/?a=' + encodeURIComponent(k) + (extra ? '&' + extra : ''); return RI.url(p); };
+  /* The questions an area page starts with (the three every area page had before Area pages, Dec 9) */
+  RI.areaFaqDefault = function(name){ return [
+    ['What does it cost to renovate a ranch in ' + name + '?', 'It depends on what the house needs and how far you go, so we do not give an area average. Your house gets its own Low and High from its own photos, free, with the unknowns listed apart.'],
+    ['Why is the range wide on some lines?', 'A range widens when we know less about a line, for example a size taken from a typical room instead of your measurement. Adding the room size narrows it.'],
+    ['Do you cover the roof and furnace?', 'As guidance only: what to look for, a typical lifespan, and a reminder to have it inspected. They are never part of the price.']]; };
+  /* What search shows for an area page when nobody wrote its own */
+  RI.areaSeoAuto = function(a){ var where = a.name + (a.st ? ', ' + a.st : ''); return {title:'Renovation cost in ' + where + ' | Renovation Intelligence',
+    desc:'Typical Low and High installed costs for kitchens, flooring, paint, doors and baths in ' + a.name + ' houses, and a free price by package for one specific house.'}; };
+  /* Admin > Plans and offers (console, Dec 9): the plan values Sam saves (con.offers, only those that differ from
+     data.js) replace RI.OFFERS before anything reads it, so the website, the app and the console all show them.
+     RI.OFFERS_DEFAULT keeps data.js's values for the console to compare */
+  (function(){
+    var O = RI.OFFERS; if(!O) return;
+    var P = O.pro || {};
+    RI.OFFERS_DEFAULT = {price:O.price, corrections:O.corrections, pro:{price:P.price, credits:P.credits, extra:P.extra}};
+    var s = RI.store.get('con.offers', null); if(!s) return;
+    ['price', 'corrections'].forEach(function(k){ if(typeof s[k] === 'number') O[k] = s[k]; });
+    if(s.pro && O.pro) ['price', 'credits', 'extra'].forEach(function(k){ if(typeof s.pro[k] === 'number') O.pro[k] = s.pro[k]; });
+  })();
+  /* Admin > Emails (console, Dec 9): Price ready on or off, and the reminder on or off and after how many days
+     (con.emails, only what differs from data.js). RI.EMAILS_DEFAULT keeps data.js's values for the console */
+  (function(){
+    var O = RI.OFFERS; if(!O) return;
+    var r = O.reminderEmail || {};
+    RI.EMAILS_DEFAULT = {priceReady:O.priceReadyEmail !== false, reminder:{on:r.on !== false, days:r.days || 3}};
+    var e = RI.store.get('con.emails', null); if(!e) return;
+    if(typeof e.priceReady === 'boolean') O.priceReadyEmail = e.priceReady;
+    if(e.reminder){ O.reminderEmail = {on:e.reminder.on !== false, days:typeof e.reminder.days === 'number' ? e.reminder.days : r.days || 3}; }
+  })();
+  /* Website > Area pages (console, Dec 9): the areas staff add or edit (con.areas) over the five in data.js. Hidden areas
+     stay reachable at their address but leave every list and link: RI.AREAS holds the areas on the website, RI.AREAS_ALL
+     every one. The five first areas have their own folders; a new one opens the shared page renovation-cost/area/?a=key */
+  RI.AREAS_SEED = RI.AREAS;
+  RI.areasMerge = function(){   /* run again by the console after a save */
+    var seeds = RI.AREAS_SEED; if(!seeds) return;
+    var saved = RI.store.get('con.areas', null) || {}, all = {};
+    RI.AREA_FOLDERS = Object.keys(seeds);
+    Object.keys(seeds).forEach(function(k){ all[k] = Object.assign({key:k, st:'MI', region:seeds[k].county + ', Michigan', live:true}, seeds[k]); });
+    Object.keys(saved).forEach(function(k){ var s = saved[k]; if(!s || s.removed) return; all[k] = Object.assign({key:k, live:true}, all[k] || {}, s); });
+    Object.keys(all).forEach(function(k){ var a = all[k]; if(!a.county) a.county = a.region || ''; if(!a.blurb) a.blurb = RI.areaBlurb(a.intro); });
+    RI.AREAS_ALL = all;
+    RI.AREAS = {}; Object.keys(all).forEach(function(k){ if(all[k].live !== false) RI.AREAS[k] = all[k]; });
+    return all;
+  };
+  RI.areasMerge();
+  /* Free corrections per house (RI.OFFERS.corrections; Sam, Nov 30: one) */
+  RI.freeCorrections = function(){ var c = (RI.OFFERS || {}).corrections; return typeof c === 'number' ? c : 1; };
+  /* Website > Pages (console, Dec 9): a public page's search and sharing values, set by staff (con.pageSeo, keyed by the
+     page's path such as "pricing/"), replace its own title, description and share image. The web address is kept for
+     the real build, where it moves the page; the prototype keeps its files where they are. Applied again on load, in
+     case a page script sets its own title */
+  (function(){
+    try {
+      var map = RI.store.get('con.pageSeo', null); if(!map) return;
+      var base = new URL(ROOT || './', location.href).pathname, p = location.pathname;
+      var key = (p.indexOf(base) === 0 ? p.slice(base.length) : '').replace(/index\.html$/, ''), o = map[key];
+      if(!o || /^(admin|app)\//.test(key)) return;
+      var meta = function(attr, name, val){ var m = doc.head.querySelector('meta[' + attr + '="' + name + '"]'); if(!val){ if(m && attr === 'property') m.remove(); return; } if(!m){ m = doc.createElement('meta'); m.setAttribute(attr, name); doc.head.appendChild(m); } m.setAttribute('content', val); };
+      var apply = function(){
+        if(o.title){ doc.title = o.title; meta('property', 'og:title', o.title); }
+        if(o.desc){ meta('name', 'description', o.desc); meta('property', 'og:description', o.desc); }
+        var img = o.img && !/^data:/.test(o.img) ? new URL(ROOT + 'assets/img/' + o.img, location.href).href : '';
+        if(img){ meta('property', 'og:image', img); meta('name', 'twitter:card', 'summary_large_image'); }
+      };
+      apply(); window.addEventListener('load', apply);
+    } catch(err){}
+  })();
+  /* ---------- Website > Brand and theme (console, Dec 9) ----------
+     Sam's five colours, the two fonts and the tag colours (con.theme, only what differs from these defaults). Applied on
+     the public site, in the homeowner app and in the console (user, Dec 9: "apply on admin page also"); the contrast
+     checks keep every page readable. A colour left as it is keeps its hand-set shades; a changed one brings the shades that follow from it
+     (hover, pressed, soft surfaces, small highlight text darkened until it reads at 4.5:1). DESIGN.md: one accent,
+     no gradients, contrast 4.5:1, avoid Inter, Geist and Space Grotesk */
+  RI.THEME_DEFAULT = {colors:{forest:'#203B38', bronze:'#A17D58', ivory:'#F5F2EC', charcoal:'#303332', stone:'#D8C9B5'}, fonts:{display:'Jost', body:'Hanken Grotesk'},
+    tags:{ok:['#31693F', '#E6F2E7'], info:['#33607E', '#E5EFF5'], warn:['#7F5314', '#F8EEDC'], bad:['#9D3629', '#FBE9E5'], state:['#5A544D', '#9C9286']}};
+  RI.THEME_SET = {muted:'#655F58', hlText:'#815E3A'};   /* the hand-set shades the checks compare when nothing changed */
+  RI.FONTS = {display:[['Jost', 'sans'], ['Outfit', 'sans'], ['Manrope', 'sans'], ['Sora', 'sans'], ['Libre Franklin', 'sans'], ['Fraunces', 'serif'], ['Lora', 'serif']],
+    body:[['Hanken Grotesk', 'sans'], ['Source Sans 3', 'sans'], ['Work Sans', 'sans'], ['IBM Plex Sans', 'sans'], ['Nunito Sans', 'sans'], ['Figtree', 'sans'], ['Libre Franklin', 'sans']]};
+  RI.color = (function(){
+    function rgb(h){ h = String(h || '').replace('#', ''); if(h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    function hex(c){ return '#' + c.map(function(v){ return ('0' + Math.round(Math.max(0, Math.min(255, v))).toString(16)).slice(-2); }).join('').toUpperCase(); }
+    function mix(a, b, t){ var x = rgb(a), y = rgb(b); return hex(x.map(function(v, i){ return v + (y[i] - v) * t; })); }
+    function lum(h){ return rgb(h).map(function(v){ v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }).reduce(function(s, v, i){ return s + v * [.2126, .7152, .0722][i]; }, 0); }
+    function contrast(a, b){ var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+    function ok(h){ return /^#[0-9a-f]{6}$/i.test(String(h || '')); }
+    /* Moves a colour towards "to" until it reads at the ratio on the ground */
+    function readable(fg, ground, to, ratio){ var c = fg; for(var i = 0; i < 24 && contrast(c, ground) < ratio; i++) c = mix(c, to, .1); return c; }
+    return {rgb:rgb, hex:hex, mix:mix, contrast:contrast, ok:ok, readable:readable};
+  })();
+  RI.themeMerge = function(t){ var D = RI.THEME_DEFAULT, o = {colors:{}, fonts:{}, tags:{}}; t = t || {}; ['colors', 'fonts', 'tags'].forEach(function(g){ Object.keys(D[g]).forEach(function(k){ o[g][k] = (t[g] && t[g][k]) || D[g][k]; }); }); return o; };
+  RI.fontStack = function(name){ var all = RI.FONTS.display.concat(RI.FONTS.body), f = all.filter(function(x){ return x[0] === name; })[0]; return '"' + name + '",' + (f && f[1] === 'serif' ? 'Georgia,"Times New Roman",serif' : '"Helvetica Neue",Arial,system-ui,sans-serif'); };
+  /* The CSS variables a theme sets. The tokens that point at a brand colour (accent, page, text...) are set too, so the
+     theme also works when applied on one element (the console's preview) and not only on <html> */
+  RI.themeVars = function(t){
+    var D = RI.THEME_DEFAULT, m = RI.themeMerge(t), c = m.colors, X = RI.color, v = {};
+    var ch = function(g, k){ return JSON.stringify(m[g][k]) !== JSON.stringify(D[g][k]); };
+    if(ch('colors', 'forest')){ v['--deep-forest'] = v['--accent'] = v['--inverse'] = c.forest; v['--accent-hover'] = X.mix(c.forest, '#FFFFFF', .1); v['--accent-pressed'] = X.mix(c.forest, '#000000', .35); v['--inverse-raised'] = X.mix(c.forest, '#FFFFFF', .06); v['--inverse-line'] = X.mix(c.forest, '#FFFFFF', .16); }
+    if(ch('colors', 'bronze') || ch('colors', 'ivory')){ v['--bronze'] = v['--hl'] = c.bronze; v['--hl-text'] = X.readable(c.bronze, c.ivory, '#000000', 4.6); v['--hl-on-dark'] = X.mix(c.bronze, '#FFFFFF', .3); }
+    if(ch('colors', 'ivory')){ v['--soft-ivory'] = v['--page'] = v['--on-inverse'] = c.ivory; }
+    if(ch('colors', 'ivory') || ch('colors', 'stone')){ v['--sunken'] = X.mix(c.ivory, c.stone, .18); v['--border-soft'] = X.mix(c.ivory, c.stone, .42); }
+    if(ch('colors', 'stone')){ v['--warm-stone'] = v['--border'] = c.stone; }
+    if(ch('colors', 'stone') || ch('colors', 'charcoal')) v['--border-strong'] = X.mix(c.stone, c.charcoal, .48);
+    if(ch('colors', 'charcoal') || ch('colors', 'ivory')){ v['--charcoal'] = v['--text'] = c.charcoal; v['--muted'] = X.readable(X.mix(c.charcoal, c.ivory, .28), c.ivory, c.charcoal, 4.6); }
+    if(ch('colors', 'forest') || ch('colors', 'ivory')) v['--on-inverse-muted'] = X.mix(c.ivory, c.forest, .22);
+    ['ok', 'info', 'warn', 'bad'].forEach(function(k){ if(ch('tags', k)){ v['--' + k] = m.tags[k][0]; v['--' + k + '-bg'] = m.tags[k][1]; } });
+    if(ch('tags', 'state')){ v['--state-ink'] = m.tags.state[0]; v['--state-line'] = m.tags.state[1]; }
+    if(ch('fonts', 'display')) v['--display'] = RI.fontStack(m.fonts.display);
+    if(ch('fonts', 'body')) v['--body'] = RI.fontStack(m.fonts.body);
+    return v;
+  };
+  /* Every theme variable, the defaults included: the console's preview sets them all on itself, so it shows the form's
+     theme even while the console wears the saved one */
+  RI.THEME_BASE = {'--deep-forest':'#203B38', '--warm-stone':'#D8C9B5', '--soft-ivory':'#F5F2EC', '--bronze':'#A17D58', '--charcoal':'#303332',
+    '--page':'#F5F2EC', '--sunken':'#F2EAE0', '--inverse':'#203B38', '--text':'#303332', '--muted':'#655F58', '--hl':'#A17D58', '--hl-text':'#815E3A', '--hl-on-dark':'#C9A57F',
+    '--on-inverse':'#F5F2EC', '--on-inverse-muted':'#CFC3B2', '--inverse-line':'#3F5956', '--inverse-raised':'#2A4744', '--border':'#D8C9B5', '--border-soft':'#EAE1D5', '--border-strong':'#887F72',
+    '--accent':'#203B38', '--accent-hover':'#2E4B48', '--accent-pressed':'#122C29',
+    '--ok':'#31693F', '--ok-bg':'#E6F2E7', '--warn':'#7F5314', '--warn-bg':'#F8EEDC', '--bad':'#9D3629', '--bad-bg':'#FBE9E5', '--info':'#33607E', '--info-bg':'#E5EFF5', '--state-ink':'#5A544D', '--state-line':'#9C9286',
+    '--display':'"Jost","Century Gothic","Avenir Next",system-ui,sans-serif', '--body':'"Hanken Grotesk","Helvetica Neue",Arial,system-ui,sans-serif'};
+  RI.themeVarsAll = function(t){ return Object.assign({}, RI.THEME_BASE, RI.themeVars(t)); };
+  RI.fontHref = function(names){ return 'https://fonts.googleapis.com/css2?' + names.filter(function(x, i, a){ return a.indexOf(x) === i; }).map(function(n){ return 'family=' + n.replace(/ /g, '+') + ':wght@400;500;600'; }).join('&') + '&display=swap'; };
+  (function(){
+    var t = RI.store.get('con.theme', null); if(!t) return;
+    var base = new URL(ROOT || './', location.href).pathname, p = location.pathname, key = p.indexOf(base) === 0 ? p.slice(base.length) : '';
+    var v = RI.themeVars(t), de = doc.documentElement;
+    Object.keys(v).forEach(function(k){ de.style.setProperty(k, v[k]); });
+    var m = RI.themeMerge(t), D = RI.THEME_DEFAULT;
+    if(m.fonts.display !== D.fonts.display || m.fonts.body !== D.fonts.body){
+      var l = doc.querySelector('link[href*="fonts.googleapis.com/css2"]'), href = RI.fontHref([m.fonts.display, m.fonts.body]);
+      if(l) l.href = href; else { l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = href; doc.head.appendChild(l); }
+    }
+    var tc = doc.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', m.colors.forest);
+  })();
   /* Funnel events (APP_FLOW 3, guide p76). Counted in this browser for the demo; the product counts them on the server */
   RI.track = function(name, props){
     var ev = RI.store.get('events', []); ev.push({e:name, at:Date.now(), page:location.pathname.replace(/.*prototype/, ''), p:props || null});
@@ -137,9 +294,11 @@
     if(variant === 'pro') return pre ? {t:'Join the waitlist as a professional', h:'waitlist/?type=agent'} : {t:'Get Renovation Intelligence Pro', h:'signup/?plan=pro'};
     return pre ? {t:'Join the waitlist', h:'waitlist/'} : {t:'Start your estimate', h:'signup/'};
   }
-  /* Prices written on public pages follow RI.OFFERS: <span data-offer="price|pro|credits|extra"> */
+  /* Prices written on public pages follow RI.OFFERS: <span data-offer="price|pro|credits|extra|corr-h|corr-t"> */
   function fillOffers(){
-    var O = RI.OFFERS || {}, P = O.pro || {}, v = {price:'$' + O.price, pro:'$' + P.price, credits:String(P.credits), extra:'$' + P.extra};
+    var O = RI.OFFERS || {}, P = O.pro || {}, n = RI.freeCorrections(), v = {price:'$' + O.price, pro:'$' + P.price, credits:String(P.credits), extra:'$' + P.extra,
+      'corr-h':n === 1 ? 'One free correction' : n + ' free corrections',
+      'corr-t':(n === 1 ? 'One correction to the same property is' : 'The first ' + n + ' corrections to the same property are') + ' free: add photos or fix a size and it runs again.'};
     doc.querySelectorAll('[data-offer]').forEach(function(el){ var k = el.getAttribute('data-offer'); if(v[k] && v[k].indexOf('undefined') < 0) el.textContent = v[k]; });
   }
   function applyCtas(){
@@ -193,7 +352,7 @@
 
   function renderFooter(){
     var host = doc.getElementById('site-foot'); if(!host) return;
-    var areas = RI.AREAS ? Object.keys(RI.AREAS).map(function(k){ return '<li><a href="' + RI.url('renovation-cost/' + k + '/') + '">' + RI.AREAS[k].name + '</a></li>'; }).join('') : '';
+    var areas = RI.AREAS ? Object.keys(RI.AREAS).map(function(k){ return '<li><a href="' + RI.areaUrl(k) + '">' + RI.AREAS[k].name + '</a></li>'; }).join('') : '';
     /* A page may hand the footer its closing block (the last screen is the close and the footer together)
        and one credit line for its photos (home page, Nov 2026) */
     var closeT = doc.getElementById('page-close'), credT = doc.getElementById('page-credits');
@@ -246,21 +405,25 @@
   })();
   if(RI.devTools) document.documentElement.classList.add('team');
 
-  /* ---------- Version 2 switch (user, Dec 7) ----------
-     v2 is what we propose to Sam (console Assemblies; View details on Check what we found). It shows only with ?v2=1 in
-     the address, like ?dev=1, for example /admin/?v2=1#/assemblies. Remembered in this browser; ?v2=0 turns it off.
-     Without it everyone sees main, the prototype itself. When Sam approves a v2 change it moves into main and loses its
-     switch (Dec 8: the blog changes and the one-number Room templates count). */
-  RI.v2 = (function(){
-    var on = false;
-    try {
-      var q = /[?&]v2=([01])\b/.exec(location.search);
-      if(q) localStorage.setItem('ri-v2', q[1]);
-      on = localStorage.getItem('ri-v2') === '1';
-    } catch(err){}
-    return on;
-  })();
+  /* ---------- Version switches (RI.ver, set at the top of this file) ----------
+     v2 is what we propose to Sam (console Assemblies; View details on Check what we found), for example
+     /admin/?v=2#/assemblies. v3 holds everything in v2 plus rates that include the product (Rates and Assemblies,
+     Dec 8). When Sam approves a change it moves into main and loses its switch (Dec 8: the blog changes and the
+     one-number Room templates count). */
+  RI.v2 = RI.ver >= 2;
+  RI.v3 = RI.ver >= 3;
   if(RI.v2) document.documentElement.classList.add('v2');
+  if(RI.v3) document.documentElement.classList.add('v3');
+  try { localStorage.removeItem('ri-v2'); } catch(err){}   /* the old remembered v2 switch: nothing is remembered now */
+  /* Links written into the pages (menus, footers, cards) get the version just before they are followed: a click, a
+     Ctrl or middle click into a new tab, the context menu, or the keyboard */
+  if(RI.ver > 1){
+    var tagV = function(e){
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if(!a || a.hasAttribute('download')) return;
+      var h = a.getAttribute('href'), n = RI.keepV(h); if(h && n !== h) a.setAttribute('href', n);
+    };
+    ['pointerdown', 'focusin', 'click', 'auxclick', 'contextmenu'].forEach(function(t){ document.addEventListener(t, tagV, true); });
+  }
 
   /* ---------- Team only: Fill sample data (user, Nov 2026) ----------
      A button beside Pages that fills the screen in front of you with sample data, so a demo needs no typing. A screen
@@ -330,10 +493,11 @@
       ['Quality', [['Check results', 'admin/#/checks', 'Lines held by the seven checks', 'shield'], ['Photo accuracy', 'admin/#/accuracy', 'Labelled photos and the score', 'eye']]],
       ['Rulebook', [['Rules and families', 'admin/#/rules', 'The rule registry by family', 'list'], ['One rule', 'admin/#/rules/CORE-01', 'Why it exists, values, tests and versions', 'list'], ['Condition sheets', 'admin/#/condition-sheets', 'Thresholds per component', 'sliders'], ['Room templates', 'admin/#/room-templates', 'What each room type holds', 'ruler']].concat(RI.v2 ? [['Assemblies', 'admin/#/assemblies', 'Jobs that join a rate and products', 'hammer'], ['One assembly', 'admin/#/assemblies/A-FL-TILE-SF', 'Its rate, a product per goal, the line maths', 'hammer']] : []).concat([['Packages and catalog', 'admin/#/packages', 'Goals and the 23 presets', 'tag']])],
       ['Pricing', [['Regions', 'admin/#/regions', 'US regions, and whose rates each state uses', 'pin'], ['Rates', 'admin/#/rates', 'Low and High per line', 'file'], ['Products', 'admin/#/products', 'The product library by tier', 'tag']]],
-      ['Content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file'], ['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil']]],
+      ['Website', [['SEO', 'admin/#/pages', 'SEO title, meta description, URL slug and image of each public page', 'search'], ['Area pages', 'admin/#/area-pages', 'The public page for each area', 'pin'], ['Blog', 'admin/#/blog', 'Write, schedule and publish articles', 'pencil'], ['Blog: new article', 'admin/#/blog?new=1', 'The article editor with preview and checks', 'pencil'], ['Brand and theme', 'admin/#/brand', 'Colours, fonts and tag colours', 'image']]],
+      ['App content', [['Guidance', 'admin/#/guidance', 'Systems guidance and texts', 'info'], ['Builder documents', 'admin/#/resources', 'Scope documents', 'file']]],
       ['Changes', [['Publish queue', 'admin/#/publish', 'Drafts waiting for Sam', 'refresh'], ['Back-tests', 'admin/#/backtests', 'Replay houses after a change', 'clock'], ['Back-test report', 'admin/#/go/backtest', 'One finished run, house by house', 'clock']]],
       ['Customers', [['Contacts and feedback', 'admin/#/feedback', 'Feedback and the updates list', 'mail'], ['Funnel', 'admin/#/funnel', 'Where people leave', 'sliders'], ['Referrals', 'admin/#/referrals', 'Rewards to review, settings', 'share']]],
-      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['AI model', 'admin/#/ai-model', 'The platform and model that read the photos', 'ai'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console'], ['Failed jobs', 'admin/#/jobs', 'Photo checks and emails that still failed', 'warn']]]
+      ['Admin', [['Users and staff', 'admin/#/users', 'Accounts, staff, waitlist', 'user'], ['Plans and offers', 'admin/#/plans', 'The free room, prices and sign-up', 'tag'], ['Emails', 'admin/#/emails', 'The automatic emails to homeowners', 'mail'], ['AI model', 'admin/#/ai-model', 'The platform and model that read the photos', 'ai'], ['Audit log', 'admin/#/audit', 'Every change, who and why', 'console'], ['Failed jobs', 'admin/#/jobs', 'Photo checks and emails that still failed', 'warn']]]
     ]},
     {key:'other', name:'Shared view', icon:'share', sections:[
       ['Shared view', [['Shared estimate', 'app/#/go/open/share', 'Read only, as the person it was sent to sees it', 'eye', 'homeowner'], ['Share link not valid', 's/?t=nope', 'What a dead share link shows', 'share']]]

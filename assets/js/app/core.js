@@ -102,7 +102,15 @@
     ['count','Counting the work','Tasks and net quantities, one trade for each task', 2000],
     ['price','Pricing and checking','Local rates and products, then the seven checks on every line', 2800]
   ];
-  A.readMs = function(h){ return Math.max(6000, Math.min(13000, A.photoCount(h) * 320)); };
+  /* The reading stage. It lasts long enough for the waiting screen (house.js working()) to show every room with photos
+     once, A.WAIT_ROOM_MS each (user, Dec 8: all rooms, not 4). That is about a minute for a whole house, as the screen's
+     "Usually ready in a minute or two" says */
+  A.WAIT_ROOM_MS = 6600;
+  A.readMs = function(h){
+    var rooms = A.roomsFor(h).filter(function(r){ return A.photoCount(h, r[0]); }).length;
+    var other = A.STAGES.reduce(function(n, s){ return n + s[3]; }, 0);   /* every other stage has its own length */
+    return Math.max(6000, Math.min(13000, A.photoCount(h) * 320), rooms * A.WAIT_ROOM_MS + 1500 - other);
+  };
   A.runState = function(h){
     if(!h.run) return {status:h.status || 'draft'};
     var t = Date.now() - h.run.start, acc = 0, n = A.photoCount(h);

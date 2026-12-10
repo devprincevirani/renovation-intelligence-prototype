@@ -228,7 +228,7 @@
     if(phone && cur){
       view.innerHTML = C.page({back:[base, tab === 'mech' ? 'All house systems' : 'All texts'], kicker:kind === 'mech' ? 'House system' : 'Text users read', title:esc(item().label), body:'<div class="gu-edit" id="gu-edit">' + editorHTML() + '</div>'});
     } else {
-      view.innerHTML = C.page({kicker:'Content', title:'Guidance', sub:'What users read about the house systems, and the texts they see at key moments. Edits are drafts; only Sam publishes, and old versions are kept.',
+      view.innerHTML = C.page({kicker:'App content', title:'Guidance', sub:'What users read about the house systems, and the texts they see at key moments. Edits are drafts; only Sam publishes, and old versions are kept.',
         body:overviewHTML() + (cur ? '<div class="gu-edit" id="gu-edit">' + editorHTML() + '</div>' : '')});
     }
     RI.fillIcons(view);
@@ -295,7 +295,7 @@
   C.route('/resources', function(view){
     var canEdit = C.can('content.edit'), up = C.get('docs', []);
     var docs = RI.SCOPE_DOCS.map(function(d, i){ return {id:d.k, t:d.t, trade:d.trade, pages:d.pages, d:d.d, sec:d.sec, live:true, at:now - (5 + i * 7) * DAY, v:1 + i % 3}; }).concat(up);
-    view.innerHTML = C.page({kicker:'Content', title:'Builder documents', sub:'Sam\'s scope documents. Builder and agent accounts read and download them; homeowner accounts never see them.',
+    view.innerHTML = C.page({kicker:'App content', title:'Builder documents', sub:'Sam\'s scope documents. Builder and agent accounts read and download them; homeowner accounts never see them.',
       actions:canEdit ? '<label class="btn btn-primary file-btn">' + RI.icon('file','i-sm') + 'Upload a document<input type="file" accept="application/pdf" id="rs-up"></label>' : '',
       body:'<div class="rs">' + docs.map(function(d){ var dr = C.draftFor('resources', d.id); return '<article class="rs-card"><span class="rs-ic">' + RI.icon('file') + '<em>PDF</em></span><div class="rs-b"><h2>' + RI.esc(d.t) + '</h2><p>' + RI.esc(d.d || 'Uploaded document') + '</p><p class="rs-m">' + RI.esc(d.trade || '') + (d.pages ? ' · ' + d.pages + ' pages' : '') + ' · ' + C.date(d.at) + '</p></div><div class="rs-a">' + (dr ? C.lbl('queued') : d.live ? C.lbl('published', 'v' + (d.v || 1)) : C.lbl('draft')) + (d.sec ? '<button type="button" class="btn btn-secondary btn-sm" data-pv="' + d.id + '">Preview</button>' : '') + '</div></article>'; }).join('') + '</div>' +
         C.note('Visible to builder and agent accounts only (SECURITY 2). A new document waits in the publish queue until Sam publishes it.')});

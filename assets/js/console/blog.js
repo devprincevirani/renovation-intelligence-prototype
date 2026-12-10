@@ -239,7 +239,7 @@
     var tab = ['published', 'scheduled', 'draft'].indexOf(q.tab) > -1 ? q.tab : 'all', topic = '', term = q.q || '';
     var posts = all().slice().sort(function(a, b){ return (b.updated || b.at || 0) - (a.updated || a.at || 0); });
     var n = {all:posts.length, published:0, scheduled:0, draft:0}; posts.forEach(function(p){ n[stateOf(p)]++; });
-    view.innerHTML = C.page({kicker:'Content', title:'Blog', sub:'Write, schedule and publish the articles on the public blog. Every change goes in the audit log.',
+    view.innerHTML = C.page({kicker:'Website', title:'Blog', sub:'Write, schedule and publish the articles on the public blog. Every change goes in the audit log.',
       actions:'<a class="btn btn-secondary" href="' + RI.url('blog/') + '" target="_blank" rel="noopener">' + RI.icon('eye', 'i-sm') + 'View the blog</a><a class="btn btn-primary" href="#/blog?new=1">' + RI.icon('plus', 'i-sm') + 'New article</a>',
       body:'<div class="bg-tools">' + C.seg('bg-tab', [['all', 'All', n.all], ['published', 'Published', n.published], ['scheduled', 'Scheduled', n.scheduled], ['draft', 'Drafts', n.draft]], tab) +
         '<span class="c-select"><select id="bg-tpf" aria-label="Topic"><option value="">All topics</option>' + B.topics().map(function(t){ return '<option value="' + t.key + '">' + esc(t.name) + (t.hidden ? ' (hidden)' : '') + '</option>'; }).join('') + '</select></span>' +

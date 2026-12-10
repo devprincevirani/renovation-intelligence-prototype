@@ -15,7 +15,6 @@
       return '<section><h3>' + r[1] + ' <span class="xsmall muted">' + ps.length + '</span></h3><div class="pbr-row">' + ps.slice(0, 6).map(function(p){ return '<img src="' + p.src + '" alt="' + RI.esc(r[1]) + ' photo" loading="lazy">'; }).join('') + (ps.length > 6 ? '<span class="more">+' + (ps.length - 6) + '</span>' : '') + '</div></section>';
     }).join('') + '</div>';
   };
-  function allPhotos(h){ var out = []; A.roomsFor(h).forEach(function(r){ (h.photos[r[0]] || []).forEach(function(p){ if(p.state === 'done') out.push([r[1], p]); }); }); return out; }
 
   /* ---------- Draft ---------- */
   function draft(view, h){
@@ -28,55 +27,273 @@
     view.querySelector('#del').addEventListener('click', function(){ A.confirm('Delete this draft?', 'The facts and photos you entered for this house are removed. This cannot be undone.', 'Delete draft', function(){ A.remove(h.id); RI.toast('Draft deleted.'); A.go('#/houses'); }, true); });
   }
 
-  /* ---------- The run, live ---------- */
+  /* ---------- The run, live: the waiting screen after Submit ----------
+     Idea 4 of mockups/waiting-ideas (the user's idea, Dec 3, 2026), built into main on Dec 8, 2026.
+     Sam (Dec 1 and 3): no step list, photo counter, scores, seconds left or plan filling in. Keep the homeowner interested
+     while the price is worked out, with ideas, not our library's products (client, Dec 8: generic pictures, not product photos).
+     A scanner passes down their own photo of each kind of room. A few times during the pass, a thin strip of pixels peels
+     off the whole width of the line and flies into the ideas list, where the pixels settle into a generic drawing of the idea.
+     No frames and no pins: we know which items are in a photo, not where (user, Dec 3).
+     In the product the photos need CORS headers on their storage to be read as pixels; without them the pixels start in the
+     idea's own colours. The pixels fly on one canvas fixed on <body> (#view has an enter animation with a transform). */
+  var WT_ICO = {
+    cabinet:'M6 8h36 M8 8v32h32V8 M24 8v32 M21 21v7 M27 21v7', ctop:'M5 23l10-8h28l-10 8z M5 23v5h28v-5 M33 28l10-8v-5 M14 19l7 2 5-3 M27 17l5 2',
+    faucet:'M12 41h16 M18 41V21a9 9 0 0 1 18 0v4 M33 25h6 M18 30h-7', tile:'M7 9h34v30H7z M7 19h34 M7 29h34 M17 9v10 M29 9v10 M12 19v10 M24 19v10 M36 19v10 M17 29v10 M29 29v10',
+    vanity:'M7 22h34v19H7z M24 22v19 M20 29v5 M28 29v5 M11 22c1-4 5-6 13-6s12 2 13 6 M24 16v-5h5',
+    planks:'M5 13h38v24H5z M5 21h38 M5 29h38 M17 13v8 M31 21v8 M12 29v8 M35 13v8 M26 29v8', roller:'M9 7h26v10H9z M35 12h5v10H24v6 M21 28h6v14h-6z',
+    pendant:'M24 4v11 M11 27a13 13 0 0 1 26 0z M20 27a4 4 0 0 0 8 0', base:'M10 5v35h33 M10 30h33 M10 34h33',
+    carpet:'M5 13h38v24H5z M9 20c3 2 5-2 8 0s5-2 8 0 5-2 8 0 M9 26c3 2 5-2 8 0s5-2 8 0 5-2 8 0 M9 32c3 2 5-2 8 0s5-2 8 0 5-2 8 0',
+    clight:'M5 11h38 M11 11a13 10 0 0 0 26 0 M17 28l-2 5 M24 30v5 M31 28l2 5', brush:'M20 5h8v14h-8z M17 19h14l-2 7h-10z M22 26h4v17h-4z',
+    door:'M14 5h20v38H14z M18 9h12v11H18z M18 24h12v13H18z M30 27v3', lantern:'M24 5v6 M17 11h14l-2 19h-10z M19 30h10 M24 30v6 M15 36h18'
+  };
+  /* Generic ideas for each kind of room: [name, drawing, finish colour, line colour]. No prices and no library products */
+  var WT_IDEAS = {
+    kitchen:[['Painted shaker cabinets','cabinet','#ECE8E0','#3E4441'], ['Quartz countertop','ctop','#E3E0DA','#3E4441'], ['Pull-down faucet','faucet','#D3D8DC','#3E4441'], ['White tile backsplash','tile','#F5F3EF','#5B605D']],
+    bath:[['Matte black faucet','faucet','#2E3032','#F5F2EC'], ['New vanity','vanity','#C99A6B','#3B2A1A'], ['Glazed wall tile','tile','#CFE0D4','#2F4A40'], ['Porcelain floor tile','tile','#E2DDD5','#3E4441']],
+    living:[['Pendant light','pendant','#E9D9B8','#6B5226'], ['Fresh paint','roller','#D8CEC0','#3E4441'], ['Tall baseboard','base','#EFECE6','#3E4441'], ['Oak-look plank floor','planks','#D2A877','#5E3F22']],
+    bedroom:[['Flush ceiling light','clight','#E4E7EA','#3E4441'], ['Fresh paint','roller','#D8CEC0','#3E4441'], ['New baseboard','base','#EFECE6','#3E4441'], ['Soft carpet','carpet','#DDD3C6','#7E6E5A']],
+    hallway:[['New interior door','door','#F1EEE8','#3E4441'], ['Fresh paint','roller','#D8CEC0','#3E4441'], ['Flush ceiling light','clight','#E4E7EA','#3E4441'], ['Oak-look plank floor','planks','#D2A877','#5E3F22']],
+    basement:[['Fresh paint','roller','#E4E1DA','#3E4441'], ['Grey plank floor','planks','#BDB8B0','#3E4441'], ['Flush ceiling light','clight','#E4E7EA','#3E4441'], ['New baseboard','base','#EFECE6','#3E4441']],
+    other:[['Fresh paint','roller','#D8CEC0','#3E4441'], ['New baseboard','base','#EFECE6','#3E4441'], ['Flush ceiling light','clight','#E4E7EA','#3E4441'], ['Oak-look plank floor','planks','#D2A877','#5E3F22']],
+    outside:[['New entry door','door','#2F4A40','#F5F2EC'], ['New porch light','lantern','#2E3032','#F5F2EC'], ['Fresh trim paint','brush','#F1EEE8','#3E4441'], ['Fresh exterior paint','roller','#C9D3CF','#2F4A40']]
+  };
+  /* One stop for each kind of room with photos, in this order; all bedrooms are one stop, all baths another */
+  var WT_KINDS = [['kitchen','Kitchen'], ['bath','Bathroom'], ['living','Living room'], ['bedroom','Bedroom'], ['hallway','Hallway'], ['basement','Basement'], ['other','Other rooms'], ['outside','Outside']];
+  function wtKind(r){
+    var t = r[2] || r[0];
+    if(t === 'kitchen') return 'kitchen';
+    if(/bath/.test(t)) return 'bath';
+    if(/^bedrooms?$/.test(t)) return 'bedroom';
+    if(/^(living|family|dining|sunroom)$/.test(t)) return 'living';
+    if(/^(hallway|entry|mudroom)$/.test(t)) return 'hallway';
+    if(t === 'basement') return 'basement';
+    if(/^(exterior|ext-|roof|garage|driveway|deck|patio|porch|yard|pool|accessory)/.test(t)) return 'outside';
+    return 'other';
+  }
+  /* A second set for the second, fourth... room of a kind, so Bedroom 2 does not repeat Bedroom 1 */
+  var WT_ALT = {
+    bedroom:[['Oak-look plank floor','planks','#D2A877','#5E3F22'], ['Soft white paint','roller','#ECE6DC','#3E4441'], ['New closet doors','door','#F1EEE8','#3E4441'], ['Pendant light','pendant','#E9D9B8','#6B5226']],
+    bath:[['Brushed nickel faucet','faucet','#D3D8DC','#3E4441'], ['Small white vanity','vanity','#ECE8E0','#3E4441'], ['Fresh paint','roller','#D8CEC0','#3E4441'], ['Porcelain floor tile','tile','#E2DDD5','#3E4441']],
+    living:[['Flush ceiling light','clight','#E4E7EA','#3E4441'], ['Soft white paint','roller','#ECE6DC','#3E4441'], ['New baseboard','base','#EFECE6','#3E4441'], ['Soft carpet','carpet','#DDD3C6','#7E6E5A']],
+    other:[['Soft white paint','roller','#ECE6DC','#3E4441'], ['New interior door','door','#F1EEE8','#3E4441'], ['Pendant light','pendant','#E9D9B8','#6B5226'], ['Grey plank floor','planks','#BDB8B0','#3E4441']]
+  };
+  /* One stop for every room with photos, in the house's own order (user, Dec 8: all the rooms, not one per kind).
+     core.js A.readMs counts the same rooms, so the run lasts long enough to show each one */
+  function wtStops(h){
+    var ph = h.photos || {}, seen = {};
+    return A.roomsFor(h).map(function(r){
+      var p = (ph[r[0]] || []).filter(function(x){ return x.state === 'done'; })[0]; if(!p) return null;
+      var k = wtKind(r), n = seen[k] = (seen[k] || 0) + 1;
+      return {name:r[1], photo:p.src, ideas:(n % 2 === 0 && WT_ALT[k]) || WT_IDEAS[k]};
+    }).filter(Boolean);
+  }
+  /* An idea's picture: a generic line drawing on its finish colour, made in code */
+  function wtPic(it){
+    return '<i class="wt-gen" style="background:' + it[2] + ';color:' + it[3] + '"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="' + WT_ICO[it[1]] + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+  }
+  /* A room in the ideas list, before it is read: closed, waiting, its slots empty */
+  function groupHtml(s, i){
+    return '<div class="wt-g wait" data-r="' + i + '"><button type="button" class="wt-g-h" aria-expanded="false" disabled>' + (s.photo ? '<img class="wt-g-ph" src="' + RI.esc(s.photo) + '" alt="">' : '<span class="wt-g-ph"></span>') +
+      '<span class="wt-g-n">' + s.name + '</span><span class="wt-g-c"><i class="wt-g-tk" aria-hidden="true">' + WT_TICK + '</i><span>Waiting</span></span>' + WT_CHEV + '</button>' +
+      '<ul class="wt-rows">' + s.ideas.map(function(it){ return '<li class="wt-chip" aria-hidden="true"><span class="wt-slot">' + wtPic(it) + '</span><span class="wt-nm">' + it[0] + '</span><span class="wt-ok">' + WT_TICK + '</span></li>'; }).join('') + '</ul></div>';
+  }
+  /* The same drawing as 16 x 16 colours, for the pixels to land in: drawn at 48 x 48, then each 3 x 3 block averaged */
+  var WT_PX = {};
+  function wtPx(it){
+    var key = it.join('|'); if(WT_PX[key]) return WT_PX[key];
+    var N = 48, G = 16, f = N / G, c = doc.createElement('canvas'); c.width = c.height = N; var g = c.getContext('2d');
+    g.fillStyle = it[2]; g.fillRect(0, 0, N, N);
+    if(window.Path2D){ g.translate(N / 2, N / 2); g.scale(.74, .74); g.translate(-N / 2, -N / 2); g.strokeStyle = it[3]; g.lineWidth = 2.2; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(new Path2D(WT_ICO[it[1]])); }
+    var d = g.getImageData(0, 0, N, N).data, out = new Uint8ClampedArray(G * G * 4);
+    for(var y = 0; y < G; y++) for(var x = 0; x < G; x++){
+      var s = [0, 0, 0];
+      for(var j = 0; j < f; j++) for(var i = 0; i < f; i++){ var o = ((y * f + j) * N + x * f + i) * 4; s[0] += d[o]; s[1] += d[o + 1]; s[2] += d[o + 2]; }
+      var q = (y * G + x) * 4; out[q] = s[0] / (f * f); out[q + 1] = s[1] / (f * f); out[q + 2] = s[2] / (f * f); out[q + 3] = 255;
+    }
+    return (WT_PX[key] = out);
+  }
+  var WT_TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var WT_CHEV = '<svg class="wt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var wtStop = null;   /* the waiting screen on show: its clean-up, so a new render never leaves the canvas or its timers behind */
+
   function working(view, h){
-    var photos = allPhotos(h), est = A.estimate(h);
+    if(wtStop) wtStop();
+    var stops = wtStops(h), hasPhoto = stops.length > 0;
+    if(!hasPhoto) stops = ['kitchen', 'bath', 'living'].map(function(k){ return {name:WT_KINDS.filter(function(x){ return x[0] === k; })[0][1], photo:null, ideas:WT_IDEAS[k]}; });
     view.innerHTML = '<div class="app-wrap">' + A.houseHead(h) +
-      '<section class="run" aria-live="polite">' +
-        '<div class="run-stage" id="stage"><div class="rs-queue"><div class="rs-draw">' + A.drawing(A.illus(h)) + '</div><p class="rs-cap">Your house is in line</p></div>' +
-          '<div class="rs-read"><figure class="rs-photo"><img id="rs-img" alt=""><span class="rs-scan"></span><span class="rs-tag" id="rs-tag"></span></figure><div class="rs-strip" id="rs-strip"></div></div>' +
-          '<div class="rs-plan"><div id="rs-plan"></div></div></div>' +
-        '<div class="run-side"><p class="label">Working on your house</p><h2 id="run-h">We have your house</h2><p class="muted small" id="run-sub"></p>' +
-          '<div class="run-bar"><span class="bar work"><i id="run-pct"></i></span><span class="xsmall muted" id="run-eta"></span></div>' +
-          '<ol class="stages" id="stages">' + A.STAGES.map(function(s, i){ return '<li data-s="' + i + '"><span class="sg-k">' + RI.icon('check','i-sm') + '</span><span><b>' + s[1] + '</b><span class="xsmall muted">' + s[2] + '</span></span></li>'; }).join('') + '</ol>' +
-          '<div class="notice notice-info" id="slow" hidden>' + RI.icon('clock') + '<span><b>This is taking longer than usual.</b> We are on it. You do not need to do anything.</span></div>' +
-          '<p class="xsmall muted run-leave">' + RI.icon('mail','i-sm') + 'You can leave this page. We email you when the price is ready.</p>' +
-          (RI.devTools ? '<button type="button" class="linkbtn demo-slow" id="demo-slow">Team: show a slow run</button>' : '') + '</div>' +
-      '</section></div>';
-    RI.CURRENT = est;
-    var plan = RI.Plan.mount(view.querySelector('#rs-plan'), {onSelect:function(){}});
-    var stage = view.querySelector('#stage'), strip = view.querySelector('#rs-strip'), img = view.querySelector('#rs-img'), tag = view.querySelector('#rs-tag');
-    strip.innerHTML = photos.slice(0, 40).map(function(p, i){ return '<img src="' + p[1].src + '" alt="" data-i="' + i + '">'; }).join('');
-    var TAGS = ['Cabinets, 92%','Countertop, 71%','Flooring, 88%','Doors, 90%','Walls, 84%','Light fixture, 79%','Vanity, 86%','Tub, 64%','Trim, 81%'];
-    var lastRead = -1;
+      '<div class="wt">' +
+        '<div class="wt-stage">' + (hasPhoto ? stops.map(function(s, i){ return '<img class="wt-photo" src="' + RI.esc(s.photo) + '" alt="' + s.name + ', your photo" data-r="' + i + '">'; }).join('') : '<div class="wt-draw">' + A.drawing(A.illus(h)) + '</div>') + '<span class="wt-cap" id="wt-cap"></span></div>' +
+        '<div class="wt-side">' +
+          '<div class="wt-status"><p class="label">Working on your house</p><h2>Your price is on its way</h2>' +
+            '<div class="wt-bar"><span class="bar work"><i id="wt-pct"></i></span><span class="xsmall muted">Usually ready in a minute or two.</span></div>' +
+            '<div class="notice notice-info" id="slow" role="status" hidden>' + RI.icon('clock') + '<span><b>This is taking longer than usual.</b> We are on it. You do not need to do anything.</span></div>' +
+            '<p class="wt-leave">' + RI.icon(RI.OFFERS.priceReadyEmail !== false ? 'mail' : 'house','i-sm') + '<span><b>You can close this page.</b> ' + (RI.OFFERS.priceReadyEmail !== false ? 'We keep working on your house and email you when your price is ready.' : 'We keep working on your house. Your price will be waiting under your houses.') + '</span></p>' +
+            '<div class="cta-row"><a class="btn btn-secondary btn-sm" href="#/houses">Back to ' + (A.isPro() ? 'client houses' : 'my houses') + '</a>' +
+              (RI.devTools ? '<button type="button" class="linkbtn demo-slow" id="demo-slow">Team: show a slow run</button>' : '') + '</div></div>' +
+          '<section class="wt-ideas"><div class="wt-row"><h3>Ideas for your house</h3><span class="wt-count" id="wt-count"></span></div>' +
+            '<div class="wt-groups" id="wt-groups">' + stops.map(groupHtml).join('') + '</div>' +
+            '<p class="wt-note">Ideas to get you thinking. Your estimate shows what your house needs.</p></section>' +
+        '</div>' +
+      '</div></div>';
+
+    var root = view.querySelector('.wt'), stage = root.querySelector('.wt-stage'), box = root.querySelector('#wt-groups');
+    var SCAN = 2600, FLY = 1500, GRID = 16, STRIP = 12, reduce = A.reduce || !hasPhoto;
+    var timers = [], gen = 0, parts = [], raf = 0, cv = null, ctx = null, total = 0, started = false;
+    function clear(){ gen++; timers.forEach(clearTimeout); timers = []; parts = []; stage.querySelectorAll('.wt-scan').forEach(function(x){ x.remove(); }); if(ctx) ctx.clearRect(0, 0, innerWidth, innerHeight); }
+    function stop(){
+      clear(); if(raf) cancelAnimationFrame(raf); raf = 0;
+      window.removeEventListener('resize', size); window.removeEventListener('hashchange', onHash);
+      if(cv){ cv.remove(); cv = null; ctx = null; }
+      if(wtStop === stop) wtStop = null;
+    }
+    function alive(){ if(root.isConnected) return true; stop(); return false; }
+    function onHash(){ setTimeout(alive, 0); }
+    function later(fn, ms){ var t = setTimeout(function(){ if(alive()) fn(); }, ms); timers.push(t); return t; }
+    function size(){
+      if(!cv) return; var d = window.devicePixelRatio || 1;
+      cv.width = innerWidth * d; cv.height = innerHeight * d; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+      ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
+    }
+    wtStop = stop;
+    window.addEventListener('hashchange', onHash);
+    if(!reduce){ cv = doc.createElement('canvas'); cv.className = 'wt-cv'; cv.setAttribute('aria-hidden', 'true'); doc.body.appendChild(cv); size(); window.addEventListener('resize', size); }
+
+    function count(){ root.querySelector('#wt-count').textContent = total + (total === 1 ? ' idea' : ' ideas') + ' so far'; }
+    function open(g, on){ g.classList.toggle('open', on); g.querySelector('.wt-g-h').setAttribute('aria-expanded', on); }
+    /* The room being read opens in place, with an empty slot for each idea, and the room before closes at the same moment.
+       Every room is in the list from the first frame (groupHtml) and one room is open at a time, so the card keeps one
+       height for the whole wait: no growing as rooms are added, no shrinking between rooms (user, Dec 8). */
+    function group(s, i, jump){
+      var g = box.querySelector('.wt-g[data-r="' + i + '"]');
+      reset(g); g.classList.remove('wait'); g.classList.add('on');
+      g.querySelector('.wt-g-h').disabled = false; g.querySelector('.wt-g-c span').textContent = '0 ideas';
+      box.querySelectorAll('.wt-g').forEach(function(x){ if(x !== g){ x.classList.remove('on'); open(x, false); } });
+      open(g, true);
+      /* on a desktop the list scrolls inside the card (fixed height): bring the open room to the top of it */
+      if(box.scrollHeight > box.clientHeight) box.scrollTo({top:g.offsetTop, behavior:A.reduce || jump ? 'auto' : 'smooth'});
+      return g;
+    }
+    function reset(g){ g.classList.remove('done'); g.querySelectorAll('.wt-chip').forEach(function(c){ c.classList.remove('in'); c.setAttribute('aria-hidden', 'true'); }); }
+    box.addEventListener('click', function(e){ var b = e.target.closest('.wt-g-h'); if(b && !b.disabled) open(b.parentNode, !b.parentNode.classList.contains('open')); });
+    /* an idea is in: its slot shows the drawing and a tick, and it counts in its room and in the total */
+    function landed(chip){
+      chip.classList.add('in'); chip.removeAttribute('aria-hidden'); total++; count();
+      var g = chip.closest('.wt-g'), n = g.querySelectorAll('.wt-chip.in').length;
+      g.querySelector('.wt-g-c span').textContent = n + (n === 1 ? ' idea' : ' ideas');
+      if(!g.querySelector('.wt-chip:not(.in)')) g.classList.add('done');
+    }
+    function room(i){
+      clear();
+      if(i >= stops.length){ idle(0); return; }
+      var s = stops[i], g = gen, img = stage.querySelector('.wt-photo[data-r="' + i + '"]'), n = s.ideas.length;
+      stage.querySelectorAll('.wt-photo').forEach(function(p){ p.classList.toggle('on', p === img); });
+      root.querySelector('#wt-cap').textContent = img ? s.name : '';
+      var chips = group(s, i).querySelectorAll('.wt-chip');
+      /* where the scanner is when each strip peels off: spread evenly down the photo */
+      var ys = s.ideas.map(function(x, k){ return (k + 1) / (n + 1); });
+      if(reduce || !img) s.ideas.forEach(function(it, k){ later(function(){ landed(chips[k]); }, 400 + k * 500); });
+      else later(function(){
+        scan();
+        ys.forEach(function(y, k){ later(function(){ peel(img, s.ideas[k], chips[k], y, g); }, SCAN * y); });
+      }, 500);
+      /* one room every A.WAIT_ROOM_MS, the pace core.js gives the run, so every room is read before the price is ready */
+      later(function(){ room(i + 1); }, A.WAIT_ROOM_MS);
+    }
+    function scan(){
+      var sc = doc.createElement('span'); sc.className = 'wt-scan'; stage.appendChild(sc);
+      if(sc.animate) sc.animate([{transform:'translateY(0)', opacity:1}, {transform:'translateY(' + (stage.clientHeight - 2) + 'px)', opacity:1, offset:.96}, {transform:'translateY(' + (stage.clientHeight - 2) + 'px)', opacity:0}], {duration:SCAN, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards'});
+      later(function(){ sc.remove(); }, SCAN + 50);
+    }
+    /* every room read and the price not ready yet (a slow run): the list stays complete, the scanner keeps passing over their photos */
+    function idle(j){
+      clear();
+      var k = j % stops.length, img = stage.querySelector('.wt-photo[data-r="' + k + '"]');
+      stage.querySelectorAll('.wt-photo').forEach(function(p){ p.classList.toggle('on', p === img); });
+      root.querySelector('#wt-cap').textContent = img ? stops[k].name : '';
+      if(img && !reduce) scan();
+      later(function(){ idle(j + 1); }, SCAN + 1600);
+    }
+    /* the strip of their photo under the scanner, as it shows on the stage (object-fit: cover) */
+    function strip(img, w, hh, top){
+      var c = doc.createElement('canvas'); c.width = w; c.height = STRIP;
+      var g = c.getContext('2d'), k = Math.max(w / img.naturalWidth, hh / img.naturalHeight), dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+      g.drawImage(img, (w - dw) / 2, (hh - dh) / 2 - top, dw, dh);
+      return g.getImageData(0, 0, w, STRIP).data;
+    }
+    /* a thin strip peels off the scanner line, across the whole width; its pixels fly into the idea's slot and settle into its drawing */
+    function peel(img, it, chip, y, g){
+      var sw = stage.clientWidth, sh = stage.clientHeight, top = Math.max(0, Math.min(sh - STRIP, Math.round(y * sh - STRIP / 2))), src = null;
+      try { if(img.complete && img.naturalWidth) src = strip(img, sw, sh, top); } catch(e){ src = null; }   /* a photo without CORS headers cannot be read */
+      var dst = wtPx(it), slot = chip.querySelector('.wt-slot'), ph = chip.closest('.wt-g').querySelector('.wt-g-ph'), tr = slot.getBoundingClientRect(), br = box.getBoundingClientRect();
+      /* a slot below the visible part of the list: scroll the list to it, so the pixels land where you can see them */
+      if(box.scrollHeight > box.clientHeight && tr.bottom > br.bottom - 4) box.scrollTo({top:box.scrollTop + tr.bottom - br.bottom + 10, behavior:A.reduce ? 'auto' : 'smooth'});
+      if(!tr.width) tr = ph.getBoundingClientRect();   /* the room's group was closed by hand */
+      var sr = stage.getBoundingClientRect(), sx0 = window.scrollX, sy0 = window.scrollY;
+      var item = {chip:chip, slot:slot, ph:ph, gen:g, done:false, fade:0, list:[], t0:performance.now()};
+      for(var n = 0; n < GRID * GRID; n++){
+        var col = n % GRID, row = Math.floor(n / GRID);
+        /* the drawing's columns come from across the line, its rows from the strip's height, so the line reshapes into the idea */
+        var fx = Math.min(sw - 1, Math.floor((col + Math.random()) / GRID * sw)), fy = Math.min(STRIP - 1, Math.floor((row + Math.random()) / GRID * STRIP)), o = (fy * sw + fx) * 4;
+        var x0 = sr.left + fx + sx0, y0 = sr.top + top + fy + sy0, x1 = tr.left + col * (tr.width / GRID) + sx0, y1 = tr.top + row * (tr.height / GRID) + sy0;
+        var c1 = [dst[n * 4], dst[n * 4 + 1], dst[n * 4 + 2]];
+        item.list.push({x0:x0, y0:y0, col:col, row:row, cx:(x0 + x1) / 2 + (Math.random() - .5) * 140, cy:Math.min(y0, y1) - 30 - Math.random() * 110,
+          c0:src ? [src[o], src[o + 1], src[o + 2]] : c1, c1:c1, d:col * 16 + Math.random() * 180, dur:FLY * (.8 + Math.random() * .35)});
+      }
+      parts.push(item); if(!raf) raf = requestAnimationFrame(draw);
+    }
+    function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+    function draw(now){
+      raf = 0; if(!alive() || !ctx) return;
+      var sx = window.scrollX, sy = window.scrollY;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      parts = parts.filter(function(it){ return it.gen === gen && !(it.done && now - it.fade > 320); });
+      parts.forEach(function(it){
+        var all = true;
+        ctx.globalAlpha = it.done ? Math.max(0, 1 - (now - it.fade) / 300) : 1;
+        var tr = it.slot.getBoundingClientRect(); if(!tr.width) tr = it.ph.getBoundingClientRect();
+        var cw = tr.width / GRID, chh = tr.height / GRID;
+        it.list.forEach(function(p){
+          var x1 = tr.left + p.col * cw + sx, y1 = tr.top + p.row * chh + sy;
+          var t = (now - it.t0 - p.d) / p.dur, x, y, c, s;
+          if(t < 0){
+            /* lifted a little, still in its place on the photo */
+            var l = Math.min(1, (now - it.t0) / 180); x = p.x0; y = p.y0 - 5 * l; c = p.c0; s = 2 + l; all = false;
+          } else {
+            t = Math.min(1, t); if(t < 1) all = false;
+            var e = ease(t), u = 1 - e; x = u * u * p.x0 + 2 * u * e * p.cx + e * e * x1; y = u * u * (p.y0 - 5) + 2 * u * e * p.cy + e * e * y1;
+            var k = Math.max(0, (t - .55) / .45); c = [p.c0[0] + (p.c1[0] - p.c0[0]) * k, p.c0[1] + (p.c1[1] - p.c0[1]) * k, p.c0[2] + (p.c1[2] - p.c0[2]) * k];
+            s = 3 + (cw - 3) * e;
+          }
+          ctx.fillStyle = 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
+          ctx.fillRect(x - sx, y - sy, s + .4, s + .4);
+        });
+        /* all landed: the drawing fades in under the pixels, and the pixels fade away */
+        if(all && !it.done){ it.done = true; it.fade = now; landed(it.chip); }
+      });
+      ctx.globalAlpha = 1;
+      if(parts.length) raf = requestAnimationFrame(draw); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+    }
+    /* Open at the room the run has reached (coming back to the page in the middle of a run): the rooms before it are
+       already read, in step with the bar. That room is open from the first frame, so nothing changes height at the start */
+    var k0 = hasPhoto && h.run ? Math.min(stops.length - 1, Math.max(0, Math.floor((Date.now() - h.run.start) / A.WAIT_ROOM_MS))) : 0;
+    for(var d0 = 0; d0 < k0; d0++) group(stops[d0], d0, true).querySelectorAll('.wt-chip').forEach(landed);
+    group(stops[k0], k0, true); count();
+    /* start once that room's photo is in, so its pixels can be read */
+    function start(){ if(started || !alive()) return; started = true; room(k0); }
+    var first = stage.querySelector('.wt-photo[data-r="' + k0 + '"]');
+    if(first && !first.complete){ first.addEventListener('load', start, {once:true}); first.addEventListener('error', start, {once:true}); setTimeout(start, 1500); }
+    else start();
+
     var ds = view.querySelector('#demo-slow'); if(ds) ds.addEventListener('click', function(){ h.run.slow = true; A.put(h); this.hidden = true; RI.toast('The run will take longer, to show that state.', 'clock'); });
     function tick(){
-      var fresh = A.get(h.id); if(!fresh){ return; } h = fresh;
+      if(!alive()) return;
+      var fresh = A.get(h.id); if(!fresh) return; h = fresh;
       var r = A.runState(h);
-      if(r.status === 'ready'){ RI.toast('Your price is ready. In the product we would also email you.', 'mail'); A.render(); return; }
-      stage.setAttribute('data-mode', r.status === 'queued' ? 'queue' : r.status === 'reading' ? 'read' : 'plan');
-      var total = A.STAGES.length, pct = Math.round(((r.stage || 0) + (r.stageProgress || 0)) / total * 100);
-      view.querySelector('#run-pct').style.width = Math.max(3, pct) + '%';
-      view.querySelector('#run-h').textContent = A.STAGES[r.stage][1];
-      view.querySelector('#run-sub').textContent = r.status === 'reading' ? 'Photo ' + Math.min(r.photos, r.read + 1) + ' of ' + r.photos + '. ' + A.STAGES[1][2] + '.' : A.STAGES[r.stage][2] + '.';
-      var left = 0, acc = 0; A.STAGES.forEach(function(s, i){ var d = i === 1 ? A.readMs(h) : s[3]; if(i === 6 && h.run.slow) d += 9000; if(i >= r.stage) left += d; }); left -= (r.stageProgress || 0) * (r.stage === 1 ? A.readMs(h) : A.STAGES[r.stage][3]);
-      view.querySelector('#run-eta').textContent = 'About ' + Math.max(1, Math.round(left / 1000)) + ' seconds left';
-      view.querySelectorAll('#stages li').forEach(function(li, i){ li.className = i < r.stage ? 'done' : i === r.stage ? 'cur' : ''; });
-      view.querySelector('#slow').hidden = !r.slow;
+      if(r.status === 'ready'){ stop(); RI.toast('Your price is ready.' + (RI.OFFERS.priceReadyEmail !== false ? ' In the product we would also email you.' : ''), RI.OFFERS.priceReadyEmail !== false ? 'mail' : 'check'); A.render(); return; }
+      var pct = Math.round(((r.stage || 0) + (r.stageProgress || 0)) / A.STAGES.length * 100);
+      root.querySelector('#wt-pct').style.width = Math.max(3, pct) + '%';
+      root.querySelector('#slow').hidden = !r.slow;
       view.querySelector('#hh-pill').innerHTML = A.pill(h);
-      if(r.status === 'reading' && photos.length && r.read !== lastRead){
-        lastRead = r.read; var p = photos[Math.min(photos.length - 1, r.read)];
-        img.src = p[1].src; img.alt = p[0] + ' photo'; tag.textContent = p[0] + ': ' + TAGS[r.read % TAGS.length];
-        img.parentNode.classList.remove('flash'); void img.offsetWidth; img.parentNode.classList.add('flash');
-        strip.querySelectorAll('img').forEach(function(t, i){ t.classList.toggle('done', i < r.read); t.classList.toggle('now', i === r.read); });
-        var now = strip.querySelector('.now'); if(now) strip.scrollTo({left:now.offsetLeft - strip.clientWidth / 2, behavior:A.reduce ? 'auto' : 'smooth'});
-      }
-      if(r.status === 'planning'){
-        /* Rooms fill in as the stages finish */
-        var show = Math.max(0, r.stage - 2 + r.stageProgress) / 5;
-        plan.update(r.stage >= 5 ? 'S' : 'S', {}, null);
-        view.querySelectorAll('#rs-plan .pl-room, #rs-plan .plan-chip').forEach(function(el, i, all){ el.style.opacity = i / all.length < show ? 1 : .15; });
-      }
     }
     tick(); A.every(tick, 400);
   }
@@ -108,14 +325,14 @@
       if(ds > 0) bits.push(ds === 1 ? 'a room size' : ds + ' room sizes');
       return bits.length ? 'Added ' + bits.join(' and ') : 'Ran again with your changes';
     }
-    var used = A.correctionsUsed(h), free = RI.OFFERS.corrections || 1;
+    var used = A.correctionsUsed(h), free = RI.freeCorrections(), left = free - used;
     return '<p class="small muted">Every run of this house is kept. Opening an older version never uses a credit.</p><ol class="ver">' + all.map(function(x, i){
       var s = rg(x, 'S'), isCur = x.v === cur.v;
       return '<li' + (isCur ? ' class="cur"' : '') + '><span class="ver-n">v' + x.v + '</span><span class="ver-t"><b>' + (isCur ? 'Current, ' : '') + A.date(x.at) + '</b><small>' + RI.esc(what(x, i)) + '</small></span>' +
         '<span class="ver-r range-txt">' + (s ? RI.range(s[0], s[1]) : '') + '<small>Standard</small></span>' +
         (isCur ? '<span class="ver-cur">Open now</span>' : '<button type="button" class="btn btn-secondary btn-sm" data-ver="' + x.v + '">Open</button>') + '</li>';
     }).join('') + '</ol>' +
-      '<p class="ver-free">' + RI.icon('refresh','i-sm') + '<span>' + (used < free ? 'One correction to this house is free: add photos or fix a size and it runs again.' : 'This house has used its free correction.') + '</span></p>';
+      '<p class="ver-free">' + RI.icon('refresh','i-sm') + '<span>' + (left > 0 ? (left === 1 ? 'One' + (used ? ' more' : '') + ' correction to this house is' : left + (used ? ' more' : '') + ' corrections to this house are') + ' free: add photos or fix a size and it runs again.' : 'This house has used its free correction' + (free === 1 ? '' : 's') + '.') + '</span></p>';
   }
 
   function ready(view, h){
@@ -125,9 +342,13 @@
     var unk = []; est.rooms.forEach(function(r){ r.items.forEach(function(it){ if(RI.isHeld(it)) unk.push([r, it]); }); });
     /* Pro plan (client, Nov 27): a credit opens the house; with none left the user may buy one more, never automatically */
     var paid = h.paid || h.trialOpen || h.proOpen, pro = A.proOn(), credit = !paid && pro && A.proLeft() > 0, buy = !paid && pro && !credit;
-    /* The open room: the kitchen when the house has one (user, Nov 2026: it has the most to show), else the largest
-       share of the Standard total */
-    var open = est.rooms.filter(function(r){ return r.key === 'kitchen'; })[0] || est.rooms.slice().sort(function(a, b){ return RI.totals('S', {}, b.key).high - RI.totals('S', {}, a.key).high; })[0];
+    /* The open room (Sam's meeting, Dec 8, C3): the room type Sam picks in the console (Admin > Plans and offers, "Free
+       room"; con.freeRoom), the kitchen when none is picked. A house without that room opens the room with
+       the largest share of the Standard total. FREE_KEY maps a room type to the estimate's room keys */
+    var FREE_KEY = {bedroom:'bedrooms', 'primary-bath':'primarybath', 'secondary-bath':'hallbath', 'half-bath':'halfbath'};
+    var freeType = RI.store.get('con.freeRoom', 'kitchen') || 'kitchen';
+    var freeKey = FREE_KEY[freeType] || (/^(ext-|roof$|garage$|driveway$|deck$|patio$|porch$|yard$|pool$|accessory$)/.test(freeType) ? 'exterior' : freeType);
+    var open = est.rooms.filter(function(r){ return r.key === freeKey; })[0] || est.rooms.slice().sort(function(a, b){ return RI.totals('S', {}, b.key).high - RI.totals('S', {}, a.key).high; })[0];
     /* the numbers of the version on screen, kept so a later correction can file them under Versions */
     var curV = {v:h.version || 1, at:(h.run || {}).start || h.created, photos:A.photoCount(h), sizes:Object.keys(h.sizes || {}).length, E:[T.E.low, T.E.high], S:[T.S.low, T.S.high], P:[T.P.low, T.P.high]};
     if(!h.shown || h.shown.v !== curV.v || h.shown.S[0] !== curV.S[0] || h.shown.S[1] !== curV.S[1] || h.shown.photos !== curV.photos){ h.shown = curV; A.put(h); }
@@ -356,7 +577,7 @@
       '<div class="tab-p" id="tab-unk">' + (unk.length ? '<p class="small muted">These lines are left out of every total and never shown as zero. Each one says what would settle it.</p><ul class="unk">' + unk.map(function(x){
           var fixPhotos = x[1].state === 'unverified', link = '#/houses/' + h.id + '/intake/' + (fixPhotos ? 'photos' : 'measurements');
           return '<li><span class="state ' + (fixPhotos ? 'state-unverified' : 'state-measure') + '">' + (fixPhotos ? 'Unverified' : 'Needs measurement') + '</span><span><b>' + x[0].name + ', ' + x[1].name.toLowerCase() + '</b><span class="small muted">' + RI.esc(x[1].fix) + ' would settle it.</span></span><a class="btn btn-secondary btn-sm" href="' + link + '" data-fix>' + (fixPhotos ? 'Add the photo' : 'Add the size') + '</a></li>';
-        }).join('') + '</ul><p class="xsmall muted">Adding a photo or a size runs the house again. You get a new version; the old one is kept under Versions. One correction to this house is free.</p>' : '<p class="muted">Every line is priced. Nothing is missing.</p>') + '</div>' +
+        }).join('') + '</ul><p class="xsmall muted">Adding a photo or a size runs the house again. You get a new version; the old one is kept under Versions. ' + (RI.freeCorrections() === 1 ? 'One correction to this house is free.' : 'The first ' + RI.freeCorrections() + ' corrections to this house are free.') + '</p>' : '<p class="muted">Every line is priced. Nothing is missing.</p>') + '</div>' +
       /* What this estimate assumes (business model 2A, line 30, free: "major assumptions, exclusions, and areas
          requiring verification"). The Not included list is the paid report's own, so the two never disagree */
       '<div class="tab-p" id="tab-asm" hidden><p class="small muted">Free with every estimate. The full presentation adds the line by line detail.</p><div class="asm">' +

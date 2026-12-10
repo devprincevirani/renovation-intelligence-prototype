@@ -106,7 +106,7 @@
       A.proMeterHtml() +
       (rows ? '<ul class="pro-used" aria-label="Houses opened this month">' + rows + '</ul>' : '<p class="small muted">No houses opened yet this month.</p>') +
       '<div class="cta-row"><button type="button" class="btn btn-secondary btn-sm" id="pro-buy-acc">' + RI.icon('plus','i-sm') + A.proBuyLabel() + '</button></div>' +
-      '<p class="xsmall muted">Credits reset every month. Downloads and shares use no credit, and one correction to each house is free. <span class="state state-sample">Sample rules</span></p></div>';
+      '<p class="xsmall muted">Credits reset every month. Downloads and shares use no credit, and ' + (RI.freeCorrections() === 1 ? 'one correction to each house is' : 'the first ' + RI.freeCorrections() + ' corrections to each house are') + ' free. <span class="state state-sample">Sample rules</span></p></div>';
   };
   A.proOfferHtml = function(){
     return '<div class="pro-plan pro-offer"><div class="pro-plan-h"><b>Pro · $' + O.price + ' a month</b><span class="state state-sample">Sample rules</span></div>' +

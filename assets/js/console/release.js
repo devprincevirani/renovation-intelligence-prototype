@@ -163,7 +163,7 @@
      what it changes value by value, why, and which version it makes. Only Sam publishes or discards, each with a note.
      Mobile first: the list, then one change per screen with the decision at the thumb. Wide screens show both side by side. */
   var GU_N = {look:'What to look for', life:'Typical lifespan', lo:'Low', hi:'High', inspect:'Next step', text:'Wording'};
-  var KEY_N = {lo:'Low', hi:'High', threshold:'Confidence threshold', img:'Photo', name:'Name', unit:'Unit', src:'Source', link:'Link'};
+  var KEY_N = {lo:'Low', hi:'High', threshold:'Confidence threshold', img:'Photo', name:'Name', unit:'Unit', src:'Source', link:'Link', basis:'Price covers', allow:'Product in the rate', eff:'Effective'};
   /* A photo is shown as a picture, never as its file text (an uploaded photo is a long data address) */
   var IMG = '\u0000img:';
   function cell(v){
@@ -179,7 +179,9 @@
     if(o.items){ o.items.forEach(function(x){ var nm = (C.CATALOG && C.CATALOG[x.k] ? C.CATALOG[x.k][1] : x.k); out[nm] = x.lo == null ? 'Not set' : (x.lo === x.hi ? String(x.lo) : x.lo + ' to ' + x.hi); }); return out; }
     if(Array.isArray(o)){ o.forEach(function(x){ out[x.k] = x.v + ' ' + (x.unit || ''); }); return out; }
     Object.keys(o).forEach(function(k){ var v = o[k], nm = KEY_N[k] || k.charAt(0).toUpperCase() + k.slice(1);
-      out[nm] = k === 'lo' || k === 'hi' ? amt(v) : k === 'img' ? (v ? IMG + v : 'No photo') : (v == null || v === '' ? 'Not set' : String(v)); });
+      /* v3 rates say what they are for (pricing.js): the component and the action, in words */
+      if(area === 'rates' && (k === 'comp' || k === 'act')){ out[k === 'comp' ? 'Item' : 'Action'] = !v ? 'Not set' : k === 'comp' ? (C.CATALOG && C.CATALOG[v] ? C.CATALOG[v][1] : v) : ((C.ACTIONS || []).filter(function(a){ return a.k === v; })[0] || {n:v}).n; return; }
+      out[nm] = k === 'lo' || k === 'hi' ? amt(v) : k === 'allow' ? (v == null ? 'Not known' : amt(v)) : k === 'eff' ? (v ? C.date(v) : 'Not set') : k === 'basis' ? ({labour:'Labour only', installed:'Includes the product'}[v] || String(v)) : k === 'img' ? (v ? IMG + v : 'No photo') : (v == null || v === '' ? 'Not set' : String(v)); });
     return out;
   }
   /* Only the values that differ, old above new on a phone and side by side on wider screens */
@@ -199,7 +201,7 @@
   }
   /* Where each kind of change is edited */
   var EDITOR = {templates:function(r){ return '#/room-templates?room=' + encodeURIComponent(r); }, sheets:function(r){ return '#/condition-sheets?fam=' + encodeURIComponent(r); }, rules:function(r){ return '#/rules/' + encodeURIComponent(r); },
-    products:function(){ return '#/products'; }, rates:function(){ return '#/rates'; }, guidance:function(){ return '#/guidance'; }, resources:function(){ return '#/resources'; }, assemblies:function(r){ return '#/assemblies/' + encodeURIComponent(r); }};
+    products:function(){ return '#/products'; }, rates:function(){ return '#/rates'; }, guidance:function(){ return '#/guidance'; }, resources:function(){ return '#/resources'; }, assemblies:function(r){ return '#/assemblies/' + encodeURIComponent(r); }, asmlib:function(r){ return '#/assemblies/' + encodeURIComponent(r); }};
   /* Where a waiting change stands: the back-test decides what Sam does next */
   var STAGE = {ready:['Ready to publish', 'Back-test clean', 'ok', 'check'], problems:['Found problems', 'Read the report first', 'warn', 'warn'], running:['Back-test running', 'Result shows when done', 'info', 'refresh'], untested:['Not back-tested', 'Run one before publishing', 'none', 'clock']};
   var STAGES = ['ready', 'problems', 'running', 'untested'];
