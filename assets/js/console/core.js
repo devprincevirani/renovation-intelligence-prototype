@@ -374,7 +374,7 @@
       var sc = []; C.SCREENS.forEach(function(g){ g[1].forEach(function(it){ if(C.can(it[4]) && it[1].toLowerCase().indexOf(v) > -1) sc.push(['Screens', it[1], g[0], it[2], it[3]]); }); });
       var ru = (C.get('rules', []) || []).filter(function(r){ return (r.code + ' ' + r.text + ' ' + r.plain).toLowerCase().indexOf(v) > -1; }).slice(0, 4).map(function(r){ return ['Rules', r.code, r.plain, '#/rules/' + r.code, 'list']; });
       var pr = (C.PRESETS || []).filter(function(p){ return (p[0] + ' ' + p[1]).toLowerCase().indexOf(v) > -1; }).slice(0, 3).map(function(p){ return ['Presets', p[0], p[1], '#/packages?tab=presets&p=' + p[0], 'sliders']; });
-      var pd = (C.get('products', []) || []).filter(function(p){ return (p.name + ' ' + p.item).toLowerCase().indexOf(v) > -1; }).slice(0, 3).map(function(p){ return ['Products', p.name, p.item, '#/products', 'tag']; });
+      var pd = (C.get('products', []) || []).filter(function(p){ return (RI.v3 || !p.v3) && (p.name + ' ' + p.item).toLowerCase().indexOf(v) > -1; }).slice(0, 3).map(function(p){ return ['Products', p.name, p.item, '#/products', 'tag']; });
       var bl = C.can('blog.edit') ? (C.get('blog', []) || []).filter(function(p){ return (p.title + ' ' + p.slug).toLowerCase().indexOf(v) > -1; }).slice(0, 3).map(function(p){ return ['Blog', p.title, '/blog/' + p.slug + '/', '#/blog?id=' + p.id, 'pencil']; }) : [];
       return out.concat(hs, sc, ru, pr, pd, bl);
     }

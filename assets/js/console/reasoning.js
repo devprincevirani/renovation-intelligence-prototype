@@ -41,6 +41,18 @@
   var cat = function(k){ return C.CATALOG[k] || ['', k, '', 'EA']; };
   var measured = function(k){ var u = cat(k)[3]; return u === 'SF' || u === 'LF'; };
   var guide = function(k){ return cat(k)[2] === 'SY'; };
+  /* Components (?v=3, user Dec 10): Sam's nine work types from the Developer Guide (p43, "Work types known today"), in its
+     order. Every item belongs to one, by its family; the kitchen's families (cabinets, countertops, plumbing fixtures,
+     appliances) and kitchen lighting make up the Kitchen (p43). Room templates shows each room's components with their items */
+  C.COMPONENTS = [['KI', 'Kitchen'], ['BA', 'Bathroom'], ['FL', 'Flooring'], ['PT', 'Painting'], ['TR', 'Doors and trim'], ['EL', 'Lighting and electrical'], ['BS', 'Basement'], ['EX', 'Exterior'], ['SY', 'Mechanicals']];
+  var KITCHEN_FAM = {CB:1, CT:1, PL:1, AP:1};
+  C.compOf = function(k){ var f = cat(k)[2]; return k === 'klight' || KITCHEN_FAM[f] ? 'KI' : f; };
+  var compGroups = function(items){
+    var gs = C.COMPONENTS.map(function(c){ return {c:c, rows:[]}; }), other = {c:['', 'Other'], rows:[]};
+    items.forEach(function(it, i){ var k = C.compOf(it.k), g = gs.filter(function(x){ return x.c[0] === k; })[0] || other; g.rows.push({it:it, i:i}); });
+    return gs.concat([other]).filter(function(g){ return g.rows.length; });
+  };
+  var pl = function(n, w){ return n + ' ' + w + (n === 1 ? '' : 's'); };
   /* SCHEMA room_types.level: above grade, basement or exterior */
   var LEVELS = [['above','Above grade'], ['basement','Basement'], ['exterior','Exterior']];
   var levelOf = function(k){ return /^(basement|mechanical)$/.test(k) ? 'basement' : RI.ROOM_TYPES.outside.some(function(r){ return r[0] === k; }) ? 'exterior' : 'above'; };
@@ -100,7 +112,7 @@
 
   C.route('/room-templates', function(view){
     var all = C.get('rtpl', {}), keys = Object.keys(all), qr = C.query(), cur = all[qr.room] ? qr.room : 'kitchen', edit = null, q = '';
-    var canEdit = C.can('rulebook.edit'), stepIn = !!qr.room, editing = false;
+    var canEdit = C.can('rulebook.edit'), stepIn = !!qr.room, editing = false, open = {};   /* open: the components shown open (v3) */
     /* Drafts saved before templates had usual counts cannot be applied; retire them once */
     var ds = C.drafts(), old = ds.filter(function(d){ return d.area === 'templates' && d.status === 'queued' && !(d.after && d.after.items); });
     if(old.length){ old.forEach(function(d){ d.status = 'discarded'; d.doneAt = Date.now(); d.doneBy = 'Prototype update'; d.note = 'Saved in an older template format'; }); C.set('drafts', ds); }
@@ -111,26 +123,52 @@
       doc.getElementById('rt-list').innerHTML = LEVELS.map(function(L){
         var ks = keys.filter(function(k){ return all[k].level === L[0] && (!v || all[k].name.toLowerCase().indexOf(v) > -1); }); if(!ks.length) return '';
         return '<p class="c-list-g">' + L[1] + '</p>' + ks.map(function(k){ var t = all[k], dr = C.draftFor('templates', k);
-          return '<button type="button" class="c-li' + (k === cur ? ' on' : '') + '" data-k="' + k + '"><span><b>' + t.name + '</b><small>' + (t.items.length ? t.items.length + ' items · v' + t.v : 'No template yet') + '</small></span>' + (dr ? C.lbl('queued') : '') + '</button>'; }).join('');
+          return '<button type="button" class="c-li' + (k === cur ? ' on' : '') + '" data-k="' + k + '"><span><b>' + t.name + '</b><small>' + (t.items.length ? (RI.v3 ? pl(compGroups(t.items).length, 'component') + ' · ' + pl(t.items.length, 'item') : t.items.length + ' items') + ' · v' + t.v : 'No template yet') + '</small></span>' + (dr ? C.lbl('queued') : '') + '</button>'; }).join('');
       }).join('') || '<p class="ct-none">No room type matches.</p>';
     }
     function detail(){
       var t = all[cur], items = edit || t.items, dirty = !!edit, el = doc.getElementById('rt-detail'), dr = C.draftFor('templates', cur), ed = canEdit && (editing || dirty);
       var nGuide = items.filter(function(x){ return guide(x.k); }).length, lvl = (LEVELS.filter(function(L){ return L[0] === t.level; })[0] || [])[1];
       var changes = dr && dr.after && dr.after.items ? diff(t.items, dr.after.items) : [];
+      var groups = compGroups(items), ncol = RI.v3 ? 4 : ed ? 4 : 3;
+      /* One item's cells, the same in the flat table (main, v2) and the grouped one (v3) */
+      var cmpCell = function(it, fam){ var c = cat(it.k); return '<span class="rt-cmp"><b>' + c[1] + '</b>' + (c[0] ? '<small class="rt-id">' + c[0] + '</small>' : '') + (fam ? '<small class="rt-fam"><code>' + c[2] + '</code>' + (C.WORK[c[2]] || '') + '</small>' : '') + (guide(it.k) ? '<small>Recognized in photos. Never scored or priced</small>' : '') + '</span>'; };
+      var cntCell = function(it, i){ return ed && !guide(it.k) ? '<span class="rt-edit"><label><span class="sr">' + (measured(it.k) ? 'Typical size' : 'Usual count') + ' for ' + cat(it.k)[1] + '</span><input type="number" min="0" inputmode="numeric" class="rt-in rt-one" data-one="' + i + '" value="' + (it.lo == null ? '' : it.lo) + '" placeholder="Not set"></label>' + (measured(it.k) ? '<small class="rt-prov">Typical, provisional</small>' : '') + '</span>' : countText(it); };
+      var unitCell = function(it){ return cat(it.k)[3] || '<span class="muted">None</span>'; };
+      var rmCell = function(it, i){ return '<button type="button" class="icon-btn sm" data-rm="' + i + '" aria-label="Remove ' + cat(it.k)[1] + '">' + RI.icon('x','i-sm') + '</button>'; };
+      var td = function(label, html){ return '<td data-label="' + label + '">' + html + '</td>'; };
+      /* v3: the room's components first (Sam's work types), then a table with one block per component and its items. An item's
+         family shows under its name only where it says more than the component (the kitchen's cabinets, countertops...) */
+      /* Each component opens and closes (user, Dec 10): the first two open, the rest closed, so a room fits without much
+         scrolling; while closed a header names the items inside */
+      var gid = function(g){ return g.c[0] || 'other'; };
+      groups.slice(0, 2).forEach(function(g){ if(open[gid(g)] == null) open[gid(g)] = true; });
+      /* Open all / Close all, a button with an icon (user, Dec 10) */
+      var allBtn = function(all, iconOnly){ var w = all ? 'Close all' : 'Open all';
+        return '<button type="button" class="' + (iconOnly ? 'icon-btn sm rt-all-i' : 'btn btn-secondary btn-sm rt-all') + '" data-all aria-label="' + w + '"' + (iconOnly ? ' data-hint="' + w + '"' : '') + '>' + RI.icon(all ? 'fold' : 'unfold', 'i-sm') + (iconOnly ? '' : '<span>' + w + '</span>') + '</button>'; };
+      var grouped = function(){
+        var all = groups.every(function(g){ return open[gid(g)]; });
+        /* The button sits in the table's header row, on the right; a phone shows no header row, so there it sits above */
+        return (groups.length > 1 ? '<div class="rt-cbar rt-cbar-m"><p class="rt-cn">' + pl(groups.length, 'component') + '</p>' + allBtn(all) + '</div>' : '') +
+          '<div class="c-tbl-wrap"><table class="c-tbl rt-tbl rt-gt"><thead><tr><th scope="col">Item</th><th scope="col">Usual count</th><th scope="col">Unit</th><th scope="col" class="rt-thx">' + (groups.length > 1 ? allBtn(all, true) : '') + (ed ? '<span class="sr">Remove</span>' : '') + '</th></tr></thead>' +
+          groups.map(function(g){ var id = gid(g), on = !!open[id];
+            return '<tbody id="rt-c-' + id + '"' + (on ? '' : ' class="is-shut"') + '><tr class="rt-ch"><th scope="rowgroup" colspan="' + ncol + '"><button type="button" class="rt-tg" data-tg="' + id + '" aria-expanded="' + on + '">' +
+              '<span class="rt-chv" aria-hidden="true">' + RI.icon('chev', 'i-sm') + '</span><span class="rt-chn"><b>' + g.c[1] + '</b><small class="rt-chl">' + g.rows.map(function(r){ return cat(r.it.k)[1]; }).join(' · ') + '</small></span><small class="rt-chc">' + pl(g.rows.length, 'item') + '</small></button></th></tr>' +
+            g.rows.map(function(r){ var it = r.it, fam = C.compOf(it.k) !== cat(it.k)[2];
+              return '<tr' + (guide(it.k) ? ' class="rt-guide"' : '') + '>' + td('Item', cmpCell(it, fam)) + td('Usual count', cntCell(it, r.i)) + td('Unit', unitCell(it)) + td('', ed ? rmCell(it, r.i) : '') + '</tr>'; }).join('') + '</tbody>'; }).join('') +
+          '</table></div>';
+      };
       el.innerHTML = '<button type="button" class="c-back rt-back" id="rt-back">' + RI.icon('arrow','i-sm flip') + 'All room types</button>' +
         C.draftBar('templates', cur) +
         (changes.length ? '<ul class="rt-diff" aria-label="What the queued draft changes">' + changes.map(function(c){ return '<li><span class="lb lb-off">' + c[0] + '</span>' + RI.esc(c[1]) + '</li>'; }).join('') + '</ul>' : '') +
         '<header class="c-dhead"><div><p class="c-kicker">' + lvl + '</p><h2>' + t.name + '</h2><p class="c-sub">Version ' + t.v + ', published ' + C.ago(t.at) + ' by ' + RI.esc(t.by || 'Sam') + '. ' + items.length + ' items' + (nGuide ? ', ' + nGuide + ' of them guidance only' : '') + '.</p></div>' + '<div class="rt-hact">' + (dirty ? C.lbl('draft', 'not saved') : C.lbl('published')) + (canEdit && !ed ? '<button type="button" class="btn btn-secondary btn-sm" id="rt-edit">' + RI.icon('tool','i-sm') + 'Edit template</button>' : '') + (ed && !dirty ? '<button type="button" class="btn btn-secondary btn-sm" id="rt-done">Done</button>' : '') + '</div></header>' +
-        (items.length ? C.table({cls:'rt-tbl', cols:[{label:RI.v3 ? 'Item' : 'Component'}, {label:RI.v3 ? 'Component' : 'Work type'}, {label:'Usual count'}, {label:'Unit'}].concat(ed ? [{label:''}] : []), rows:items.map(function(it, i){ var c = cat(it.k);
-          var cnt = ed && !guide(it.k) ? '<span class="rt-edit"><label><span class="sr">' + (measured(it.k) ? 'Typical size' : 'Usual count') + ' for ' + c[1] + '</span><input type="number" min="0" inputmode="numeric" class="rt-in rt-one" data-one="' + i + '" value="' + (it.lo == null ? '' : it.lo) + '" placeholder="Not set"></label>' + (measured(it.k) ? '<small class="rt-prov">Typical, provisional</small>' : '') + '</span>' : countText(it);
-          return {attr:guide(it.k) ? 'class="rt-guide"' : '', cells:['<span class="rt-cmp"><b>' + c[1] + '</b>' + (c[0] ? '<small class="rt-id">' + c[0] + '</small>' : '') + (guide(it.k) ? '<small>Recognized in photos. Never scored or priced</small>' : '') + '</span>',
-            '<span class="rt-wt"><code>' + c[2] + '</code>' + (C.WORK[c[2]] || '') + '</span>', cnt, c[3] || '<span class="muted">None</span>'].concat(ed ? ['<button type="button" class="icon-btn sm" data-rm="' + i + '" aria-label="Remove ' + c[1] + '">' + RI.icon('x','i-sm') + '</button>'] : [])}; })}) :
+        (items.length ? RI.v3 ? grouped() : C.table({cls:'rt-tbl', cols:[{label:'Component'}, {label:'Work type'}, {label:'Usual count'}, {label:'Unit'}].concat(ed ? [{label:''}] : []), rows:items.map(function(it, i){ var c = cat(it.k);
+          return {attr:guide(it.k) ? 'class="rt-guide"' : '', cells:[cmpCell(it), '<span class="rt-wt"><code>' + c[2] + '</code>' + (C.WORK[c[2]] || '') + '</span>', cntCell(it, i), unitCell(it)].concat(ed ? [rmCell(it, i)] : [])}; })}) :
           '<div class="c-empty">' + RI.icon('ruler') + '<p>' + (t.level === 'exterior' || cur === 'other' ? (RI.v3 ? 'No component' : 'No work type') + ' in Sam\'s guide covers this room type yet.' : 'This room type has no template yet.') + ' Its photos are kept and read; nothing in it is priced until ' + (RI.v3 ? 'items' : 'components') + ' are added and published.</p></div>') +
         C.note('Usual counts and typical sizes are used only when nothing better is known. A typed size always wins, then sizes worked out from the photos. A typical size from a template is low confidence and stays provisional. Anything not set stays not set, never zero.', 'info') +
-        (ed ? '<div class="rt-add"><label class="c-select"><span class="sr">' + (RI.v3 ? 'Add an item' : 'Add a component') + '</span><select id="rt-addsel"><option value="">' + (RI.v3 ? 'Add an item…' : 'Add a component…') + '</option>' + Object.keys(C.WORK).map(function(f){
-            var opts = Object.keys(C.CATALOG).filter(function(k){ return cat(k)[2] === f && !items.some(function(x){ return x.k === k; }); }); if(!opts.length) return '';
-            return '<optgroup label="' + C.WORK[f] + ' (' + f + ')">' + opts.map(function(k){ var c = cat(k); return '<option value="' + k + '">' + (c[0] ? c[0] + ' · ' : '') + c[1] + (f === 'SY' ? ' (guidance only)' : '') + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></label></div>' +
+        (ed ? '<div class="rt-add"><label class="c-select"><span class="sr">' + (RI.v3 ? 'Add an item' : 'Add a component') + '</span><select id="rt-addsel"><option value="">' + (RI.v3 ? 'Add an item…' : 'Add a component…') + '</option>' + (RI.v3 ? C.COMPONENTS.map(function(c){ return [c[1], function(k){ return C.compOf(k) === c[0]; }]; }) : Object.keys(C.WORK).map(function(f){ return [C.WORK[f] + ' (' + f + ')', function(k){ return cat(k)[2] === f; }]; })).map(function(o){
+            var opts = Object.keys(C.CATALOG).filter(function(k){ return o[1](k) && !items.some(function(x){ return x.k === k; }); }); if(!opts.length) return '';
+            return '<optgroup label="' + o[0] + '">' + opts.map(function(k){ var c = cat(k); return '<option value="' + k + '">' + (c[0] ? c[0] + ' · ' : '') + c[1] + (guide(k) ? ' (guidance only)' : '') + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></label></div>' +
           (dirty ? C.saveBar('rt') : '')
           : canEdit ? '' : C.note('You can read templates. Editing them needs rulebook.edit, which Sam grants.', 'lock')) +
         '<section class="rt-hist" aria-labelledby="rt-hist-h"><h3 id="rt-hist-h">Versions</h3><p class="small muted">Nothing is overwritten. Every published change is a new version, and old runs keep the version they were made with.</p><ol>' +
@@ -150,9 +188,15 @@
     var working = function(){ return edit || (edit = all[cur].items.map(function(x){ return Object.assign({}, x); })); };
     view.addEventListener('click', function(e){
       var li = e.target.closest('[data-k]');
-      if(li){ if(edit){ RI.toast('Save or undo your changes first.', 'warn'); return; } cur = li.getAttribute('data-k'); editing = false; history.replaceState(null, '', '#/room-templates?room=' + cur); list(); detail(); split().classList.add('in'); if(innerWidth < 900) window.scrollTo(0, 0); else doc.getElementById('rt-detail').scrollIntoView({block:'nearest'}); return; }
+      if(li){ if(edit){ RI.toast('Save or undo your changes first.', 'warn'); return; } cur = li.getAttribute('data-k'); editing = false; open = {}; history.replaceState(null, '', '#/room-templates?room=' + cur); list(); detail(); split().classList.add('in'); if(innerWidth < 900) window.scrollTo(0, 0); else doc.getElementById('rt-detail').scrollIntoView({block:'nearest'}); return; }
       if(e.target.closest('#rt-back')){ if(edit){ RI.toast('Save or undo your changes first.', 'warn'); return; } split().classList.remove('in'); history.replaceState(null, '', '#/room-templates'); window.scrollTo(0, 0); return; }
       var hv = e.target.closest('[data-hv]'); if(hv){ showVersion(+hv.getAttribute('data-hv')); return; }
+      var setOpen = function(id, on){ var tb = doc.getElementById('rt-c-' + id); if(!tb) return null; open[id] = on; tb.classList.toggle('is-shut', !on); tb.querySelector('[data-tg]').setAttribute('aria-expanded', String(on)); return tb; };
+      var syncAll = function(){ var shut = !!doc.querySelector('#rt-detail .rt-gt tbody.is-shut'), w = shut ? 'Open all' : 'Close all';
+        doc.querySelectorAll('#rt-detail [data-all]').forEach(function(b){ var io = b.hasAttribute('data-hint'); b.setAttribute('aria-label', w); if(io) b.setAttribute('data-hint', w); b.innerHTML = RI.icon(shut ? 'unfold' : 'fold', 'i-sm') + (io ? '' : '<span>' + w + '</span>'); }); };
+      var tg = e.target.closest('[data-tg]'); if(tg){ var tid = tg.getAttribute('data-tg'); setOpen(tid, !open[tid]); syncAll(); return; }
+      if(e.target.closest('[data-all]')){ var any = !!doc.querySelector('#rt-detail .rt-gt tbody.is-shut'); doc.querySelectorAll('#rt-detail .rt-gt tbody').forEach(function(tb){ setOpen(tb.id.slice(5), any); }); syncAll(); return; }
+      var cj = e.target.closest('[data-jump]'); if(cj){ var jb = setOpen(cj.getAttribute('data-jump'), true); syncAll(); if(jb) jb.scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); return; }
       var rm = e.target.closest('[data-rm]'); if(rm){ working().splice(+rm.getAttribute('data-rm'), 1); detail(); return; }
       if(e.target.closest('#rt-edit')){ editing = true; detail(); var f = doc.querySelector('#rt-detail .rt-in'); if(f) f.focus(); return; }
       if(e.target.closest('#rt-done')){ editing = false; detail(); return; }
@@ -167,7 +211,7 @@
       }
     });
     view.addEventListener('change', function(e){
-      if(e.target.id === 'rt-addsel' && e.target.value){ working().push({k:e.target.value, lo:null, hi:null}); detail(); return; }
+      if(e.target.id === 'rt-addsel' && e.target.value){ working().push({k:e.target.value, lo:null, hi:null}); open[C.compOf(e.target.value)] = true; detail(); return; }
       var one = e.target.getAttribute('data-one');
       if(one != null){ var it1 = working()[+one], v1 = e.target.value === '' ? null : Math.max(0, Math.round(+e.target.value)); it1.lo = v1; it1.hi = v1; detail(); }
     });

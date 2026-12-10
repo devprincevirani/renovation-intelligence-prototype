@@ -264,6 +264,32 @@
     var img = lo && down && imgs[down] ? imgs[down] : imgs[pk];
     return {name:lo ? e[0] : e[2], price:lo ? e[1] : e[3], per:per, qty:qty, total:Math.round((lo ? e[1] : e[3]) * qty), img:img ? RI.img(img) : null};
   };
+  /* The homeowner's own product picks (Dec 10, 2026): kept on the house per package and carried by its estimate
+     (est.picks[pk][item] = {pk, end}: which package's product, its low or high end one). A pick keeps the line's labor
+     and swaps the product's cost (the board: "swapping a product subtracts the default's cost") */
+  var productEndRaw = RI.productEnd; RI.productEndRaw = productEndRaw;
+  RI.pickOf = function(it, pk){ var src = RI.src(), m = src && src.picks && src.picks[pk]; return (m && m[it.id]) || null; };
+  RI.productEnd = function(it, pk, end){ var k = RI.pickOf(it, pk); return k ? productEndRaw(it, k.pk, k.end) : productEndRaw(it, pk, end); };
+  /* The line's Low and High with the pick, if any */
+  RI.lineVals = function(it, pk){
+    var a = it.pk[pk]; if(!a) return [null, null]; var k = RI.pickOf(it, pk); if(!k || a[1] == null) return [a[1], a[2]];
+    var np = productEndRaw(it, k.pk, k.end), f = function(v, e){ var p = productEndRaw(it, pk, e); return Math.round(v - (p ? Math.min(p.total, v) : 0) + (np ? np.total : 0)); };
+    return [f(a[1], 'lo'), f(a[2], 'hi')];
+  };
+  /* Every product the line could use under package pk: this package's two (low and high end), then the other packages'
+     ones sold the same way (each, per sq ft…). A package whose product is sold another way does a different job here
+     (Standard refinishes the cabinets, Premium replaces them), so it is named apart (blocked), never offered */
+  RI.swapOptions = function(it, pk){
+    var ends = RI.PRODUCT_ENDS[it.id] || {}, mine = ends[pk], out = {same:[], other:[], blocked:[]}, seen = {};
+    if(!mine) return out;
+    ['E', 'S', 'P'].forEach(function(k){ var e = ends[k]; if(!e) return;
+      if(e[4] !== mine[4]){ out.blocked.push(k); return; }
+      ['lo', 'hi'].forEach(function(en){ var p = productEndRaw(it, k, en); if(!p || seen[p.name]) return; seen[p.name] = 1;
+        p.pk = k; p.end = en; p.key = k + '|' + en; (k === pk ? out.same : out.other).push(p); }); });
+    out.other.sort(function(a, b){ return a.price - b.price; });
+    return out;
+  };
+
   /* What this buys names the part a line is about, and shows what is there today when a new product replaces it */
   RI.ITEM_PART = {k1:'Cabinets', k2:'Countertop', k3:'Sink and faucet', k4:'Backsplash', k5:'Floor', k6:'Ceiling light', l1:'Floor', l2:'Baseboard', hw1:'Floor', hw2:'Baseboard',
     b1:'Floor', b2:'Closet doors', h1:'Tub and surround', h2:'Vanity', h3:'Toilet', f1:'Vanity and faucet', s1:'Floor', s2:'Walls',
@@ -375,7 +401,7 @@
         if(RI.isHeld(it)){ held++; return; }
         if(off && off[it.id]) return;
         var p = it.pk[pkg]; if(!p || p[1] == null) return;
-        low += p[1]; high += p[2];
+        var lv = RI.lineVals(it, pkg); low += lv[0]; high += lv[1];
       });
     });
     return {low:low, high:high, partial:held > 0, held:held};
