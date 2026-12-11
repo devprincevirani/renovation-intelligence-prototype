@@ -232,10 +232,37 @@
     });
     f.items = out; return f;
   }
+  /* ---------- ?v=3: the room types Sam makes in the console (user, Dec 11) ----------
+     A room template Sam makes in Rulebook > Room templates and publishes is offered in Add a room and as a room type.
+     A room of that type lists the template's items, grouped by component, with the template's usual count (or an amount
+     from the room size). They are not priced yet: there are no estimate lines for them, as for any room added here.
+     The console keeps a short copy of its item list for this (con.rtcat, reasoning.js); guidance-only items are left out */
+  function customTpl(type){ if(!V3 || !/^x-/.test(type || '')) return null; var t = (RI.store.get('con.rtpl', {}) || {})[type]; return t && !t.isNew ? t : null; }
+  if(V3){ var tpls = RI.store.get('con.rtpl', {}) || {};
+    Object.keys(tpls).forEach(function(k){ var t = tpls[k]; if(!/^x-/.test(k) || t.isNew) return;
+      var to = t.level === 'exterior' ? RI.ROOM_TYPES.outside : RI.ROOM_TYPES.inside;
+      if(to.some(function(x){ return x[0] === k; })) return;
+      var oi = to.map(function(x){ return x[0]; }).indexOf('other'); if(oi > -1) to.splice(oi, 0, [k, t.name]); else to.push([k, t.name]); }); }   /* before "Other" */
+  function fromTpl(h, key, f, t){
+    var cat = RI.store.get('con.rtcat', {}) || {}, size = (h.sizes || {})[key], l = size && +size.l, w = size && +size.w, ps = f.photos;
+    f.items = t.items.filter(function(x){ var c = cat[x.k]; return c && !c[4]; }).map(function(x, i){
+      var c = cat[x.k], u = c[2] === 'SF' ? 'sq ft' : c[2] === 'LF' ? 'ft' : '';
+      var it = {id:'t-' + x.k, est:null, comp:COMPK[c[1]] ? c[1] : 'PT', k:'tpl', n:c[0], d:'', look:'', ask:false, q:x.lo, u:u, src:'seen', ph:ps.length ? i % ps.length : 0, box:null, status:'seen'};
+      /* Amounts: the template's usual count; else, from the room size, only what the size really gives (floor and
+         ceiling, walls, baseboards); a count left open is 1; switches and receptacles are the allowance, 4 a room (Sam) */
+      if(/switch|receptacle/i.test(c[0])){ it.q = 4; it.u = ''; it.src = 'allow'; it.allow = true; it.ph = -1; }
+      else if(it.q == null && l && w && /^floor|ceiling/i.test(c[0])){ it.q = Math.round(l * w); it.src = 'room'; }
+      else if(it.q == null && l && w && /wall/i.test(c[0]) && u === 'sq ft'){ it.q = Math.round(2 * (l + w) * 8); it.src = 'room'; }
+      else if(it.q == null && l && w && /baseboard/i.test(c[0])){ it.q = Math.round(2 * (l + w)); it.src = 'room'; }
+      else if(it.q == null && !u) it.q = 1;
+      return it; });
+    return f;
+  }
   var read0 = read;
   if(V3){
     read = function(h, key, useBase, est0){
       var f = read0(h, key, useBase, est0); if(!f) return f;
+      var ct = customTpl(f.type); if(ct) return fromTpl(h, key, f, ct);
       var r = f.room, grp = f.changed ? (TYPE_TPL[f.type] || 'generic') : (r[3] ? (TYPE_TPL[f.type] || 'generic') : (r[2] || r[0]));
       return to3(h, key, f, grp);
     };

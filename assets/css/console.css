@@ -1126,6 +1126,12 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.78rem}
 @media (max-width:559px){ .rt-chl{display:none} }
 @media (pointer:coarse){ .rt-cj{min-height:44px} }
 @media (prefers-reduced-motion:reduce){ .rt-chv,.rt-tg{transition:none} }
+/* New room template (v3, Sam only): the two ways to start, as option cards; the copy's picker sits inside its card */
+.rt-src{display:grid;gap:8px}
+.rt-src .asm-opt{grid-template-columns:auto minmax(0,1fr);align-items:start}
+.rt-src .asm-opt input{margin-top:3px}
+.rt-src-sel{display:block;margin-top:8px;max-width:320px}
+.rt-src-sel select{width:100%}
 
 /* ---------- Overview (proposal for Sam): numbers, one trend, decisions to grade, engine quality, recent changes ---------- */
 .ov-prop{display:inline-block;vertical-align:middle;margin-left:10px;font-family:var(--body);font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border:1px dashed var(--border-strong);border-radius:2px;color:var(--muted)}

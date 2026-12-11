@@ -47,6 +47,9 @@
   C.COMPONENTS = [['KI', 'Kitchen'], ['BA', 'Bathroom'], ['FL', 'Flooring'], ['PT', 'Painting'], ['TR', 'Doors and trim'], ['EL', 'Lighting and electrical'], ['BS', 'Basement'], ['EX', 'Exterior'], ['SY', 'Mechanicals']];
   var KITCHEN_FAM = {CB:1, CT:1, PL:1, AP:1};
   C.compOf = function(k){ var f = cat(k)[2]; return k === 'klight' || KITCHEN_FAM[f] ? 'KI' : f; };
+  /* A short copy of the item list for the homeowner app (v3, Dec 11): a room of a type Sam made here lists its items
+     there. Per item: [name, component, unit, code, guidance only] */
+  RI.store.set('con.rtcat', Object.keys(C.CATALOG).reduce(function(o, k){ var c = cat(k); o[k] = [c[1], C.compOf(k), c[3] || '', c[0] || '', guide(k) ? 1 : 0]; return o; }, {}));
   var compGroups = function(items){
     var gs = C.COMPONENTS.map(function(c){ return {c:c, rows:[]}; }), other = {c:['', 'Other'], rows:[]};
     items.forEach(function(it, i){ var k = C.compOf(it.k), g = gs.filter(function(x){ return x.c[0] === k; })[0] || other; g.rows.push({it:it, i:i}); });
@@ -90,11 +93,19 @@
   });
   C.APPLY.templates = function(d){
     var t = C.get('rtpl', {}), x = t[d.ref]; if(!x || !d.after || !d.after.items) return;
-    x.hist = (x.hist || []).concat([{v:x.v, at:x.at, by:x.by, note:x.note, why:x.why, items:x.items}]);
+    if(x.isNew) delete x.isNew;   /* a new room template (v3) goes live as version 1, with no older version to keep */
+    else x.hist = (x.hist || []).concat([{v:x.v, at:x.at, by:x.by, note:x.note, why:x.why, items:x.items}]);
     x.items = d.after.items; x.v++; x.at = Date.now(); x.by = d.by || 'Sam'; x.note = d.summary || ''; x.why = d.why || '';
     C.set('rtpl', t);
   };
-  C.BEFORE.templates = function(d){ var x = (C.get('rtpl', {}) || {})[d.ref]; return x ? {v:x.v, before:{items:C.copy(x.items)}} : null; };
+  C.BEFORE.templates = function(d){ var x = (C.get('rtpl', {}) || {})[d.ref]; return x && !x.isNew ? {v:x.v, before:{items:C.copy(x.items)}} : null; };
+  /* A new room template that is discarded before it was ever published goes away with its draft (v3) */
+  var discard0 = C.discard;
+  C.discard = function(id, note){
+    var d = C.drafts().filter(function(x){ return x.id === id; })[0];
+    discard0(id, note);
+    if(d && d.area === 'templates' && d.isNew){ var t = C.get('rtpl', {}); if(t[d.ref] && t[d.ref].isNew){ delete t[d.ref]; C.set('rtpl', t); } }
+  };
   var countText = function(it){
     if(guide(it.k)) return '<span class="lb lb-guide">Guidance only</span>';
     if(it.lo == null) return '<span class="lb lb-unset">Not set</span>';
@@ -192,14 +203,15 @@
     var ds = C.drafts(), old = ds.filter(function(d){ return d.area === 'templates' && d.status === 'queued' && !(d.after && d.after.items); });
     if(old.length){ old.forEach(function(d){ d.status = 'discarded'; d.doneAt = Date.now(); d.doneBy = 'Prototype update'; d.note = 'Saved in an older template format'; }); C.set('drafts', ds); }
     view.innerHTML = C.page({kicker:'Rulebook', title:'Room templates', sub:'The standard contents of each room type, so nobody types the obvious. The photos confirm what is really there.',
-      actions:RI.v3 && C.csv ? '<button type="button" class="btn btn-secondary" id="rt-exp">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' + (canEdit ? '<button type="button" class="btn btn-secondary" id="rt-imp">' + RI.icon('upload', 'i-sm') + 'Import CSV</button>' : '') : '',
+      actions:RI.v3 && C.csv ? '<button type="button" class="btn btn-secondary" id="rt-exp">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' + (canEdit ? '<button type="button" class="btn btn-secondary" id="rt-imp">' + RI.icon('upload', 'i-sm') + 'Import CSV</button>' : '') +
+        (C.me().sam ? '<button type="button" class="btn btn-primary" id="rt-new">' + RI.icon('plus', 'i-sm') + 'New room template</button>' : '') : '',
       body:'<div class="c-split rt-split' + (stepIn ? ' in' : '') + '" id="rt-split"><aside class="c-list" aria-label="Room types">' + C.search('rt-q', 'Find a room type', '') + '<div id="rt-list"></div></aside><section class="c-detail" id="rt-detail" aria-live="polite"></section></div>'});
     function list(){
       var v = q.toLowerCase();
       doc.getElementById('rt-list').innerHTML = LEVELS.map(function(L){
         var ks = keys.filter(function(k){ return all[k].level === L[0] && (!v || all[k].name.toLowerCase().indexOf(v) > -1); }); if(!ks.length) return '';
         return '<p class="c-list-g">' + L[1] + '</p>' + ks.map(function(k){ var t = all[k], dr = C.draftFor('templates', k);
-          return '<button type="button" class="c-li' + (k === cur ? ' on' : '') + '" data-k="' + k + '"><span><b>' + t.name + '</b><small>' + (t.items.length ? (RI.v3 ? pl(compGroups(t.items).length, 'component') + ' · ' + pl(t.items.length, 'item') : t.items.length + ' items') + ' · v' + t.v : 'No template yet') + '</small></span>' + (dr ? C.lbl('queued') : '') + '</button>'; }).join('');
+          return '<button type="button" class="c-li' + (k === cur ? ' on' : '') + '" data-k="' + k + '"><span><b>' + t.name + '</b><small>' + (t.isNew ? 'New · ' + pl(t.items.length, 'item') + ' · not published yet' : t.items.length ? (RI.v3 ? pl(compGroups(t.items).length, 'component') + ' · ' + pl(t.items.length, 'item') : t.items.length + ' items') + ' · v' + t.v : 'No template yet') + '</small></span>' + (dr ? C.lbl('queued') : '') + '</button>'; }).join('');
       }).join('') || '<p class="ct-none">No room type matches.</p>';
     }
     function detail(){
@@ -237,7 +249,7 @@
       el.innerHTML = '<button type="button" class="c-back rt-back" id="rt-back">' + RI.icon('arrow','i-sm flip') + 'All room types</button>' +
         C.draftBar('templates', cur) +
         (changes.length ? '<ul class="rt-diff" aria-label="What the queued draft changes">' + changes.map(function(c){ return '<li><span class="lb lb-off">' + c[0] + '</span>' + RI.esc(c[1]) + '</li>'; }).join('') + '</ul>' : '') +
-        '<header class="c-dhead"><div><p class="c-kicker">' + lvl + '</p><h2>' + t.name + '</h2><p class="c-sub">Version ' + t.v + ', published ' + C.ago(t.at) + ' by ' + RI.esc(t.by || 'Sam') + '. ' + items.length + ' items' + (nGuide ? ', ' + nGuide + ' of them guidance only' : '') + '.</p></div>' + '<div class="rt-hact">' + (dirty ? C.lbl('draft', 'not saved') : C.lbl('published')) + (canEdit && !ed ? '<button type="button" class="btn btn-secondary btn-sm" id="rt-edit">' + RI.icon('tool','i-sm') + 'Edit template</button>' : '') + (ed && !dirty ? '<button type="button" class="btn btn-secondary btn-sm" id="rt-done">Done</button>' : '') + '</div></header>' +
+        '<header class="c-dhead"><div><p class="c-kicker">' + lvl + '</p><h2>' + t.name + '</h2><p class="c-sub">' + (t.isNew ? 'New room template, not published yet. Made ' + C.ago(t.at) + ' by ' + RI.esc(t.by || 'Sam') + '. ' : 'Version ' + t.v + ', published ' + C.ago(t.at) + ' by ' + RI.esc(t.by || 'Sam') + '. ') + items.length + ' items' + (nGuide ? ', ' + nGuide + ' of them guidance only' : '') + '.</p></div>' + '<div class="rt-hact">' + (dirty ? C.lbl('draft', 'not saved') : t.isNew ? C.lbl('draft', 'not published') : C.lbl('published')) + (canEdit && !ed ? '<button type="button" class="btn btn-secondary btn-sm" id="rt-edit">' + RI.icon('tool','i-sm') + 'Edit template</button>' : '') + (ed && !dirty ? '<button type="button" class="btn btn-secondary btn-sm" id="rt-done">Done</button>' : '') + '</div></header>' +
         (items.length ? RI.v3 ? grouped() : C.table({cls:'rt-tbl', cols:[{label:'Component'}, {label:'Work type'}, {label:'Usual count'}, {label:'Unit'}].concat(ed ? [{label:''}] : []), rows:items.map(function(it, i){ var c = cat(it.k);
           return {attr:guide(it.k) ? 'class="rt-guide"' : '', cells:[cmpCell(it), '<span class="rt-wt"><code>' + c[2] + '</code>' + (C.WORK[c[2]] || '') + '</span>', cntCell(it, i), unitCell(it)].concat(ed ? [rmCell(it, i)] : [])}; })}) :
           '<div class="c-empty">' + RI.icon('ruler') + '<p>' + (t.level === 'exterior' || cur === 'other' ? (RI.v3 ? 'No component' : 'No work type') + ' in Sam\'s guide covers this room type yet.' : 'This room type has no template yet.') + ' Its photos are kept and read; nothing in it is priced until ' + (RI.v3 ? 'items' : 'components') + ' are added and published.</p></div>') +
@@ -247,10 +259,10 @@
             return '<optgroup label="' + o[0] + '">' + opts.map(function(k){ var c = cat(k); return '<option value="' + k + '">' + (c[0] ? c[0] + ' · ' : '') + c[1] + (guide(k) ? ' (guidance only)' : '') + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></label></div>' +
           (dirty ? C.saveBar('rt') : '')
           : canEdit ? '' : C.note('You can read templates. Editing them needs rulebook.edit, which Sam grants.', 'lock')) +
-        '<section class="rt-hist" aria-labelledby="rt-hist-h"><h3 id="rt-hist-h">Versions</h3><p class="small muted">Nothing is overwritten. Every published change is a new version, and old runs keep the version they were made with.</p><ol>' +
+        (t.isNew ? '' : '<section class="rt-hist" aria-labelledby="rt-hist-h"><h3 id="rt-hist-h">Versions</h3><p class="small muted">Nothing is overwritten. Every published change is a new version, and old runs keep the version they were made with.</p><ol>' +
           [{v:t.v, at:t.at, by:t.by, note:t.note, why:t.why, items:t.items, cur:true}].concat((t.hist || []).slice().reverse()).map(function(h){
             return '<li><span class="rt-v">v' + h.v + '</span><span class="rt-hb"><b>' + RI.esc(h.note || 'No note') + '</b><small>' + (h.cur ? 'In use · ' : '') + 'Published ' + C.date(h.at) + ' by ' + RI.esc(h.by || 'Sam') + (h.why ? ' · Why: ' + RI.esc(h.why) : '') + '</small></span>' + (h.cur ? C.lbl('published') : '<button type="button" class="linkbtn small" data-hv="' + h.v + '">View</button>') + '</li>';
-          }).join('') + '</ol></section>';
+          }).join('') + '</ol></section>');
       RI.fillIcons(el);
     }
     function showVersion(v){
@@ -281,7 +293,7 @@
         var ch = diff(all[cur].items, edit), sum = ch.length ? ch.map(function(c){ return c[0] + ' ' + c[1].charAt(0).toLowerCase() + c[1].slice(1); }).join('; ') : 'No change';
         if(!ch.length){ edit = null; detail(); RI.toast('Nothing changed, so there is nothing to save.'); return; }
         C.askWhy('Room template: ' + all[cur].name, sum, function(why){
-          C.addDraft({area:'templates', ref:cur, title:'Room template: ' + all[cur].name, summary:sum, after:{items:edit}, why:why});
+          C.addDraft({area:'templates', ref:cur, isNew:!!all[cur].isNew || undefined, title:(all[cur].isNew ? 'New room template: ' : 'Room template: ') + all[cur].name, summary:sum, after:{items:edit}, why:why});
           edit = null; editing = false; RI.toast('Saved as a draft. It waits in the publish queue.', 'check'); C.render();
         });
       }
@@ -299,6 +311,39 @@
         if(edit){ RI.toast('Save or undo your changes first.', 'warn'); return; }
         C.csv.importDialog({title:'Import room templates', read:tplRead, save:tplSave, count:tplCount, exportCsv:tplExport, done:function(){ C.render(); },
           help:'One row is one item in one room. A row with a Room and Item that are here changes its usual count; an item the room does not have yet is added. Items not in the file stay: take one out with Edit in its room. Each room that changes is one draft. <button type="button" class="linkbtn" data-cio-export>Export the templates</button> to start from the right columns.'}); }); }
+    /* v3: Sam adds a room template (user, Dec 11; mockups/room-template-add): a name, where it is, and a copy of
+       another template or empty. It is made as a draft and waits in the publish queue like every template change;
+       discarded there before it was ever published, it goes away (C.discard above) */
+    var nb = view.querySelector('#rt-new');
+    if(nb) nb.addEventListener('click', function(){
+      if(edit){ RI.toast('Save or undo your changes first.', 'warn'); return; }
+      var lvName = function(l){ return (LEVELS.filter(function(L){ return L[0] === l; })[0] || LEVELS[0])[1]; };
+      var opts = LEVELS.map(function(L){ var ks = keys.filter(function(k){ return all[k].level === L[0] && all[k].items.length; });
+        return ks.length ? '<optgroup label="' + L[1] + '">' + ks.map(function(k){ return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + RI.esc(all[k].name) + '</option>'; }).join('') + '</optgroup>' : ''; }).join('');
+      var d = C.dialog('New room template', '<form class="ax-scroll pf" id="rt-nf" novalidate>' +
+        '<div class="field"><label for="rt-nn">Room name</label><input class="input" id="rt-nn" autocomplete="off" maxlength="40" aria-describedby="rt-nn-e rt-nn-h"><span class="err" id="rt-nn-e"></span><span class="help" id="rt-nn-h">What the homeowner sees, for example "Wine cellar" or "Butler\'s pantry".</span></div>' +
+        '<div class="field"><span class="flabel" id="rt-nl-l">Where it is</span><div class="fo-seg" role="radiogroup" aria-labelledby="rt-nl-l">' + LEVELS.map(function(L){ return '<label class="fo-sg"><input type="radio" name="rt-nl" value="' + L[0] + '"' + (L[0] === ((all[cur] || {}).level || 'above') ? ' checked' : '') + '><span class="fo-sg-n">' + L[1] + '</span></label>'; }).join('') + '</div></div>' +
+        '<div class="field"><span class="flabel" id="rt-ns-l">Start from</span><div class="rt-src" role="radiogroup" aria-labelledby="rt-ns-l">' +
+          '<label class="asm-opt"><input type="radio" name="rt-ns" value="copy" checked><span class="asm-opt-b"><b>A copy of another room template</b><small>Its items and usual counts, ready to change</small><span class="c-select rt-src-sel"><span class="sr">Copy from</span><select id="rt-nc">' + opts + '</select></span></span></label>' +
+          '<label class="asm-opt"><input type="radio" name="rt-ns" value="empty"><span class="asm-opt-b"><b>Empty</b><small>Add every item yourself</small></span></label></div></div>' +
+        '</form><div class="ax-foot pf-foot"><p class="pf-fn">' + RI.icon('info', 'i-sm') + '<span>Saved as a draft. It reaches homeowners only when you publish it.</span></p><div class="ax-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" form="rt-nf" class="btn btn-primary">Make the template</button></div></div>');
+      d.classList.add('dlg-drawer'); RI.fillIcons(d);
+      var nn = d.querySelector('#rt-nn'), nc = d.querySelector('#rt-nc'); nn.focus();
+      nc.addEventListener('change', function(){ d.querySelector('input[name="rt-ns"][value="copy"]').checked = true; });
+      nn.addEventListener('input', function(){ nn.closest('.field').classList.remove('invalid'); nn.removeAttribute('aria-invalid'); });
+      d.querySelector('#rt-nf').addEventListener('submit', function(e){ e.preventDefault();
+        var name = nn.value.trim().replace(/\s+/g, ' '), fld = nn.closest('.field'), er = d.querySelector('#rt-nn-e');
+        var taken = keys.filter(function(k){ return all[k].name.toLowerCase() === name.toLowerCase(); })[0];
+        if(!name || taken){ fld.classList.add('invalid'); nn.setAttribute('aria-invalid', 'true'); er.textContent = name ? 'There is already a room template called ' + all[taken].name + '.' : 'Give the room a name.'; nn.focus(); return; }
+        var level = (d.querySelector('input[name="rt-nl"]:checked') || {}).value || 'above', copy = d.querySelector('input[name="rt-ns"]:checked').value === 'copy', from = copy ? all[nc.value] : null;
+        var key = 'x-' + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'room') + '-' + Date.now().toString(36).slice(-4);
+        var items = from ? from.items.map(function(x){ return Object.assign({}, x); }) : [];
+        var t = C.get('rtpl', {}); t[key] = {name:name, level:level, items:items, v:0, isNew:true, at:Date.now(), by:C.me().name, note:'', hist:[]}; C.set('rtpl', t);
+        C.addDraft({area:'templates', ref:key, isNew:true, title:'New room template: ' + name, summary:'New room type, ' + lvName(level).toLowerCase() + ', ' + (from ? 'a copy of ' + from.name + ' (' + pl(items.length, 'item') + ')' : 'empty'), after:{items:C.copy(items)}, why:''});
+        d.close(); RI.toast(name + ' is made as a draft. Change its items here, then publish it from the queue.', 'check');
+        C.go('#/room-templates?room=' + key);
+      });
+    });
     list(); detail();
   }, {nav:'templates', perm:'rulebook.view'});
 })();
