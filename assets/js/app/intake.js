@@ -1027,7 +1027,7 @@
         doors:[[it.n, '{q}', 'prod'], ['Hinges and handle', 'one set per door', 'mat']],
         elec:light ? [[it.n, '{q}', 'prod'], ['Mounting kit and wire nuts', 'in the job', 'mat']]
           : [['Device and cover plate', '{q}', 'prod']]
-      })[it.comp] || [[it.n, '{q}', 'prod'], ['Fittings and materials that go with it', 'in the job', 'mat']];
+      })[it.k || it.comp] || [[it.n, '{q}', 'prod'], ['Fittings and materials that go with it', 'in the job', 'mat']];   /* it.k: the kind of work, in ?v=3 */
     }
     function ckAmt(a, it){
       var q = it.q, qt = q == null ? '' : A.Find.qtyText(q, it.u) + (it.u ? '' : ' each');
@@ -1149,9 +1149,9 @@
     function ckLib(v){
       var have = {}; v.items.forEach(function(it){ have[it.n.toLowerCase()] = 1; });
       return A.Find.COMP.map(function(c){
-        var names = [];
-        Object.keys(A.Find.TPL).forEach(function(t){ A.Find.TPL[t].forEach(function(row){ if(row[1] === c.k && names.indexOf(row[2]) < 0) names.push(row[2]); }); });
-        (LIB_EXTRA[c.k] || []).forEach(function(n){ if(names.indexOf(n) < 0) names.push(n); });
+        /* ?v=3: Sam's components, and the assemblies in them (findings.js libNames) */
+        var names = A.Find.libNames(c.k);
+        Object.keys(LIB_EXTRA).forEach(function(o){ if(A.Find.group(o) === c.k) LIB_EXTRA[o].forEach(function(n){ if(names.indexOf(n) < 0) names.push(n); }); });
         return {c:c, names:names.filter(function(n){ return !have[n.toLowerCase()]; })};
       }).filter(function(g){ return g.names.length; });
     }
