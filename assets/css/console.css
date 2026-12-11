@@ -4725,6 +4725,8 @@ dialog.dlg.asm-pdlg{width:min(640px,calc(100vw - 32px))}
 }
 @container (min-width:860px){
   .th-grid{grid-template-columns:minmax(0,1fr) 340px}
+  /* The preview column runs the full height of the form, so the preview stays in view while the settings scroll (user, Dec 11) */
+  .th-side{align-self:stretch}
   .th-sticky{position:sticky;top:84px}
 }
 @container (min-width:1100px){
