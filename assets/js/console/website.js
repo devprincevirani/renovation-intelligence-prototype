@@ -473,7 +473,7 @@
     /* Option A (user, Dec 10, picked from mockups/brand-page-redesign): the themes on top, the rest in four tabs, the
        preview beside the form with New / In use now, contrast as one line (See all) and flagged at its own field.
        Phone and tablet: a bar at the bottom opens the preview in a sheet */
-    var TABS = [['logo', 'Logo and icon'], ['colors', 'Colours'], ['fonts', 'Fonts'], ['tags', 'Tag colours']], tab = 'colors', bs;
+    var TABS = [['logo', 'Logo and icon', 'image'], ['colors', 'Colours', 'palette'], ['fonts', 'Fonts', 'type'], ['tags', 'Tag colours', 'tag']], tab = 'logo', bs;   /* the first tab, Logo and icon, opens first (user, Dec 10) */
     /* Your own themes (user, Dec 10, approved from mockups/custom-themes). con.themes holds them; con.themeId says which
        card is in use; con.theme stays the look in use (site.js). Ready-made themes never change: the first change to one
        asks to make a theme of your own. "p:key" is a ready-made theme, "c:id" one of yours */
@@ -512,23 +512,20 @@
         '</span><span class="th-pre-foot"><span class="th-pre-n">' + esc(name) + '</span><span class="th-pre-st"></span></span></button>';
     }
     function pane(id, help, lastHtml, body){ return '<div class="th-pane" role="tabpanel" id="th-pan-' + id + '" aria-labelledby="th-tab-' + id + '" tabindex="0"' + (id === tab ? '' : ' hidden') + '><div class="th-ph"><p>' + help + '</p>' + (lastHtml || '') + '</div>' + body + '</div>'; }
+    /* Logo and icon: three columns, Logo, On dark bars, Browser icon (user, Dec 10, approved from mockups/logo-tab-options-v7).
+       Each heading has an info tooltip (where it shows, the file rules) and Default or Yours. Under it an upload box
+       (click or drop); once uploaded, the picture in a frame with 3 px of its background and a bin on the corner that
+       removes it, so the upload box comes back */
     function logoPane(){
-      return '<div class="th-lg"><div class="th-lgs"><div class="th-lgt"><span><b>Logo</b><small>At the top and bottom of every page, in the app and in this console.</small></span></div>' +
-          '<div class="th-lgn"><label for="th-lg-name">Company name</label><input class="input" id="th-lg-name" maxlength="40" autocomplete="off" value="' + esc(bs.logo.name) + '"><small id="th-lg-hint"></small></div>' +
-          '<div id="th-lg-up"></div>' +
-          '<div class="th-lgpv"><div><span class="th-cap">On light pages</span><div class="th-lgbar" id="th-lg-pl"></div></div><div><span class="th-cap">On dark bars</span><div class="th-lgbar th-dk" id="th-lg-pd"></div></div></div></div>' +
-        '<div class="th-lgs"><div class="th-lgt"><span><b>Browser icon</b><small>The small picture in the browser tab, in bookmarks and on a phone\'s home screen.</small></span></div>' +
-          '<div id="th-ic-up"></div>' +
-          '<div class="th-icpv"><div><span class="th-cap">Browser tab</span><div class="th-btab" aria-hidden="true"><span class="th-btab-on"><img id="th-ic-t" alt="" width="16" height="16"><span id="th-ic-tn"></span></span><span class="th-btab-off"><i></i>New tab</span></div>' +
-            '<div class="th-icsz" aria-hidden="true"><span><img id="th-ic-16" alt="" width="16" height="16">16</span><span><img id="th-ic-32" alt="" width="32" height="32">32</span><span><img id="th-ic-180" alt="" width="48" height="48">180, phones</span></div></div>' +
-          '<div><span class="th-cap">Phone home screen</span><div class="th-home" aria-hidden="true"><img id="th-ic-h" alt="" width="56" height="56"><span id="th-ic-hn"></span></div></div></div></div></div>';
-    }
-    function slot(key, title, rule, src, dark){
-      var id = 'th-f-' + key;
-      return '<div class="th-up' + (src ? ' has' : '') + (dark && src ? ' th-up-dk' : '') + '"><b>' + title + '</b>' +
-        (src ? '<span class="th-upr"><img src="' + esc(src) + '" alt=""><label class="th-upa" for="' + id + '">Replace</label><button type="button" class="th-upa" data-rm="' + key + '">Remove</button></span>'
-          : '<label class="btn btn-secondary btn-sm th-upb" for="' + id + '">' + RI.icon('upload', 'i-sm') + 'Choose a file</label>') +
-        '<small>' + rule + '</small><input type="file" class="th-file" id="' + id + '" data-up="' + key + '" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg" aria-label="' + esc(title) + ', choose a file"></div>';
+      var col = function(id, title, tip, file){ return '<div class="th-lcol"><div class="th-lch"><b>' + title + '</b>' + info(title, tip) + '<span id="th-' + id + '-st"></span></div><div id="th-' + id + '-box"></div>' +
+        '<input type="file" class="th-file" id="th-f-' + file + '" data-up="' + file + '" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg" aria-label="' + esc(title) + ', upload a file"></div>'; };
+      return '<div class="th-lg">' +
+        '<div class="th-lname"><label for="th-lg-name">Company name</label><input class="input" id="th-lg-name" maxlength="40" autocomplete="off" value="' + esc(bs.logo.name) + '"><small id="th-lg-hint"></small></div>' +
+        '<div class="th-lcols" id="th-lcols">' +
+          col('lg', 'Logo', 'On light pages: sign in and checkout. SVG or PNG with a see-through background, under 300 KB.', 'lg-img') +
+          col('dk', 'On dark bars', 'The top bar, footer and app. A white or light version of your logo; until you add one, your logo sits on a white patch there.', 'lg-dark') +
+          col('ic', 'Browser icon', 'The browser tab, bookmarks and a phone\'s home screen. Square, 512 px or more.', 'ic-img') +
+        '</div></div>';
     }
     function draw(){
       sv = saved(); bs = RI.brand(); useKey = inUseKey(); if(!sel || !themeOf(sel)) sel = useKey;
@@ -541,7 +538,7 @@
             '<p class="th-grp">Ready-made <small>stay as they are</small></p><div class="th-presets" role="group" aria-label="Ready-made themes">' + THEMES.map(function(p){ return themeCard('p:' + p[0], p[1], p[2], RI.themeMerge(p[3])); }).join('') + '</div>' +
             '<p class="th-grp">Your themes <small>made by your team, change them any time</small></p><div class="th-presets th-own" id="th-own" role="group" aria-label="Your themes"></div>') +
           '<section class="c-card th-card th-tabcard" aria-label="Brand settings"><div class="th-ed" id="th-ed"></div><div class="th-tabs" role="tablist" aria-label="Brand settings">' + TABS.map(function(x){ var on = x[0] === tab;
-            return '<button type="button" role="tab" class="th-tab" id="th-tab-' + x[0] + '" aria-controls="th-pan-' + x[0] + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '">' + x[1] +
+            return '<button type="button" role="tab" class="th-tab" id="th-tab-' + x[0] + '" aria-controls="th-pan-' + x[0] + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '">' + RI.icon(x[2], 'i-sm') + x[1] +
               (x[0] === 'colors' ? '<span class="th-tdots" id="th-tdots" aria-hidden="true"></span>' : '') + '<span class="th-tw" id="th-tw-' + x[0] + '" hidden>' + RI.icon('warn', 'i-sm') + '<span class="th-sr">, a contrast check fails here</span></span></button>'; }).join('') + '</div>' +
             pane('logo', 'The logo and the browser icon. Changes wait for Save like the colours.', last(/^(Logo|Company name|Browser icon)/), logoPane()) +
             pane('colors', 'Sam\'s five colours. The shades that come from each (hover, pressed, soft surfaces) are worked out for you.', last(/^(Main colour|Highlight colour|Page background|Text colour|Lines and borders|Deep Forest|Bronze|Soft Ivory|Charcoal|Warm Stone):/),
@@ -608,12 +605,8 @@
         tl.removeAttribute('style'); Object.keys(v).forEach(function(k){ tl.style.setProperty(k, v[k]); });
         tl.style.setProperty('--th-bad', t.tags.bad[0]); tl.style.setProperty('--th-bad-bg', t.tags.bad[1]);
         $('th-tlogo').innerHTML = RI.logoHTML(false, '', b);
-        var lg = 'background:' + t.colors.ivory + ';color:' + t.colors.charcoal + ';border-color:' + t.colors.stone + ';font-family:' + RI.fontStack(t.fonts.display);
-        $('th-lg-pl').style.cssText = lg; $('th-lg-pl').innerHTML = RI.logoHTML(false, '', b);
-        $('th-lg-pd').style.cssText = 'background:' + t.colors.forest + ';border-color:' + t.colors.forest + ';font-family:' + RI.fontStack(t.fonts.display); $('th-lg-pd').innerHTML = RI.logoHTML(true, '', b);
-        var f = RI.faviconHref(t.colors.forest, b), nm = RI.logoName(b);
-        ['th-ic-t', 'th-ic-16', 'th-ic-32', 'th-ic-180', 'th-ic-h'].forEach(function(id){ if($(id).getAttribute('src') !== f) $(id).src = f; });
-        $('th-ic-tn').textContent = nm; $('th-ic-hn').textContent = nm.split(' ')[0];
+        /* the upload frames take the page and dark-bar colours of the theme on the preview */
+        $('th-lcols').style.cssText = '--lf-page:' + v['--page'] + ';--lf-dark:' + v['--inverse'];
       }
       /* The form side always shows the form: font specimens, tag chips, the colour dots, the field warnings */
       function formSide(t, ck){
@@ -648,8 +641,11 @@
         });
         $('th-mname').textContent = nameOf(sel);
         var own = sel.indexOf('c:') === 0, st = sel === useKey ? '<span class="lb lb-pub">In use</span>' : '<span class="lb lb-off">On the preview</span>';
-        $('th-ed').innerHTML = own ? '<span class="th-ed-n">Editing <b>' + esc(nameOf(sel)) + '</b>' + st + '</span><span class="th-ed-a"><button type="button" data-ed="rename">Rename</button><button type="button" data-ed="dup">Duplicate</button><button type="button" data-ed="del" class="th-ed-del">Delete</button></span>'
+        /* One clear "Theme options" button in the Editing line opens Rename, Duplicate and Delete (user, Dec 10: "put it where it
+           was, as a button people notice") */
+        var edHtml = own ? '<span class="th-ed-n">Editing <b>' + esc(nameOf(sel)) + '</b>' + st + '</span><button type="button" class="btn btn-secondary btn-sm th-optbtn" data-menu="' + esc(sel) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Theme options for ' + esc(nameOf(sel)) + '">' + RI.icon('sliders', 'i-sm') + 'Theme options' + RI.icon('chev', 'i-sm') + '</button>'
           : '<span class="th-ed-n">Showing <b>' + esc(nameOf(sel)) + '</b>' + st + '</span><small>A ready-made theme. Change anything and we make a new theme of your own.</small>';
+        if($('th-ed').getAttribute('data-h') !== edHtml){ if(openMenu) closeMenu(false); $('th-ed').innerHTML = edHtml; $('th-ed').setAttribute('data-h', edHtml); RI.fillIcons($('th-ed')); }
       }
       /* A change to a ready-made theme: make a theme of your own, or undo the change */
       function maybeAsk(el){
@@ -665,23 +661,47 @@
         d.querySelector('#th-nt-ok').addEventListener('click', ok);
         inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ok(); } });
       }
+      /* The ⋯ menu: opens under its button; arrows move, Escape or a click elsewhere closes it, focus goes back to ⋯ */
+      var openMenu = null;
+      function closeMenu(back){
+        if(!openMenu) return; var m = openMenu; openMenu = null;
+        m.btn.setAttribute('aria-expanded', 'false'); m.el.remove(); doc.removeEventListener('click', m.out, true);
+        if(back) m.btn.focus();
+      }
+      function menu(btn){
+        var key = btn.getAttribute('data-menu'), was = openMenu && openMenu.btn === btn; closeMenu(false); if(was) return;
+        var el = doc.createElement('div'); el.className = 'th-menu'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', btn.getAttribute('aria-label'));
+        el.innerHTML = [['rename', 'pencil', 'Rename'], ['dup', 'copy', 'Duplicate'], ['del', 'trash', 'Delete']].map(function(x){ return (x[0] === 'del' ? '<hr>' : '') + '<button type="button" role="menuitem" tabindex="-1" data-ed="' + x[0] + '"' + (x[0] === 'del' ? ' class="th-menu-del"' : '') + '>' + RI.icon(x[1], 'i-sm') + x[2] + '</button>'; }).join('');
+        btn.parentNode.appendChild(el); RI.fillIcons(el); btn.setAttribute('aria-expanded', 'true');
+        var items = [].slice.call(el.querySelectorAll('[role="menuitem"]')); items[0].focus();
+        var out = function(e){ if(!el.contains(e.target) && e.target.closest('[data-menu]') !== btn) closeMenu(false); };
+        openMenu = {btn:btn, el:el, out:out}; doc.addEventListener('click', out, true);
+        el.addEventListener('keydown', function(e){
+          var i = items.indexOf(doc.activeElement);
+          if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+          else if(e.key === 'Home' || e.key === 'End'){ e.preventDefault(); items[e.key === 'Home' ? 0 : items.length - 1].focus(); }
+          else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+          else if(e.key === 'Tab') closeMenu(false);
+        });
+        el.addEventListener('click', function(e){ var b = e.target.closest('[data-ed]'); if(!b) return; e.stopPropagation(); closeMenu(true); edit(b.getAttribute('data-ed'), key); });
+      }
       /* Switching away from unsaved edits asks first */
       function leave(go){ if(!dirty()) return go(); C.confirm('Leave your changes?', 'The changes to ' + esc(nameOf(sel)) + ' are not saved yet. Leave them and switch?', 'Leave them', go); }
       function pick(key){ sel = key; setForm(themeOf(key)); var nb = form.querySelector('[data-theme="' + key + '"]'); if(nb) nb.focus(); }
-      function edit(kind){
-        var c = findCustom(sel); if(!c) return;
+      function edit(kind, key){
+        key = key || sel; var c = findCustom(key); if(!c) return;
         if(kind === 'rename'){
           var d = C.dialog('Rename the theme', '<div class="field"><label for="th-rn-n">Name</label><input class="input" id="th-rn-n" maxlength="40" autocomplete="off" value="' + esc(c.name) + '"></div><div class="cta-row th-nt-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" id="th-rn-ok">Rename</button></div>');
           var inp = d.querySelector('#th-rn-n'); inp.focus(); inp.select();
-          var go = function(){ var nm = inp.value.trim(); if(!nm){ RI.form.setInvalid(inp, 'Give the theme a name.'); return; } var all = customs(); all.forEach(function(x){ if('c:' + x.id === sel) x.name = nm; }); C.set('themes', all); C.log('Theme renamed', c.name + ' → ' + nm, '', 'website'); d.close(); drawOwn(); sync(); };
+          var go = function(){ var nm = inp.value.trim(); if(!nm){ RI.form.setInvalid(inp, 'Give the theme a name.'); return; } var all = customs(); all.forEach(function(x){ if('c:' + x.id === key) x.name = nm; }); C.set('themes', all); C.log('Theme renamed', c.name + ' → ' + nm, '', 'website'); d.close(); drawOwn(); sync(); };
           d.querySelector('#th-rn-ok').addEventListener('click', go); inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); go(); } });
         }
-        if(kind === 'dup'){ var nm = c.name + ' copy'; sel = addTheme(nm, now()); drawOwn(); pick(sel); RI.toast(nm + ' is made.', 'check'); }
+        if(kind === 'dup'){ var nm = c.name + ' copy', from = key === sel ? now() : RI.themeMerge(c.t); leave(function(){ sel = addTheme(nm, from); drawOwn(); pick(sel); RI.toast(nm + ' is made.', 'check'); }); }
         if(kind === 'del'){
-          if(sel === useKey){ RI.toast(c.name + ' is in use. Put another theme in use first, then delete it.', 'warn'); return; }
+          if(key === useKey){ RI.toast(c.name + ' is in use. Put another theme in use first, then delete it.', 'warn'); return; }
           C.confirm('Delete ' + esc(c.name) + '?', 'It is deleted for your whole team. This cannot be undone.', 'Delete', function(){
-            C.set('themes', customs().filter(function(x){ return 'c:' + x.id !== sel; })); C.log('Theme deleted', c.name, '', 'website');
-            drawOwn(); pick(useKey); RI.toast(c.name + ' is deleted.', 'check');
+            C.set('themes', customs().filter(function(x){ return 'c:' + x.id !== key; })); C.log('Theme deleted', c.name, '', 'website');
+            drawOwn(); if(key === sel) pick(useKey); else sync(); RI.toast(c.name + ' is deleted.', 'check');
           }, true);
         }
       }
@@ -705,15 +725,37 @@
       }
       /* Logo and icon: the mode switches, the upload boxes (a file, or Replace and Remove) */
       function drawLogo(){
-        /* One screen (user, Dec 10: "do not make this confusing"): the name, and an optional upload. A logo that is
-           uploaded is used; without one the house icon and the name show. The same for the browser icon */
-        $('th-lg-hint').textContent = bn.logo.img ? 'Your logo shows on the page; the name is read out to screen readers.' : 'Shown beside the house icon.';
-        $('th-lg-up').innerHTML = '<div class="th-ups">' + slot('lg-img', 'Your logo (optional)', 'SVG or PNG with a see-through background, at least 400 px wide, under 300 KB. Without one, the house icon and the name show.', bn.logo.img) +
-          (bn.logo.img ? slot('lg-dark', 'Light version for dark bars (optional)', 'Without one, your logo sits on a small white patch there.', bn.logo.imgDark, true) : '') + '</div>';
-        $('th-ic-up').innerHTML = '<div class="th-ups">' + slot('ic-img', 'Your icon (optional)', 'A square SVG or PNG, at least 512 × 512 px, under 300 KB. Without one, the house icon in the main colour shows.', bn.icon.img) + '</div>';
-        RI.fillIcons($('th-lg-up')); RI.fillIcons($('th-ic-up'));
+        var st = function(own){ return '<span class="th-dot' + (own ? ' own' : '') + '"><i></i>' + (own ? 'Yours' : 'Default') + '</span>'; };
+        var box = function(file, title, sub, off){ return off ? '<div class="th-ubox th-ubox-off"><b>' + RI.icon('upload', 'i-sm') + title + '</b><span>' + sub + '</span></div>'
+          : '<label class="th-ubox" for="th-f-' + file + '" data-drop="' + file + '"><b>' + RI.icon('upload', 'i-sm') + title + '</b><span>' + sub + '</span></label>'; };
+        var pic = function(file, src, cls, what){ return '<div class="th-ufr ' + cls + '" data-drop="' + file + '"><img src="' + esc(src) + '" alt="' + esc(what) + '"><button type="button" class="th-bin" data-rm="' + file + '" aria-label="Remove the ' + esc(what) + '" title="Remove">' + RI.icon('trash', 'i-sm') + '</button></div>'; };
+        var L = !!bn.logo.img, Dk = !!bn.logo.imgDark, I = !!bn.icon.img;
+        $('th-lg-st').innerHTML = st(L); $('th-dk-st').innerHTML = st(Dk); $('th-ic-st').innerHTML = st(I);
+        $('th-lg-hint').textContent = L ? 'Read out to screen readers; your logo shows on the page.' : 'Shown beside the house icon.';
+        $('th-lg-box').innerHTML = L ? pic('lg-img', bn.logo.img, '', 'logo') : box('lg-img', 'Upload logo', 'Click or drop a file');
+        $('th-dk-box').innerHTML = Dk ? pic('lg-dark', bn.logo.imgDark, 'th-ufr-dk', 'logo for dark bars') : box('lg-dark', 'Upload white logo', L ? 'Click or drop a file' : 'Upload a logo first', !L);
+        $('th-ic-box').innerHTML = I ? pic('ic-img', bn.icon.img, 'th-ufr-ic', 'browser icon') : box('ic-img', 'Upload icon', 'Click or drop a file');
+        $('th-f-lg-dark').disabled = !L;
+        RI.fillIcons($('th-lcols'));
       }
       function setImg(key, url){ if(key === 'lg-img'){ bn.logo.img = url; if(!url) bn.logo.imgDark = ''; } else if(key === 'lg-dark') bn.logo.imgDark = url; else bn.icon.img = url; cmp = 'new'; drawLogo(); sync(); }
+      /* A chosen or dropped picture: SVG, PNG or JPG under 300 KB; a size hint when it is small */
+      function readImg(f, key){
+        if(!/^image\/(svg\+xml|png|jpeg)$/.test(f.type)){ RI.toast('Use an SVG, PNG or JPG file.', 'warn'); return; }
+        if(f.size > 300 * 1024){ RI.toast('That file is ' + Math.round(f.size / 1024) + ' KB. Use one under 300 KB.', 'warn'); return; }
+        var r = new FileReader();
+        r.onload = function(){ var url = r.result, im = new Image();
+          im.onload = function(){ var w = im.naturalWidth, h = im.naturalHeight, svg = /svg/.test(f.type);
+            if(!svg && key === 'ic-img' && (Math.abs(w - h) > 2 || w < 512)) RI.toast('Best as a square of at least 512 × 512 px; this one is ' + w + ' × ' + h + '.', 'warn');
+            else if(!svg && key !== 'ic-img' && w < 400) RI.toast('Best at least 400 px wide; this one is ' + w + ' px.', 'warn');
+            setImg(key, url); };
+          im.onerror = function(){ RI.toast('That file could not be read as a picture.', 'warn'); };
+          im.src = url; };
+        r.readAsDataURL(f);
+      }
+      ['dragenter', 'dragover'].forEach(function(ev){ form.addEventListener(ev, function(e){ var z = e.target.closest && e.target.closest('[data-drop]'); if(!z) return; e.preventDefault(); z.classList.add('th-over'); }); });
+      ['dragleave', 'drop'].forEach(function(ev){ form.addEventListener(ev, function(e){ var z = e.target.closest && e.target.closest('[data-drop]'); if(!z) return; e.preventDefault(); z.classList.remove('th-over');
+        if(ev === 'drop' && e.dataTransfer && e.dataTransfer.files[0]) readImg(e.dataTransfer.files[0], z.getAttribute('data-drop')); }); });
       /* swatch and hex in step; a hex that is not a colour is marked until it is */
       form.addEventListener('input', function(e){
         var t = e.target;
@@ -727,27 +769,13 @@
         var t = e.target;
         if(t.classList.contains('th-hex') && !X.ok(t.value.trim())){ t.setAttribute('aria-invalid', 'true'); RI.toast('Use a colour like #203B38.', 'warn'); }
         var up = t.closest('[data-up]');
-        if(up){
-          var f = up.files && up.files[0], key = up.getAttribute('data-up'); if(!f) return;
-          if(!/^image\/(svg\+xml|png|jpeg)$/.test(f.type)){ RI.toast('Use an SVG, PNG or JPG file.', 'warn'); up.value = ''; return; }
-          if(f.size > 300 * 1024){ RI.toast('That file is ' + Math.round(f.size / 1024) + ' KB. Use one under 300 KB.', 'warn'); up.value = ''; return; }
-          var r = new FileReader();
-          r.onload = function(){ var url = r.result, im = new Image();
-            im.onload = function(){ var w = im.naturalWidth, h = im.naturalHeight, svg = /svg/.test(f.type);
-              if(!svg && key === 'ic-img' && (Math.abs(w - h) > 2 || w < 512)) RI.toast('Best as a square of at least 512 × 512 px; this one is ' + w + ' × ' + h + '.', 'warn');
-              else if(!svg && key !== 'ic-img' && w < 400) RI.toast('Best at least 400 px wide; this one is ' + w + ' px.', 'warn');
-              setImg(key, url); var nx = $('th-f-' + key); if(nx) nx.focus(); };
-            im.onerror = function(){ RI.toast('That file could not be read as a picture.', 'warn'); };
-            im.src = url; };
-          r.readAsDataURL(f);
-          return;
-        }
+        if(up){ var f = up.files && up.files[0]; up.value = ''; if(f) readImg(f, up.getAttribute('data-up')); return; }
         sync(); maybeAsk(t);
       });
       function onClick(e){
         var t = e.target;
         if(t.closest('#th-undo')){ sel = null; draw(); return; }
-        var b = t.closest('[data-rm]'); if(b){ var k = b.getAttribute('data-rm'); setImg(k, ''); var nx = $('th-f-' + k); if(nx) nx.focus(); return; }
+        var b = t.closest('[data-rm]'); if(b){ var k = b.getAttribute('data-rm'); setImg(k, ''); var nx = $('th-f-' + k); if(nx) nx.focus(); return; }   /* the upload control of that card (its preview gets the outline) */
         b = t.closest('[data-cmp]'); if(b){ cmp = b.getAttribute('data-cmp'); sync(); return; }
         b = t.closest('[role="tab"]'); if(b){ selTab(b.id.replace('th-tab-', '')); return; }
         if(t.closest('#th-ck-all')){ seeAll(); return; }
@@ -790,7 +818,7 @@
         if(b){ var key = b.getAttribute('data-theme'); if(key === sel && !dirty()) return;
           leave(function(){ pick(key); RI.toast(key === useKey ? nameOf(key) + ' is in use.' : nameOf(key) + ' is on the preview. Save to use it everywhere.', 'check'); }); return; }
         if(e.target.closest('#th-new')){ leave(function(){ var nm = nextName(); sel = addTheme(nm, RI.themeMerge(null)); drawOwn(); pick(sel); RI.toast(nm + ' is a copy of Sam\'s palette. Change what you want, then save.', 'check'); }); return; }
-        var a = e.target.closest('[data-ed]'); if(a) edit(a.getAttribute('data-ed'));
+        var k = e.target.closest('[data-menu]'); if(k){ menu(k); return; }
       });
       form.addEventListener('submit', function(e){
         e.preventDefault();

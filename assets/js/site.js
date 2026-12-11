@@ -226,6 +226,11 @@
 
   /* ---------- Icons: one small hand-drawn set, regular weight ---------- */
   var ICONS = {
+    /* More (⋯): the menu on a theme of your own (Brand and theme, Dec 10) */
+    /* Brand and theme tabs (Dec 10): a paint palette (Colours) and a type mark (Fonts) */
+    palette:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.9-.9 1.4-1.9-.6-1.3.2-2.6 1.6-2.6H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9Z"/><circle cx="7.6" cy="11" r="1.1" fill="currentColor"/><circle cx="10.2" cy="7.4" r="1.1" fill="currentColor"/><circle cx="14.6" cy="7.6" r="1.1" fill="currentColor"/>',
+    type:'<path d="M5 7.5V5h14v2.5"/><path d="M12 5v14"/><path d="M9 19h6"/>',
+    dots:'<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
     /* Account types (console trial invite, Dec 10): a house in the lens (buyer), a for-sale sign (seller),
        a handshake (agent), a hard hat (builder). Homeowner keeps "house", investor keeps "trend" */
     'house-search':'<circle cx="10.5" cy="10.5" r="7"/><path d="M15.6 15.6L21 21"/><path d="M7.2 11.2l3.3-2.9 3.3 2.9"/><path d="M8.3 10.3v3.6h4.4v-3.6"/>',
@@ -276,6 +281,8 @@
     grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
     search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     chev:'<path d="M6 9.5l6 6 6-6"/>',
+    unfold:'<path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/>',   /* open all (Room templates, Dec 10) */
+    fold:'<path d="M7 20l5-5 5 5"/><path d="M7 4l5 5 5-5"/>',     /* close all */
     dot:'<circle cx="12" cy="12" r="3"/>',
     trend:'<path d="M3.5 20h17"/><path d="M5.5 15.5l4.5-5 3.5 3.5 6-7"/><path d="M15 7h4.5v4.5"/>',
     copy:'<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1.5"/><path d="M15.5 8.5V5.5A1.5 1.5 0 0 0 14 4H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3"/>',

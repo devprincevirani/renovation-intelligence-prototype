@@ -180,7 +180,7 @@
   /* One line split into material and labor at one end: the product's price times its quantity is the material, the
      rest of the installed price is the labor. Used by the breakdown card and the PDF report. */
   function split(it, pk, end){
-    var a = it.pk[pk], p = RI.productEnd(it, pk, end), val = end === 'hi' ? a[2] : a[1], mat = p ? Math.min(p.total, val) : 0;
+    var a = it.pk[pk], p = RI.productEnd(it, pk, end), lv = RI.lineVals(it, pk), val = end === 'hi' ? lv[1] : lv[0], mat = p ? Math.min(p.total, val) : 0;
     return {val:val, product:p ? p.name : (a[3] || ''), qty:p ? qtyText(p) : RI.esc(it.qty || ''), material:p ? mat : null, labor:p ? val - mat : null, laborQty:p ? laborText(it, val - mat) : ''};
   }
   function qtyText(p){
@@ -210,13 +210,18 @@
   }
   function buyRow(it, pk, end, o){
     o = o || {};
-    var a = it.pk[pk], p = o.locked ? null : RI.productEnd(it, pk, end), val = end === 'hi' ? a[2] : a[1], prod = p ? Math.min(p.total, val) : 0;
+    var a = it.pk[pk], p = o.locked ? null : RI.productEnd(it, pk, end), lv = RI.lineVals(it, pk), val = end === 'hi' ? lv[1] : lv[0], prod = p ? Math.min(p.total, val) : 0;
+    /* Change product (o.swap): one short row; after a pick it says so, with Change and Undo */
+    var pk0 = o.locked ? null : RI.pickOf(it, pk), PN = {E:'Essential', S:'Standard', P:'Premium'};
+    var swap = o.swap && !o.locked ? '<div class="wb-pk">' + (pk0 ? '<span class="wb-mine">Your pick' + (pk0.pk !== pk ? ', from ' + PN[pk0.pk] : '') + '</span>' : '') +
+      '<button type="button" class="wb-swap" data-swap="' + it.id + '" aria-label="Change ' + RI.esc(partName(it).toLowerCase()) + ': ' + (o.swapN || 0) + ' more ' + ((o.swapN || 0) === 1 ? 'product' : 'products') + ' to choose from">' + RI.icon('refresh', 'i-sm') + (o.swapN || 0) + ' more</button>' +
+      (pk0 ? '<button type="button" class="wb-unpick" data-unpick="' + it.id + '">Undo</button>' : '') + '</div>' : '';
     var how = o.locked ? '' : '<details class="wb-how"><summary><span class="wb-how-l">How this price is made</span><span class="wb-how-s">Price breakdown</span></summary>' + btCard(it, end, a, p, val, prod, o.img) + '</details>';
     var inc = o.sw ? '<label class="switch sw wb-inc"><input type="checkbox" data-id="' + it.id + '"' + (o.off ? '' : ' checked') + '><span class="track"></span><span class="sr">Include ' + RI.esc(partName(it)) + '</span></label>' : '';
     return '<li class="wb-line wb-c' + (o.off ? ' off' : '') + '"' + (o.sw ? ' data-item="' + it.id + '"' : '') + '>' +
       '<span class="wb-th">' + (o.img ? '<img src="' + o.img + '" alt="" decoding="async">' : RI.icon('dot', 'i-lg')) + '</span>' +
       '<div class="wb-main"><div class="wb-top"><b>' + RI.esc(partName(it)) + '</b>' + (o.locked || '<span class="wb-endv' + (how ? ' has-bt' : '') + '">' + RI.money(val) + '</span>') + '</div>' +
-        '<div class="wb-nx">' + changeHtml(it, pk, p) + '</div>' + (how || inc ? '<div class="wb-row' + (inc ? ' has-inc' : '') + '">' + how + inc + '</div>' : '') + '</div></li>';
+        '<div class="wb-nx">' + changeHtml(it, pk, p) + '</div>' + swap + (how || inc ? '<div class="wb-row' + (inc ? ' has-inc' : '') + '">' + how + inc + '</div>' : '') + '</div></li>';
   }
   /* The list's head names the end it shows, with Partial when a line is not priced yet */
   function buysHead(end, show, held){
