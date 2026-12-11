@@ -110,6 +110,81 @@
   };
   var plain = function(it){ return it.lo == null ? 'not set' : String(it.lo); };
 
+  /* ---------- Room templates as a CSV file (user, Dec 11; ?v=3) ----------
+     Export: every item of every room, rooms in the list's order, items by component. Import: Room + Item find the item.
+     Level, Component, Unit, Version and Status are only for reading */
+  var TPL_IO = ['Room', 'Level', 'Component', 'Item', 'Code', 'Usual count', 'Unit', 'Version', 'Status'];
+  var tplISO = function(t){ var d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  var compName = function(k){ var c = C.compOf(k); return (C.COMPONENTS.filter(function(x){ return x[0] === c; })[0] || ['', 'Other'])[1]; };
+  var tplKeys = function(all){ var ks = Object.keys(all); return LEVELS.reduce(function(o, L){ return o.concat(ks.filter(function(k){ return all[k].level === L[0]; })); }, []); };
+  function tplExport(){
+    var all = C.get('rtpl', {}), rows = [TPL_IO], n = 0;
+    tplKeys(all).forEach(function(k){ var t = all[k], lvl = (LEVELS.filter(function(L){ return L[0] === t.level; })[0] || ['', ''])[1], st = C.draftFor('templates', k) ? 'Draft in the queue' : 'Published';
+      compGroups(t.items).forEach(function(g){ g.rows.forEach(function(r){ var it = r.it, c = cat(it.k); n++;
+        rows.push([t.name, lvl, g.c[1], c[1], c[0], guide(it.k) || it.lo == null ? '' : it.lo, guide(it.k) ? 'Guidance only' : c[3], 'v' + t.v, st]); }); }); });
+    C.csv.download('room-templates-' + tplISO(Date.now()) + '.csv', rows);
+    RI.toast(n + ' items in ' + Object.keys(all).length + ' room types exported.', 'check');
+  }
+  /* An item: by its code (BA-03), else its key, else its name. A name two items share (Sink, Faucet: kitchen and bathroom)
+     is told apart by the Component column, else it is the one the room already has */
+  function tplItemOf(name, code, comp, have){
+    var keys = Object.keys(C.CATALOG), l = name.toLowerCase(), c = code.toLowerCase(), hit;
+    if(c){ hit = keys.filter(function(k){ return cat(k)[0].toLowerCase() === c; }); if(hit.length === 1) return {k:hit[0]}; if(!name) return {why:code + ' is not an item code.'}; }
+    hit = keys.filter(function(k){ return k.toLowerCase() === l; }); if(hit.length && !keys.some(function(k){ return k !== hit[0] && cat(k)[1].toLowerCase() === l; })) return {k:hit[0]};
+    hit = keys.filter(function(k){ return cat(k)[1].toLowerCase() === l || cat(k)[1].split(',')[0].toLowerCase() === l; });
+    if(hit.length === 1) return {k:hit[0]};
+    if(hit.length > 1){ var byC = hit.filter(function(k){ return comp && compName(k).toLowerCase() === comp.toLowerCase(); }); if(byC.length === 1) return {k:byC[0]};
+      var mine = hit.filter(function(k){ return have(k); }); if(mine.length === 1) return {k:mine[0]};
+      return {why:'Two items are called ' + name + '. Write which one in the Component column: ' + hit.map(compName).join(' or ') + '.'}; }
+    return {why:name + ' is not an item. Items come from the catalog in Packages and catalog.'};
+  }
+  function tplRead(text){
+    var t = C.csv.table(text), all = C.get('rtpl', {}), keys = Object.keys(all), res = {total:t.total, changes:[], added:[], same:[], bad:[]};
+    if(t.total && (!t.has('Room') || !t.has('Item'))){ res.total = 0; res.bad.push([1, 'The file needs a Room and an Item column. Export the templates and change that file.', '']); return res; }
+    var seen = {}, adds = {};
+    var cnt = function(k, v){ return guide(k) ? 'Guidance only' : v == null ? 'Not set' : v + (measured(k) ? ' ' + cat(k)[3] : ''); };
+    t.rows.forEach(function(row, j){
+      var g = t.getter(row), n = j + 2, rv = g('Room'), iv = g('Item'), label = (iv || g('Code') || 'Row ' + n) + (rv ? ', ' + rv : ''), bad = function(why){ res.bad.push([n, why, label]); };
+      if(!rv) return bad('No room. Every row needs one.');
+      var rk = keys.filter(function(k){ return all[k].name.toLowerCase() === rv.toLowerCase() || k === rv.toLowerCase(); })[0];
+      if(!rk) return bad(rv + ' is not a room type. Room types are fixed; use a name from the list.');
+      var room = all[rk], base = room.items, have = function(k){ return base.some(function(x){ return x.k === k; }); };
+      if(!iv && !g('Code')) return bad('No item. Every row needs one.');
+      var f = tplItemOf(iv, g('Code'), g('Component'), have); if(!f.k) return bad(f.why);
+      var k = f.k, c = cat(k); label = c[1].split(',')[0] + ', ' + room.name;
+      if(seen[rk + '|' + k]) return bad('Row ' + seen[rk + '|' + k] + ' has the same room and item. Only that row is used.'); seen[rk + '|' + k] = n;
+      var u = g('Unit'); if(u && !guide(k) && u.toLowerCase() !== String(c[3]).toLowerCase()) return bad('The unit of ' + c[1].split(',')[0] + ' is ' + c[3] + ' and stays.');
+      var cv = g('Usual count').replace(/,/g, ''), v = null;
+      if(guide(k)){ if(cv) return bad(c[1] + ' is guidance only: it is recognized in photos and has no count. Leave the count empty.'); }
+      else if(cv !== ''){ if(!/^\d+$/.test(cv)) return bad('The usual count is a whole number, like 4, or empty for Not set. ' + cv + ' is not.'); v = +cv; }
+      var meta = room.name + ' · ' + compName(k), name = c[1].split(',')[0] + (c[0] && !/ to /.test(c[0]) ? ' (' + c[0] + ')' : '');
+      var dr = C.draftFor('templates', rk), note = dr ? 'Replaces the draft already in the queue for the ' + room.name + '.' : '';
+      var it = base.filter(function(x){ return x.k === k; })[0];
+      if(it){
+        if(guide(k) || it.lo === v){ res.same.push({n:n, name:name, meta:meta}); return; }
+        res.changes.push({n:n, name:name, meta:meta, diff:[[measured(k) ? 'Typical size' : 'Usual count', cnt(k, it.lo), cnt(k, v)]], note:RI.esc(note), _r:rk, _k:k, _v:v});
+        return;
+      }
+      adds[rk] = (adds[rk] || 0) + 1;
+      res.added.push({n:n, name:name, meta:meta, line:'Added to the ' + room.name + (guide(k) ? ' as guidance only' : ', ' + (measured(k) ? 'typical size ' : 'usual count ') + cnt(k, v).toLowerCase()),
+        note:RI.esc(note), _r:rk, _k:k, _v:v});
+    });
+    return res;
+  }
+  var tplRooms = function(res){ var o = {}; res.changes.concat(res.added).forEach(function(x){ o[x._r] = 1; }); return Object.keys(o); };
+  function tplCount(res){ return tplRooms(res).length; }
+  function tplSave(res, file){
+    var all = C.get('rtpl', {}), why = 'Imported from ' + (file || 'a CSV file'), n = 0;
+    tplRooms(res).forEach(function(rk){
+      var items = all[rk].items.map(function(x){ return Object.assign({}, x); });
+      res.changes.forEach(function(x){ if(x._r !== rk) return; items.forEach(function(it){ if(it.k === x._k){ it.lo = x._v; it.hi = x._v; } }); });
+      res.added.forEach(function(x){ if(x._r === rk) items.push({k:x._k, lo:x._v, hi:x._v}); });
+      var ch = diff(all[rk].items, items); if(!ch.length) return;
+      C.addDraft({area:'templates', ref:rk, title:'Room template: ' + all[rk].name, summary:ch.map(function(c){ return c[0] + ' ' + c[1].charAt(0).toLowerCase() + c[1].slice(1); }).join('; '), after:{items:items}, why:why}); n++;
+    });
+    return n;
+  }
+
   C.route('/room-templates', function(view){
     var all = C.get('rtpl', {}), keys = Object.keys(all), qr = C.query(), cur = all[qr.room] ? qr.room : 'kitchen', edit = null, q = '';
     var canEdit = C.can('rulebook.edit'), stepIn = !!qr.room, editing = false, open = {};   /* open: the components shown open (v3) */
@@ -117,6 +192,7 @@
     var ds = C.drafts(), old = ds.filter(function(d){ return d.area === 'templates' && d.status === 'queued' && !(d.after && d.after.items); });
     if(old.length){ old.forEach(function(d){ d.status = 'discarded'; d.doneAt = Date.now(); d.doneBy = 'Prototype update'; d.note = 'Saved in an older template format'; }); C.set('drafts', ds); }
     view.innerHTML = C.page({kicker:'Rulebook', title:'Room templates', sub:'The standard contents of each room type, so nobody types the obvious. The photos confirm what is really there.',
+      actions:RI.v3 && C.csv ? '<button type="button" class="btn btn-secondary" id="rt-exp">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' + (canEdit ? '<button type="button" class="btn btn-secondary" id="rt-imp">' + RI.icon('upload', 'i-sm') + 'Import CSV</button>' : '') : '',
       body:'<div class="c-split rt-split' + (stepIn ? ' in' : '') + '" id="rt-split"><aside class="c-list" aria-label="Room types">' + C.search('rt-q', 'Find a room type', '') + '<div id="rt-list"></div></aside><section class="c-detail" id="rt-detail" aria-live="polite"></section></div>'});
     function list(){
       var v = q.toLowerCase();
@@ -216,6 +292,13 @@
       if(one != null){ var it1 = working()[+one], v1 = e.target.value === '' ? null : Math.max(0, Math.round(+e.target.value)); it1.lo = v1; it1.hi = v1; detail(); }
     });
     view.querySelector('#rt-q').addEventListener('input', function(){ q = this.value; list(); });
+    /* v3: the templates as a CSV file, and a file back in (csvio.js draws the check) */
+    if(RI.v3 && C.csv){ var exB = view.querySelector('#rt-exp'), imB = view.querySelector('#rt-imp');
+      if(exB) exB.addEventListener('click', tplExport);
+      if(imB) imB.addEventListener('click', function(){
+        if(edit){ RI.toast('Save or undo your changes first.', 'warn'); return; }
+        C.csv.importDialog({title:'Import room templates', read:tplRead, save:tplSave, count:tplCount, exportCsv:tplExport, done:function(){ C.render(); },
+          help:'One row is one item in one room. A row with a Room and Item that are here changes its usual count; an item the room does not have yet is added. Items not in the file stay: take one out with Edit in its room. Each room that changes is one draft. <button type="button" class="linkbtn" data-cio-export>Export the templates</button> to start from the right columns.'}); }); }
     list(); detail();
   }, {nav:'templates', perm:'rulebook.view'});
 })();

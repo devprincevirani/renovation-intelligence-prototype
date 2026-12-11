@@ -102,7 +102,130 @@
     return list;
   }
   function stored(){ return photos(onePrice(upgrade(C.get('products', []) || []))); }
-  function all(){ var l = stored(); return V3 ? seedExtra(l) : l.filter(function(p){ return !p.v3; }); }
+  /* v3 sample (user, Dec 11: "add it into the prototype"): three products in every plan of every item, cheapest to dearest,
+     so each plan has real choices. [id, item, plan, name, price, per, photo]. Seeded once into the stored library, beside
+     EXTRA, and marked v3, so main never shows them. Built by mockups/seed-data/build-seed.py */
+  var MORE = [
+    ['p1300', 'Base and wall cabinets', 'E', 'Stock laminate cabinets, white', 95, 'linear ft', 'products/p1300.jpg'],
+    ['p1301', 'Base and wall cabinets', 'E', 'Stock oak-look cabinets', 110, 'linear ft', 'products/p1301.jpg'],
+    ['p1302', 'Base and wall cabinets', 'E', 'Flat-pack painted shaker', 140, 'linear ft', 'products/p1302.jpg'],
+    ['p1303', 'Base and wall cabinets', 'S', 'Semi-custom painted shaker', 220, 'linear ft', 'products/p1303.jpg'],
+    ['p1304', 'Base and wall cabinets', 'S', 'Semi-custom maple, stained', 245, 'linear ft', 'products/p1304.jpg'],
+    ['p1305', 'Countertop, plastic laminate', 'E', 'Solid-colour laminate, square edge', 18, 'sq ft', 'products/p1305.jpg'],
+    ['p1306', 'Countertop, plastic laminate', 'E', 'Wood-look laminate, square edge', 21, 'sq ft', 'products/p1306.jpg'],
+    ['p1307', 'Countertop, plastic laminate', 'E', 'Marble-look laminate, post-formed', 24, 'sq ft', 'products/p1307.jpg'],
+    ['p1308', 'Countertop, plastic laminate', 'S', 'Solid surface, eased edge', 42, 'sq ft', 'products/p1308.jpg'],
+    ['p1309', 'Countertop, plastic laminate', 'P', 'Granite, level 2, eased edge', 75, 'sq ft', 'products/p1309.jpg'],
+    ['p1310', 'Sink and faucet', 'E', 'Drop-in stainless sink, two-handle faucet', 190, 'each', 'products/p1310.jpg'],
+    ['p1311', 'Sink and faucet', 'E', 'Drop-in stainless sink, single-handle faucet', 235, 'each', 'products/p1311.jpg'],
+    ['p1312', 'Sink and faucet', 'P', 'Fireclay farmhouse sink, bridge faucet', 1150, 'each', 'products/p1312.jpg'],
+    ['p1313', 'Sink and faucet', 'P', 'Workstation sink, touchless faucet', 940, 'each', 'products/p1313.jpg'],
+    ['p1314', 'Backsplash', 'E', '4 by 4 in white ceramic', 2.8, 'sq ft', 'products/p1314.jpg'],
+    ['p1315', 'Backsplash', 'E', 'Peel-and-stick subway tile', 3.4, 'sq ft', 'products/p1315.jpg'],
+    ['p1316', 'Backsplash', 'E', '3 by 6 in ceramic, almond', 3.9, 'sq ft', 'products/p1316.jpg'],
+    ['p1317', 'Backsplash', 'S', '2 by 8 in glossy ceramic', 6.5, 'sq ft', 'products/p1317.jpg'],
+    ['p1318', 'Backsplash', 'S', 'Porcelain hex mosaic', 8.5, 'sq ft', 'products/p1318.jpg'],
+    ['p1319', 'Backsplash', 'P', 'Marble herringbone mosaic', 24, 'sq ft', 'products/p1319.jpg'],
+    ['p1320', 'Kitchen floor', 'E', 'Vinyl tile, peel and stick', 1.6, 'sq ft', 'products/p1320.jpg'],
+    ['p1321', 'Kitchen floor', 'E', 'Laminate plank, 8 mm', 2.6, 'sq ft', 'products/p1321.jpg'],
+    ['p1322', 'Kitchen floor', 'S', 'Waterproof LVP, 6 in plank', 3.4, 'sq ft', 'products/p1322.jpg'],
+    ['p1323', 'Kitchen floor', 'S', '12 by 12 in ceramic tile', 3.1, 'sq ft', 'products/p1323.jpg'],
+    ['p1324', 'Kitchen floor', 'P', 'White oak engineered, 7 in', 7.8, 'sq ft', 'products/p1324.jpg'],
+    ['p1325', 'Kitchen floor', 'P', 'Rigid-core LVP, 9 in plank', 5.4, 'sq ft', 'products/p1325.jpg'],
+    ['p1326', 'Ceiling light', 'E', 'Basic LED dome light', 28, 'each', 'products/p1326.jpg'],
+    ['p1327', 'Ceiling light', 'E', 'LED flush mount, 11 in', 38, 'each', 'products/p1327.jpg'],
+    ['p1328', 'Ceiling light', 'E', 'Bare-bulb porcelain fixture', 18, 'each', 'products/p1328.jpg'],
+    ['p1329', 'Ceiling light', 'S', 'Semi-flush drum light', 95, 'each', 'products/p1329.jpg'],
+    ['p1330', 'Ceiling light', 'P', 'Linear LED pendant, dimmable', 240, 'each', 'products/p1330.jpg'],
+    ['p1331', 'Ceiling light', 'P', 'Globe pendant, brass', 195, 'each', 'products/p1331.jpg'],
+    ['p1332', 'Wall paint', 'E', 'Contractor flat, white', 24, 'gallon', 'products/p1332.jpg'],
+    ['p1333', 'Wall paint', 'E', 'Contractor eggshell', 29, 'gallon', 'products/p1333.jpg'],
+    ['p1334', 'Wall paint', 'E', 'Paint and primer, flat', 34, 'gallon', 'products/p1334.jpg'],
+    ['p1335', 'Wall paint', 'S', 'Paint and primer, eggshell', 42, 'gallon', 'products/p1335.jpg'],
+    ['p1336', 'Wall paint', 'S', 'Scrubbable matte', 45, 'gallon', 'products/p1336.jpg'],
+    ['p1337', 'Wall paint', 'P', 'Zero-VOC designer matte', 72, 'gallon', 'products/p1337.jpg'],
+    ['p1338', 'Wall paint', 'P', 'Ceramic-bead scrubbable eggshell', 66, 'gallon', 'products/p1338.jpg'],
+    ['p1339', 'Carpet', 'E', 'Builder-grade cut pile, 1/2 in pad', 1.9, 'sq ft', 'products/p1339.jpg'],
+    ['p1340', 'Carpet', 'E', 'Berber loop, 3/8 in pad', 2.2, 'sq ft', 'products/p1340.jpg'],
+    ['p1341', 'Carpet', 'E', 'Polyester frieze, basic pad', 2.4, 'sq ft', 'products/p1341.jpg'],
+    ['p1342', 'Carpet', 'S', 'Nylon textured, 7/16 in pad', 3.6, 'sq ft', 'products/p1342.jpg'],
+    ['p1343', 'Carpet', 'S', 'Stain-resistant plush, 1/2 in pad', 4.1, 'sq ft', 'products/p1343.jpg'],
+    ['p1344', 'Carpet', 'P', 'Wool-blend, memory foam pad', 8.2, 'sq ft', 'products/p1344.jpg'],
+    ['p1345', 'Baseboard', 'E', 'MDF colonial, 2.25 in', 0.8, 'linear ft', 'products/p1345.jpg'],
+    ['p1346', 'Baseboard', 'E', 'Finger-joint pine, 2.5 in', 1.0, 'linear ft', 'products/p1346.jpg'],
+    ['p1347', 'Baseboard', 'E', 'Primed MDF ranch, 3 in', 1.1, 'linear ft', 'products/p1347.jpg'],
+    ['p1348', 'Baseboard', 'S', 'Primed MDF craftsman, 4.25 in', 1.7, 'linear ft', 'products/p1348.jpg'],
+    ['p1349', 'Baseboard', 'S', 'Poplar, 3.5 in', 2.1, 'linear ft', 'products/p1349.jpg'],
+    ['p1350', 'Baseboard', 'P', 'Solid oak, 5.25 in', 4.8, 'linear ft', 'products/p1350.jpg'],
+    ['p1351', 'Baseboard', 'P', 'Primed poplar, 7.25 in', 3.9, 'linear ft', 'products/p1351.jpg'],
+    ['p1352', 'Interior doors', 'E', 'Hollow-core flush slab', 55, 'each', 'products/p1352.jpg'],
+    ['p1353', 'Interior doors', 'E', 'Hollow-core six-panel slab', 70, 'each', 'products/p1353.jpg'],
+    ['p1354', 'Interior doors', 'E', 'Hollow-core two-panel slab', 78, 'each', 'products/p1354.jpg'],
+    ['p1355', 'Interior doors', 'S', 'Hollow-core shaker, prehung', 165, 'each', 'products/p1355.jpg'],
+    ['p1356', 'Interior doors', 'S', 'Solid-core flush slab', 140, 'each', 'products/p1356.jpg'],
+    ['p1357', 'Interior doors', 'P', 'Solid pine shaker, prehung', 360, 'each', 'products/p1357.jpg'],
+    ['p1358', 'Interior doors', 'P', 'Solid-core glass-lite door', 420, 'each', 'products/p1358.jpg'],
+    ['p1359', 'Light fixtures', 'E', 'Basic LED flush mount', 45, 'each', 'products/p1359.jpg'],
+    ['p1360', 'Light fixtures', 'E', 'LED dome, frosted', 55, 'each', 'products/p1360.jpg'],
+    ['p1361', 'Light fixtures', 'E', 'Two-light ceiling fixture', 65, 'each', 'products/p1361.jpg'],
+    ['p1362', 'Light fixtures', 'S', 'Semi-flush fixture, brushed nickel', 120, 'each', 'products/p1362.jpg'],
+    ['p1363', 'Light fixtures', 'S', 'Pendant set of two', 160, 'each', 'products/p1363.jpg'],
+    ['p1364', 'Light fixtures', 'P', 'Smart LED fixtures, app dimming', 310, 'each', 'products/p1364.jpg'],
+    ['p1365', 'Light fixtures', 'P', 'Brass pendants, glass shades', 290, 'each', 'products/p1365.jpg'],
+    ['p1366', 'Closet doors', 'E', 'Flush bifold, primed', 75, 'each', 'products/p1366.jpg'],
+    ['p1367', 'Closet doors', 'E', 'Louvered bifold', 95, 'each', 'products/p1367.jpg'],
+    ['p1368', 'Closet doors', 'E', 'Mirror sliding door', 120, 'each', 'products/p1368.jpg'],
+    ['p1369', 'Closet doors', 'S', 'Six-panel bifold', 150, 'each', 'products/p1369.jpg'],
+    ['p1370', 'Closet doors', 'S', 'Shaker sliding doors, pair', 210, 'each', 'products/p1370.jpg'],
+    ['p1371', 'Closet doors', 'P', 'Barn door, solid wood', 420, 'each', 'products/p1371.jpg'],
+    ['p1372', 'Closet doors', 'P', 'Glass-panel bifold', 360, 'each', 'products/p1372.jpg'],
+    ['p1373', 'Tub and surround', 'E', 'Acrylic tub, one-piece surround', 340, 'each', 'products/p1373.jpg'],
+    ['p1374', 'Tub and surround', 'E', 'Fiberglass tub-shower unit', 290, 'each', 'products/p1374.jpg'],
+    ['p1375', 'Tub and surround', 'E', 'Steel tub, three-panel surround', 380, 'each', 'products/p1375.jpg'],
+    ['p1376', 'Tub and surround', 'S', 'Acrylic tub, subway tile surround', 560, 'each', 'products/p1376.jpg'],
+    ['p1377', 'Tub and surround', 'S', 'Cast-iron tub, 3 by 6 in tile', 820, 'each', 'products/p1377.jpg'],
+    ['p1378', 'Tub and surround', 'P', 'Freestanding tub, porcelain slab walls', 2100, 'each', 'products/p1378.jpg'],
+    ['p1379', 'Tub and surround', 'P', 'Cast-iron tub, marble-look tile', 1650, 'each', 'products/p1379.jpg'],
+    ['p1380', 'Toilet', 'E', 'Round-front, 1.6 gpf', 140, 'each', 'products/p1380.jpg'],
+    ['p1381', 'Toilet', 'E', 'Elongated, 1.6 gpf', 165, 'each', 'products/p1381.jpg'],
+    ['p1382', 'Toilet', 'E', 'Round-front, 1.28 gpf', 180, 'each', 'products/p1382.jpg'],
+    ['p1383', 'Toilet', 'S', 'Comfort height elongated, 1.28 gpf', 290, 'each', 'products/p1383.jpg'],
+    ['p1384', 'Toilet', 'S', 'Dual flush, elongated', 320, 'each', 'products/p1384.jpg'],
+    ['p1385', 'Toilet', 'P', 'One-piece skirted, soft close', 560, 'each', 'products/p1385.jpg'],
+    ['p1386', 'Toilet', 'P', 'Wall-hung toilet with carrier', 980, 'each', 'products/p1386.jpg'],
+    ['p1387', 'Vanity and faucet', 'E', '18 in vanity with top', 210, 'each', 'products/p1387.jpg'],
+    ['p1388', 'Vanity and faucet', 'E', '24 in vanity, chrome faucet', 285, 'each', 'products/p1388.jpg'],
+    ['p1389', 'Vanity and faucet', 'E', '24 in vanity, two-handle faucet', 260, 'each', 'products/p1389.jpg'],
+    ['p1390', 'Vanity and faucet', 'S', '24 in shaker vanity, single-handle faucet', 430, 'each', 'products/p1390.jpg'],
+    ['p1391', 'Vanity and faucet', 'S', '30 in vanity, widespread faucet', 510, 'each', 'products/p1391.jpg'],
+    ['p1392', 'Vanity and faucet', 'P', '30 in floating vanity, matte faucet', 890, 'each', 'products/p1392.jpg'],
+    ['p1393', 'Vanity and faucet', 'P', '24 in walnut vanity, brass faucet', 980, 'each', 'products/p1393.jpg'],
+    ['p1394', 'Wall paneling', 'E', '1/2 in drywall, flat paint', 12, 'sheet', 'products/p1394.jpg'],
+    ['p1395', 'Wall paneling', 'E', '1/2 in drywall, primed only', 10, 'sheet', 'products/p1395.jpg'],
+    ['p1396', 'Wall paneling', 'E', 'Hardboard panel, white', 14, 'sheet', 'products/p1396.jpg'],
+    ['p1397', 'Wall paneling', 'S', 'Moisture-resistant drywall, eggshell', 19, 'sheet', 'products/p1397.jpg'],
+    ['p1398', 'Wall paneling', 'S', 'Mold-resistant drywall, eggshell', 21, 'sheet', 'products/p1398.jpg'],
+    ['p1399', 'Wall paneling', 'P', 'Soundproof drywall, eggshell', 48, 'sheet', 'products/p1399.jpg'],
+    ['p1400', 'Wall paneling', 'P', 'Beadboard panel, painted', 36, 'sheet', 'products/p1400.jpg'],
+    ['p1401', 'Front door', 'E', 'Steel flush door, prehung', 260, 'each', 'products/p1401.jpg'],
+    ['p1402', 'Front door', 'E', 'Steel two-panel, prehung', 300, 'each', 'products/p1402.jpg'],
+    ['p1403', 'Front door', 'E', 'Steel six-panel, slab only', 240, 'each', 'products/p1403.jpg'],
+    ['p1404', 'Front door', 'S', 'Fiberglass six-panel, prehung', 640, 'each', 'products/p1404.jpg'],
+    ['p1405', 'Front door', 'S', 'Steel half-lite, prehung', 520, 'each', 'products/p1405.jpg'],
+    ['p1406', 'Front door', 'P', 'Fiberglass, two sidelights', 1850, 'each', 'products/p1406.jpg'],
+    ['p1407', 'Front door', 'P', 'Mahogany, full-lite', 2400, 'each', 'products/p1407.jpg']];
+  function seedMore(list){
+    /* 2 (Dec 11): each product has its own photo (mockups/product-photos/apply.py). A browser seeded with the stand-ins
+       takes the new photo for every product still at version 1, so an edited photo is never overwritten */
+    var st = C.get('products.more') || 0; if(st >= 2) return list;
+    if(st){ MORE.forEach(function(e){ list.forEach(function(p){ if(p.id === e[0] && p.v === 1 && p.img !== e[6]) p.img = e[6]; }); }); C.set('products', list); C.set('products.more', 2); return list; }
+    var fam = {}; list.forEach(function(p){ fam[p.item] = p.fam; });
+    MORE.forEach(function(e, i){ if(!fam[e[1]] || list.some(function(p){ return p.id === e[0] || (p.item === e[1] && p.tier === e[2] && p.name === e[3]); })) return;
+      var at = Date.now() - (i % 20 + 1) * DAY;
+      list.push({id:e[0], item:e[1], fam:fam[e[1]], tier:e[2], name:e[3], price:e[4], per:e[5], img:e[6], src:'Supplier list, Dec 2026', link:'https://supplier.example/products/' + e[0], maker:'', sku:'', pdate:'2026-12-11', v:1, at:at, v3:1,
+        hist:[{v:1, at:at, by:'Sam', price:e[4], change:'Added to the library', note:''}]}); });
+    C.set('products', list); C.set('products.more', 2); return list; }
+  function all(){ var l = stored(); return V3 ? seedMore(seedExtra(l)) : l.filter(function(p){ return !p.v3; }); }
   C.productsAll = all;   /* Assemblies picks products from this list (assemblies.js) */
   function priceOf(x){ var n = +x.price, per = x.per || 'each'; return '$' + (n < 100 && n % 1 ? n.toFixed(2) : Math.round(n).toLocaleString('en-US')) + ' ' + (per === 'each' ? 'each' : 'per ' + per); }
   /* Items: every item that has a product, with its three slots */
@@ -151,7 +274,7 @@
     var st = {q:'', fam:'all', show:'all', tier:'all', view:C.get('pl.view', 'cards')};
     var fams = list.map(function(p){ return p.fam; }).filter(function(v, i, a){ return a.indexOf(v) === i; }).sort(function(a, b){ return (C.FAMILY[a] || a).localeCompare(C.FAMILY[b] || b); });
     view.innerHTML = C.page({kicker:'Pricing', title:'Products', sub:'Sam\'s product library: ' + (V3 ? 'real products for each item and package' : 'one real product per item and package') + ', with its price, source and photo. The Low and High of a line comes from the product and the rates together. Lines without a product are priced from a rate.',
-      actions:canEdit ? '<button type="button" class="btn btn-primary" id="pl-new">' + I('plus') + 'Add product</button>' : '',
+      actions:'<button type="button" class="btn btn-secondary" id="pl-exp">' + I('download') + 'Export CSV</button>' + (canEdit ? '<button type="button" class="btn btn-secondary" id="pl-imp">' + I('upload') + 'Import CSV</button><button type="button" class="btn btn-primary" id="pl-new">' + I('plus') + 'Add product</button>' : ''),
       body:'<div id="pl-stats"></div><div class="pl-bar"><div class="pl-chips" id="pl-t" role="radiogroup" aria-label="Package"></div><div class="pl-right">' + C.search('pl-q', 'Search products', '') +
         '<label class="c-select"><span class="sr">Family</span><select id="pl-f"><option value="all">All families</option>' + fams.map(function(f){ return '<option value="' + f + '">' + (C.FAMILY[f] || f) + '</option>'; }).join('') + '</select></label>' +
         '<div class="pl-vt" id="pl-view" role="radiogroup" aria-label="View">' + [['cards', 'Cards', 'grid'], ['items', 'By item', 'list']].map(function(o){ return '<button type="button" role="radio" data-view="' + o[0] + '" aria-label="' + o[1] + '" title="' + o[1] + '" aria-checked="' + (st.view === o[0]) + '" tabindex="' + (st.view === o[0] ? 0 : -1) + '">' + I(o[2]) + '</button>'; }).join('') + '</div></div></div>' +
@@ -188,13 +311,16 @@
       var nd = dr && dr.after && dr.after.price != null && (dr.after.price !== p.price || (dr.after.per || p.per) !== p.per) ? dr.after : null, shown = nd ? {price:nd.price, per:nd.per || p.per} : p;
       var n = +shown.price, num = '$' + (n < 100 && n % 1 ? n.toFixed(2) : Math.round(n).toLocaleString('en-US')), per = (shown.per || 'each') === 'each' ? 'each' : 'per ' + shown.per;
       return '<article class="pc' + (dr ? ' drafted' : '') + '">' +
-        '<div class="pc-ph">' + (p.img ? photo(p) : '<span class="pc-noph">' + I('image') + '<b>No photo yet</b></span>') + '<span class="pc-tier t-' + p.tier + '"><i aria-hidden="true"></i>' + TN[p.tier] + '</span>' + (dr ? '<span class="pc-drb">Draft</span>' : '') + '</div>' +
-        '<div class="pc-b"><p class="pc-fam">' + esc(p.item) + '</p><h3 class="pc-name"><button type="button" class="pc-open" data-prod="' + p.id + '">' + esc(p.name) + '</button></h3>' +
+        '<div class="pc-ph">' + (p.img ? photo(p) : '<span class="pc-noph">' + I('image') + '<b>No photo yet</b></span>') + '<span class="pc-tier t-' + p.tier + '"><i aria-hidden="true"></i>' + TN[p.tier] + '</span>' + (dr ? '<span class="pc-drb">Draft</span>' : '') + '<span class="pc-ver" title="Version ' + (p.v || 1) + ' is live">v' + (p.v || 1) + '</span></div>' +
+        '<div class="pc-b"><p class="pc-fam">' + esc(p.item) + '</p><h3 class="pc-name"><button type="button" class="pc-open" data-prod="' + p.id + '"><span class="pc-nm">' + esc(p.name) + '</span></button></h3>' +
           '<p class="pc-price"><b>' + num + '</b><span>' + per + '</span></p>' + (nd ? '<p class="pc-was">Published: ' + priceOf(p) + '</p>' : '') +
           '<div class="pc-f"><div class="pc-s">' + (dr ? '<span class="pc-st dr"><i aria-hidden="true"></i>Draft waiting</span><small class="pc-note">Not live until Sam publishes</small>'
-            : '<span class="pc-st ok"><i aria-hidden="true"></i>Live · v' + (p.v || 1) + '</span><small class="pc-note">' + (used ? 'Prices ' + used + (used === 1 ? ' house' : ' houses') : 'Not used by a priced house yet') + '</small>') + '</div>' +
+            : '<small class="pc-note">' + (used ? 'Prices ' + used + (used === 1 ? ' house' : ' houses') : 'Not used yet') + '</small>') + '</div>' +   /* the version sits on the photo (user, Dec 11): a shorter card */
           (canEdit ? '<button type="button" class="pc-edit" data-edit="' + p.id + '" aria-label="Edit ' + esc(p.name) + '" title="Edit">' + I('pencil') + '</button>' : '') + '</div></div></article>';
     }
+    /* Names stay on one line (user, Dec 11); a name cut short shows in full in a tooltip when pointed at */
+    function nameHints(root){ (root || doc).querySelectorAll('.pc-nm').forEach(function(n){ if(n.scrollWidth > n.clientWidth + 1) n.setAttribute('data-hint', n.textContent); else n.removeAttribute('data-hint'); }); }
+    var hintT; addEventListener('resize', function(){ clearTimeout(hintT); hintT = setTimeout(function(){ var l = doc.getElementById('pl-list'); if(l) nameHints(l); }, 150); });
     function draw(){
       list = all(); stats(); countUse();
       var v = st.q.toLowerCase().trim(), match = function(p){ return p.name.toLowerCase().indexOf(v) > -1 || p.item.toLowerCase().indexOf(v) > -1 || p.id.indexOf(v) > -1; };
@@ -212,6 +338,7 @@
         if(st.show === 'gap'){ st.view = 'items'; return draw(); }
         el.innerHTML = ps.length ? '<p class="pl-count" aria-live="polite"><b>' + ps.length + '</b> ' + (ps.length === 1 ? 'product' : 'products') + (filtered ? ' match' : '') + '</p><div class="pc-grid">' + ps.map(card).join('') + '</div>'
           : '<div class="c-empty">' + I('info') + '<p>' + (v ? 'No product or item matches “' + esc(st.q) + '”.' : 'No product matches these filters.') + '</p></div>';
+        nameHints(el);
       } else {
         var rows = items(list).filter(function(it){
           if(st.fam !== 'all' && it.fam !== st.fam) return false;
@@ -322,9 +449,11 @@
       /* The three packages for an item: an open one is a choice, a taken one names its product */
       var tierCards = function(name){
         var it = itemOf(name), o = it ? open(it) : [], only = o.length === 1;
+        /* Picked at the start: the package asked for, else Standard (when it is open), else the one open package */
+        var sOpen = V3 || !(it && it.slots.S), def = preset && preset.tier ? preset.tier : sOpen ? 'S' : only ? o[0][0] : '';
         return TIERS.map(function(t){
           var has = V3 ? ((it && it.slots[t[0]]) || []) : [], taken = !V3 && it && it.slots[t[0]];
-          var on = V3 ? preset && preset.tier === t[0] : !taken && ((preset && preset.tier === t[0]) || only);
+          var on = !taken && def === t[0];
           var tip = V3 ? (has.length ? has.length + (has.length === 1 ? ' product' : ' products') + ' now' : 'No product yet') : taken ? 'Has a product: ' + taken.name : 'Open';
           return '<label class="fo-sg t-' + t[0] + (taken ? ' taken' : '') + '" title="' + esc(tip) + '"><input type="radio" name="pl-tier" value="' + t[0] + '"' + (taken ? ' disabled' : '') + (on ? ' checked' : '') + '>' +
             '<span class="fo-sg-n"><i aria-hidden="true"></i>' + t[1] + '</span><span class="sr">, ' + esc(tip) + '</span>' + (V3 ? '<small aria-hidden="true">' + (has.length || 'None') + '</small>' : taken ? '<small aria-hidden="true">Taken</small>' : '') + '</label>';
@@ -399,6 +528,178 @@
       });
     }
 
+    /* ---------- Import and export (user, Dec 11; every version) ----------
+       Export: every product as a CSV file, with its ID. Import: a file like it. A row with an ID changes that product; a row
+       without one adds a product to an item already in the library. An empty cell keeps what is there now. The drawer first
+       shows what would change (changes, new, unchanged, problems with their row), then each change becomes a draft in the
+       publish queue, as from the form: Sam publishes. Photos are not in the file; a new product is added without one. */
+    var IO_COLS = ['ID', 'Item', 'Package', 'Name', 'Maker', 'SKU', 'Price', 'Per', 'Price date', 'Source', 'Supplier page', 'Photo URL', 'Version', 'Status'];
+    /* Photo URL (user's tech lead, Dec 11): a direct link to a picture. On save the server downloads it and keeps its own
+       copy (S3); the prototype has no server, so it keeps the link. The export writes each photo as a full link */
+    var PIC = /^https?:\/\/\S+\.(jpe?g|png|webp|gif)(\?\S*)?$/i;
+    function photoUrl(p){ var v = p && p.img || ''; if(!v || /^data:/.test(v)) return ''; try { return new URL(RI.img(v), location.href).href; } catch(e){ return ''; } }
+    function csvCell(v){ v = v == null ? '' : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    function parseCsv(text){
+      var rows = [], row = [], cell = '', q = false, i, c;
+      text = String(text).replace(/^﻿/, '');
+      for(i = 0; i < text.length; i++){
+        c = text[i];
+        if(q){ if(c === '"'){ if(text[i + 1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; }
+        else if(c === '"') q = true;
+        else if(c === ','){ row.push(cell); cell = ''; }
+        else if(c === '\n' || c === '\r'){ if(c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+        else cell += c;
+      }
+      if(cell !== '' || row.length){ row.push(cell); rows.push(row); }
+      return rows.filter(function(r){ return r.some(function(x){ return String(x).trim() !== ''; }); });
+    }
+    function sorted(ps){ return ps.slice().sort(function(a, b){ return (C.FAMILY[a.fam] || a.fam).localeCompare(C.FAMILY[b.fam] || b.fam) || a.item.localeCompare(b.item) || 'ESP'.indexOf(a.tier) - 'ESP'.indexOf(b.tier); }); }
+    function exportCsv(){
+      var ps = sorted(all());
+      var rows = [IO_COLS].concat(ps.map(function(p){ return [p.id, p.item, TN[p.tier], p.name, p.maker || '', p.sku || '', p.price, p.per || 'each', p.pdate || '', p.src || '', p.link || '', photoUrl(p), 'v' + (p.v || 1), C.draftFor('products', p.id) ? 'Draft waiting' : 'Live']; }));
+      var a = doc.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n')], {type:'text/csv'}));
+      a.download = 'products-' + today() + '.csv'; doc.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+      RI.toast('Downloaded ' + ps.length + ' products as a CSV.', 'check');
+    }
+    function normDate(v){
+      var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v) || null, y, mo, d;
+      if(m){ y = +m[1]; mo = +m[2]; d = +m[3]; }
+      else if((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v))){ y = +m[3]; mo = +m[1]; d = +m[2]; }
+      else return '';
+      var t = new Date(y, mo - 1, d); if(t.getMonth() !== mo - 1 || t.getDate() !== d) return '';
+      return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
+    }
+    function tierOf(v){ v = String(v || '').trim().toLowerCase(); return {e:'E', essential:'E', s:'S', standard:'S', p:'P', premium:'P'}[v] || ''; }
+    function diffOf(p, a){
+      var df = [], f = function(label, x, y){ if((x || '') !== (y || '')) df.push([label, x || '', y || '']); };
+      f('Name', p.name, a.name);
+      if(a.price !== p.price || a.per !== (p.per || 'each')) df.push(['Price', priceOf(p), priceOf(a)]);
+      f('Maker', p.maker, a.maker); f('SKU', p.sku, a.sku); f('Price date', p.pdate, a.pdate); f('Source', p.src, a.src); f('Supplier page', p.link, a.link);
+      if((a.img || '') !== (p.img || '')) df.push(['Photo', p.img ? 'the current photo' : '', 'the photo from the link']);
+      return df;
+    }
+    function changesOf(p, a){ return diffOf(p, a).map(function(x){ return x[0] + ': ' + (x[1] || 'empty') + ' → ' + (x[2] || 'empty'); }); }
+    function readImport(text){
+      var rows = parseCsv(text), rowLabel = '', out = {changes:[], added:[], same:0, sameList:[], bad:[], total:Math.max(0, rows.length - 1)}, bad = function(n, why){ out.bad.push([n, why, rowLabel]); };
+      if(!rows.length){ bad(1, 'The file is empty.'); return out; }
+      var head = rows[0].map(function(h){ return String(h).trim().toLowerCase(); }), col = function(name){ return head.indexOf(name.toLowerCase()); };
+      if(col('Name') < 0 || col('Price') < 0){ bad(1, 'The first row must name the columns, as in the export: ID, Item, Package, Name, Price and the rest.'); return out; }
+      var ps = all(), byId = {}, bySku = {}, its = items(ps), itemBy = {}, seen = {}, taken = {};
+      ps.forEach(function(p){ byId[String(p.id).toLowerCase()] = p; if(p.sku) bySku[String(p.sku).toLowerCase()] = p; });
+      its.forEach(function(it){ itemBy[it.item.toLowerCase()] = it; });
+      rows.slice(1).forEach(function(r, i){
+        var n = i + 2, get = function(name){ var k = col(name); return k < 0 ? '' : String(r[k] == null ? '' : r[k]).trim(); };
+        rowLabel = [get('Name'), get('Item')].filter(Boolean).join(' · ');
+        var pic = {url:get('Photo URL'), ok:false, bad:''}; if(pic.url){ pic.ok = PIC.test(pic.url); if(!pic.ok) pic.bad = 'The photo link is not a picture (.jpg, .png or .webp), so the product comes in without it.'; }
+        var id = get('ID'), price = get('Price'), per = get('Per').toLowerCase(), pd = get('Price date');
+        var pr = price === '' ? null : +price.replace(/[$,\s]/g, '');
+        if(price !== '' && !(pr > 0)){ bad(n, 'Price "' + price + '" is not a number above 0.'); return; }
+        if(per && PER.indexOf(per) < 0){ bad(n, 'Per "' + get('Per') + '" is not one of: ' + PER.join(', ') + '.'); return; }
+        var date = pd ? normDate(pd) : ''; if(pd && !date){ bad(n, 'Price date "' + pd + '" is not a date. Write it like 2026-12-11.'); return; }
+        if(pr != null) pr = Math.round(pr * 100) / 100;
+        /* Which product a row is (user, Dec 11: "add it if it is not there, merge it if a value changed"): its ID, else its
+           SKU, else its item and package (in the proposal version, where a package can hold several, also its name).
+           A matched product takes only the values that differ; a row that matches no product is added */
+        var p = null, how = '', sku = get('SKU'), it = itemBy[get('Item').toLowerCase()] || null, t = tierOf(get('Package'));
+        if(id){ p = byId[id.toLowerCase()] || null; if(!p){ bad(n, 'No product has the ID ' + id + '. Leave the ID empty to match by SKU or by item and package.'); return; } how = 'ID'; }
+        if(!p && sku){ p = bySku[sku.toLowerCase()] || null; if(p) how = 'SKU'; }
+        if(!p && it && t){
+          var sl = it.slots[t];
+          if(V3){ p = (sl || []).filter(function(x){ return x.name.toLowerCase() === get('Name').toLowerCase(); })[0] || null; if(p) how = 'item, package and name'; }
+          else if(sl){ p = sl; how = 'item and package'; }
+        }
+        if(p){
+          if(seen[p.id]){ bad(n, 'This row is ' + p.name + ' again, as on row ' + seen[p.id] + '; only that row is used.'); return; }
+          if((how === 'ID' || how === 'SKU') && ((get('Item') && get('Item').toLowerCase() !== p.item.toLowerCase()) || (get('Package') && t !== p.tier))){ bad(n, (how === 'ID' ? p.id : 'SKU ' + sku) + ' is ' + p.name + ' in ' + p.item + ', ' + TN[p.tier] + '. A product cannot move to another item or package.'); return; }
+          seen[p.id] = n;
+          var after = {name:get('Name') || p.name, maker:get('Maker') || p.maker || '', sku:sku || p.sku || '', pdate:date || p.pdate || '', price:pr == null ? p.price : pr, per:per || p.per || 'each', src:get('Source') || p.src || '', link:get('Supplier page') || p.link || '', img:p.img || ''};
+          if(pic.ok && pic.url !== photoUrl(p)) after.img = pic.url;
+          var ch = changesOf(p, after);
+          if(!ch.length){ out.same++; out.sameList.push({n:n, p:p, picBad:pic.bad}); return; }
+          out.changes.push({n:n, p:p, after:after, ch:ch, how:how, diff:diffOf(p, after), picBad:pic.bad});
+          return;
+        }
+        var nm = get('Name'); if(!nm){ bad(n, 'A new product needs a name.'); return; }
+        if(!it){ bad(n, get('Item') ? 'Item "' + get('Item') + '" is not in the library. Use an item name from the export.' : 'A new product needs its item, as in the export.'); return; }
+        if(!t){ bad(n, 'Package must be Essential, Standard or Premium.'); return; }
+        if(pr == null){ bad(n, 'A new product needs a price.'); return; }
+        var key = it.item + '|' + t;
+        if(!V3 && taken[key]){ bad(n, 'Row ' + taken[key] + ' already adds ' + (t === 'E' ? 'an ' : 'a ') + TN[t] + ' product to ' + it.item + '; only that row is used.'); return; }
+        taken[key] = taken[key] || n;
+        out.added.push({n:n, picBad:pic.bad, after:{_new:true, item:it.item, fam:it.fam, tier:t, name:nm, maker:get('Maker'), sku:sku, pdate:date || today(), price:pr, per:per || 'each', src:get('Source') || 'Sam\'s price book', link:get('Supplier page'), img:pic.ok ? pic.url : '', v3:V3 && it.slots[t] && it.slots[t].length ? 1 : undefined}});
+      });
+      return out;
+    }
+    function importDialog(){
+      var res = null, fname = '';
+      var d = C.dialog('Import products', '<form class="ax-scroll pf pio" id="pio-f" novalidate>' +
+        '<section class="pf-sec"><h3 class="pf-h"><span>1</span>Choose a file</h3>' +
+          '<p class="pio-help">Any CSV with the columns Item, Package, Name and Price works; <button type="button" class="linkbtn" id="pio-exp">the export</button> has them all. Each row is matched to a product by its ID, else its SKU, else its item and package. A match takes only what changed; a row that matches nothing is added. An empty cell keeps what is there now. A Photo URL column with a link to a picture (.jpg, .png or .webp) adds or replaces the photo; we keep our own copy.</p>' +
+          '<label class="pio-drop" id="pio-drop"><input type="file" accept=".csv,text/csv" id="pio-file" class="sr"><span class="pio-ic">' + I('upload') + '</span><span class="pio-dt"><b id="pio-fn">Choose a CSV file</b><small id="pio-fs">or drop it here</small></span></label></section>' +
+        '<section class="pf-sec" id="pio-res" hidden aria-live="polite"></section>' +
+        '</form><div class="ax-foot pf-foot"><p class="pf-fn">' + I('info', 'i-sm') + '<span>Saves drafts. Only Sam publishes them.</span></p><div class="ax-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" form="pio-f" class="btn btn-primary" id="pio-go" disabled>Save drafts</button></div></div>');
+      d.classList.add('dlg-drawer'); RI.fillIcons(d);
+      var drop = d.querySelector('#pio-drop'), go = d.querySelector('#pio-go');
+      /* Step 2 (user, Dec 11): the counts are tabs, and a tab shows only its rows. A file with rows left out says so right
+         under the tabs. Changes are one line per field, was in grey and now in bold */
+      var tab = '';
+      function rowTag(n){ return '<span class="pio-row">Row ' + n + '</span>'; }
+      function thumb(src){ return src ? '<span class="pio-ph"><img src="' + esc(RI.img(src)) + '" alt="" loading="lazy" onerror="this.parentNode.classList.add(\'fail\')"><em>Can\'t load this picture</em></span>' : '<span class="pio-ph none">No photo</span>'; }
+      function picNote(b){ return b ? '<p class="pio-pbad">' + I('warn') + '<span>' + esc(b) + '</span></p>' : ''; }
+      function panel(t){
+        if(t === 'ch') return '<ul class="pio-cards">' + res.changes.map(function(c){
+          return '<li class="pio-card"><div class="pio-ch"><span class="pio-nm"><b>' + esc(c.p.name) + '</b><small>' + esc(c.p.item) + ' · ' + TN[c.p.tier] + '</small></span>' + rowTag(c.n) + '</div>' +
+            '<dl class="pio-diff">' + c.diff.map(function(x){
+              if(x[0] === 'Photo') return '<div><dt>Photo</dt><dd class="pio-pics">' + thumb(c.p.img) + '<span class="arw" aria-label="becomes">→</span>' + thumb(c.after.img) + '<small class="pio-pnote">Copied to our storage when saved</small><small class="pio-pfail">This link did not open a picture. Check it in the file.</small></dd></div>';
+              return '<div><dt>' + x[0] + '</dt><dd><span class="was">' + (x[1] ? esc(x[1]) : '<i>empty</i>') + '</span><span class="arw" aria-label="becomes">→</span><span class="now">' + (x[2] ? esc(x[2]) : '<i>empty</i>') + '</span></dd></div>'; }).join('') + '</dl>' + picNote(c.picBad) +
+            '<p class="pio-how">Matched by ' + c.how + (C.draftFor('products', c.p.id) ? ' · <b>replaces the draft waiting</b>' : '') + '</p></li>'; }).join('') + '</ul>';
+        if(t === 'new') return '<ul class="pio-cards">' + res.added.map(function(a){ var x = a.after;
+          return '<li class="pio-card"><div class="pio-ch"><span class="pio-nm"><b>' + esc(x.name) + '</b><small>' + esc(x.item) + ' · ' + TN[x.tier] + '</small></span>' + rowTag(a.n) + '</div>' +
+            '<div class="pio-new">' + (x.img ? thumb(x.img) : '') + '<span class="now">' + priceOf(x) + '</span>' + (x.img ? '<small class="pio-pnote">Photo copied to our storage when saved</small><small class="pio-pfail">This link did not open a picture. Check it in the file.</small>' : '<span class="pio-chip">No photo yet</span>') + '</div>' + picNote(a.picBad) + '</li>'; }).join('') + '</ul>';
+        if(t === 'same') return '<ul class="pio-rows">' + res.sameList.map(function(s){ return '<li><span class="pio-nm"><b>' + esc(s.p.name) + '</b><small>' + esc(s.p.item) + ' · ' + TN[s.p.tier] + (s.picBad ? ' · <span class="pio-warnt">photo link not used</span>' : '') + '</small></span>' + rowTag(s.n) + '</li>'; }).join('') + '</ul>';
+        return '<ul class="pio-cards bad">' + res.bad.map(function(b){ return '<li class="pio-card"><div class="pio-ch"><span class="pio-nm"><b>' + (b[2] ? esc(b[2]) : 'Row ' + b[0]) + '</b></span>' + rowTag(b[0]) + '</div><p class="pio-why">' + esc(b[1]) + '</p></li>'; }).join('') + '</ul>';
+      }
+      function show(){
+        var el = d.querySelector('#pio-res'), n = res.changes.length + res.added.length;
+        var T = [['ch', 'Changes', res.changes.length], ['new', 'New', res.added.length], ['same', 'Unchanged', res.sameList.length], ['bad', 'Skipped', res.bad.length]];
+        if(!tab || !T.filter(function(x){ return x[0] === tab && x[2]; }).length) tab = (T.filter(function(x){ return x[0] !== 'same' && x[2]; })[0] || T.filter(function(x){ return x[2]; })[0] || ['ch'])[0];
+        el.hidden = false;
+        el.innerHTML = '<h3 class="pf-h"><span>2</span>Check what changes</h3>' +
+          (res.total ? '<div class="pio-tabs" role="tablist" aria-label="Rows in the file">' + T.map(function(x){ return '<button type="button" role="tab" id="pio-t-' + x[0] + '" class="pio-tab' + (x[0] === 'bad' ? ' warn' : '') + '" data-tab="' + x[0] + '" aria-selected="' + (tab === x[0]) + '" aria-controls="pio-panel" tabindex="' + (tab === x[0] ? 0 : -1) + '"' + (x[2] ? '' : ' disabled') + '><span>' + x[1] + '</span><b>' + x[2] + '</b></button>'; }).join('') + '</div>' : '') +
+          (res.bad.length && tab !== 'bad' ? '<p class="pio-warn">' + I('warn') + '<span><b>' + res.bad.length + (res.bad.length === 1 ? ' row' : ' rows') + '</b> in the file ' + (res.bad.length === 1 ? 'was' : 'were') + ' skipped. Your products are not changed.</span><button type="button" class="linkbtn" data-tab="bad">See why</button></p>' : '') +
+          (res.total ? '<div class="pio-panel" id="pio-panel" role="tabpanel" aria-labelledby="pio-t-' + tab + '">' + panel(tab) + '</div>' : '<p class="pio-help">' + esc((res.bad[0] || [])[1] || 'The file has no rows.') + '</p>') +
+          (res.total && !n && !res.bad.length ? '<p class="pio-help">Nothing in this file differs from the library.</p>' : '');
+        RI.fillIcons(el);
+        go.disabled = !n; go.textContent = n ? 'Save ' + n + (n === 1 ? ' draft' : ' drafts') : 'Save drafts';
+      }
+      d.addEventListener('click', function(e){ var b = e.target.closest('[data-tab]'); if(!b || !res) return; tab = b.getAttribute('data-tab'); show(); var t = d.querySelector('#pio-t-' + tab); if(t) t.focus(); });
+      d.addEventListener('keydown', function(e){
+        var t = e.target.closest && e.target.closest('.pio-tab'); if(!t || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0) return;
+        var all = Array.prototype.filter.call(d.querySelectorAll('.pio-tab'), function(b){ return !b.disabled; }), i = all.indexOf(t);
+        var j = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+        e.preventDefault(); all[j].click();
+      });
+      function read(file){
+        if(!file) return;
+        if(!/\.csv$/i.test(file.name)){ d.querySelector('#pio-fn').textContent = 'Choose a .csv file'; d.querySelector('#pio-fs').textContent = file.name + ' is not a CSV file'; drop.classList.add('bad'); return; }
+        drop.classList.remove('bad'); fname = file.name;
+        d.querySelector('#pio-fn').textContent = file.name; d.querySelector('#pio-fs').textContent = 'Choose another file';
+        var fr = new FileReader(); fr.onload = function(){ res = readImport(fr.result); tab = ''; d.querySelector('.pio').classList.add('pio-loaded'); d.querySelector('#pio-fs').textContent = res.total + (res.total === 1 ? ' row' : ' rows') + ' · choose another file'; show(); }; fr.readAsText(file);
+      }
+      d.querySelector('#pio-file').addEventListener('change', function(){ read(this.files && this.files[0]); this.value = ''; });
+      ['dragenter', 'dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+      ['dragleave', 'drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); if(ev === 'drop') read(e.dataTransfer.files && e.dataTransfer.files[0]); }); });
+      d.querySelector('#pio-exp').addEventListener('click', exportCsv);
+      d.querySelector('#pio-f').addEventListener('submit', function(e){
+        e.preventDefault(); if(!res) return;
+        var why = 'Imported from ' + fname, n = 0;
+        res.changes.forEach(function(c){ C.addDraft({area:'products', ref:c.p.id, title:'Product: ' + c.p.name, summary:c.ch.join('; '), after:c.after, why:why}); n++; });
+        res.added.forEach(function(a, i){ var x = a.after; C.addDraft({area:'products', ref:'new-' + x.item + '-' + x.tier + (V3 ? '-' + Date.now() + '-' + i : ''), title:'New product: ' + x.name, summary:x.item + ', ' + TN[x.tier] + ': ' + priceOf(x), after:x, why:why}); n++; });
+        d.close(); RI.toast('Saved ' + n + (n === 1 ? ' draft' : ' drafts') + '. They wait in the publish queue.', 'check'); draw();
+      });
+    }
+
     view.querySelector('#pl-q').addEventListener('input', function(){ st.q = this.value; draw(); });
     view.querySelector('#pl-f').addEventListener('change', function(){ st.fam = this.value; draw(); });
     var tg = view.querySelector('#pl-t');
@@ -415,6 +716,8 @@
       var ip = e.target.closest('[data-itemp]'); if(ip){ itemPanel(ip.getAttribute('data-itemp'), ip.getAttribute('data-t')); return; }
       var p = e.target.closest('[data-prod]'); if(p){ panel(p.getAttribute('data-prod')); return; }
       var ad = e.target.closest('[data-add]'); if(ad){ form(null, {item:ad.closest('[data-item]').getAttribute('data-item'), tier:ad.getAttribute('data-add')}); return; }
+      if(e.target.closest('#pl-exp')){ exportCsv(); return; }
+      if(e.target.closest('#pl-imp')){ importDialog(); return; }
       if(e.target.closest('#pl-new')) form(null);
     });
     draw();

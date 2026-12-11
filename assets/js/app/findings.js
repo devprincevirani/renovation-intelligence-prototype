@@ -172,6 +172,85 @@
     return est;
   }
 
-  A.Find = {TPL:TPL, COMP:COMP, comp:function(k){ return COMPK[k]; }, icon:function(k){ return svg((COMPK[k] || COMP[0]).ic); },
-    read:read, view:view, forPhoto:forPhoto, apply:apply, qtyText:qtyText, typeName:typeName, baseType:baseType, typeOf:typeOf};
+  /* ---------- ?v=3 (user, Dec 11; option A of mockups/review-assemblies): Check what we found shows Sam's components
+     and, inside each, the assemblies. The row is the assembly ("Sheet vinyl floor"), the small line the item ("Floor").
+     Names from Sam's assembly list (mockups/assembly-list-for-sam). Two rows split, as in his list: walls and ceiling,
+     sink and faucet. Both halves keep the one estimate line, so apply() prices them together as before. The kind of
+     work the amounts come from stays in it.k. Main is unchanged. ---------- */
+  var V3 = !!RI.v3;
+  var G3 = [{k:'KI', t:'Kitchen', ic:COMPK.kitchen.ic}, {k:'BA', t:'Bathroom', ic:COMPK.bath.ic}, {k:'FL', t:'Flooring', ic:COMPK.floor.ic},
+    {k:'PT', t:'Painting', ic:COMPK.paint.ic}, {k:'TR', t:'Doors and trim', ic:COMPK.doors.ic}, {k:'EL', t:'Lighting and electrical', ic:COMPK.elec.ic},
+    {k:'BS', t:'Basement', ic:'<path d="M3 10l9-6 9 6v10H3zM3 14h18M8 20v-3h8v3"/>'}, {k:'EX', t:'Exterior', ic:'<path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5"/>'},
+    {k:'SY', t:'Mechanicals', ic:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'}];
+  var G_OF = {kitchen:'KI', bath:'BA', floor:'FL', paint:'PT', doors:'TR', trim:'TR', elec:'EL'};
+  var BATHS = {hallbath:1, halfbath:1};
+  /* A floor's assembly follows what it is made of */
+  function floorAsm(d){ d = String(d || '').toLowerCase();
+    return /carpet/.test(d) ? 'Carpet' : /lvp|plank/.test(d) ? 'LVP floor' : /vinyl|linoleum/.test(d) ? 'Sheet vinyl floor' : /tile/.test(d) ? 'Tile floor'
+      : /engineered/.test(d) ? 'Engineered hardwood floor' : /hardwood|wood/.test(d) ? 'Solid hardwood floor' : /laminate/.test(d) ? 'Laminate floor' : 'Floor'; }
+  /* [assembly, item, component] for a template row, by its name and the room's template; a second set splits the row */
+  function asm3(n, d, grp){
+    var bath = !!BATHS[grp];
+    switch(n){
+      case 'Base and wall cabinets': return [['Kitchen cabinets', 'Cabinets']];
+      case 'Countertop': return [['Laminate countertop', 'Countertops']];
+      case 'Sink and faucet': return [['Kitchen sink', 'Sink'], ['Kitchen faucet', 'Faucet']];
+      case 'Backsplash': return [['Tile backsplash', 'Backsplash']];
+      case 'Floor': return [[floorAsm(d), 'Floor']];
+      case 'Walls and ceiling': return [[bath ? 'Bathroom walls, painted' : 'Painted interior walls', bath ? 'Wall finishes' : 'Interior walls', bath ? 'BA' : 'PT'], ['Painted ceilings', 'Ceilings', 'PT']];
+      case 'Wall paneling': return [['Wall paneling', 'Interior walls']];
+      case 'Ceiling light': return [['Kitchen light fixtures', 'Kitchen lighting']];
+      case 'Light fixtures': case 'Light fixture': return bath ? [['Vanity lighting', 'Vanity lighting', 'BA']] : [['Light fixtures', 'Light fixtures']];
+      case 'Outlets': return [['Switches and receptacles', 'Switches and receptacles']];
+      case 'Interior doors': case 'Door': return [['Interior passage doors', 'Interior passage doors']];
+      case 'Closet doors': return [['Closet doors', 'Closet doors']];
+      case 'Baseboard': return [['Baseboards', 'Baseboards']];
+      case 'Tub and surround': return [['Tile tub or shower surround', 'Tub or shower surround']];
+      case 'Vanity and top': case 'Vanity and faucet': return [['Vanity cabinet', 'Vanity cabinetry']];
+      case 'Toilet': return [['Toilet', 'Toilet']];
+      case 'Front door': return [['Front entry door', 'Front entry door', 'EX']];
+      case 'Trim paint': return [['Exterior trim, fascia and soffit', 'Trim, fascia, soffit', 'EX']];
+    }
+    return [[n, d || '']];
+  }
+  /* The read items, renamed and split for v3. A split row shares the amount: walls and ceiling by the room's size (or
+     three quarters walls), sink and faucet one each */
+  function to3(h, key, f, grp){
+    var size = (h.sizes || {})[key], out = [];
+    f.items.forEach(function(it){
+      var parts = asm3(it.n, it.d, grp), outside = grp === 'exterior', kind = it.comp, q0 = it.q, base = JSON.stringify(it);
+      parts.forEach(function(p, i){
+        var x = i ? JSON.parse(base) : it;
+        if(i) x.id = it.id + '-' + (i + 1);
+        x.k = kind; x.comp = outside ? 'EX' : p[2] || G_OF[kind] || 'PT'; x.n = p[0]; x.d = p[1];
+        if(parts.length > 1 && q0 != null && kind === 'paint'){
+          var l = size && +size.l, w = size && +size.w, wall = l && w ? 2 * (l + w) * 8 : 3, ceil = l && w ? l * w : 1;
+          var wq = Math.round(q0 * wall / (wall + ceil)); x.q = i ? q0 - wq : wq;
+        }
+        out.push(x);
+      });
+    });
+    f.items = out; return f;
+  }
+  var read0 = read;
+  if(V3){
+    read = function(h, key, useBase, est0){
+      var f = read0(h, key, useBase, est0); if(!f) return f;
+      var r = f.room, grp = f.changed ? (TYPE_TPL[f.type] || 'generic') : (r[3] ? (TYPE_TPL[f.type] || 'generic') : (r[2] || r[0]));
+      return to3(h, key, f, grp);
+    };
+    G3.forEach(function(c){ COMPK[c.k] = c; });
+  }
+  /* The names to offer in Something else we missed, for one component: v3 gives the assemblies */
+  function libNames(c){
+    var names = [];
+    Object.keys(TPL).forEach(function(t){ TPL[t].forEach(function(row){
+      if(V3){ asm3(row[2], row[3], t).forEach(function(p){ if((t === 'exterior' ? 'EX' : p[2] || G_OF[row[1]]) === c && names.indexOf(p[0]) < 0 && p[0] !== 'Floor') names.push(p[0]); }); }
+      else if(row[1] === c && names.indexOf(row[2]) < 0) names.push(row[2]); }); });
+    return names;
+  }
+
+  A.Find = {TPL:TPL, COMP:V3 ? G3 : COMP, comp:function(k){ return COMPK[k]; }, icon:function(k){ return svg((COMPK[k] || COMP[0]).ic); },
+    group:function(k){ return V3 ? G_OF[k] || k : k; }, libNames:libNames,
+    read:function(){ return read.apply(null, arguments); }, view:view, forPhoto:forPhoto, apply:apply, qtyText:qtyText, typeName:typeName, baseType:baseType, typeOf:typeOf};
 })();

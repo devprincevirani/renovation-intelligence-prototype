@@ -28,7 +28,7 @@
     return path + '?' + query + hash;
   };
   RI.url = function(p){ return RI.keepV(ROOT + p); };
-  RI.img = function(f){ return ROOT + 'assets/img/' + f; };
+  RI.img = function(f){ return /^(https?:|data:)/.test(f || '') ? f : ROOT + 'assets/img/' + f; };   /* a full link or an uploaded picture is used as it is (product Photo URL, Dec 11) */
 
   /* ---------- Storage (wrapped: private windows can throw) ---------- */
   RI.store = {
@@ -272,6 +272,7 @@
     pencil:'<path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="M13 7l4 4"/>',
     trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>',
     plus:'<path d="M12 5v14M5 12h14"/>',
+    swap:'<g transform="rotate(-45 12 12)"><path d="M6 7.5h12M15 4.5l3 3-3 3"/><path d="M18 16.5H6M9 13.5l-3 3 3 3"/></g>',
     kitchen:'<rect x="4" y="3.5" width="16" height="17" rx="1.5"/><path d="M4 9h16M7.5 6.3h.01M10.5 6.3h.01"/><rect x="7" y="12" width="10" height="5.5" rx="1"/>',
     sofa:'<path d="M5.5 11V8.5A2.5 2.5 0 018 6h8a2.5 2.5 0 012.5 2.5V11"/><path d="M3.5 13a1.5 1.5 0 013 0v1.5h11V13a1.5 1.5 0 013 0v5h-17z"/><path d="M5.5 18v1.5M18.5 18v1.5"/>',
     bed:'<path d="M3.5 19V6M3.5 15h17v4"/><path d="M10 15v-4h7a3.5 3.5 0 013.5 3.5v.5"/><circle cx="6.8" cy="11.5" r="1.7"/>',
