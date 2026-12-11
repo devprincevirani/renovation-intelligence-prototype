@@ -1459,7 +1459,9 @@ dialog.ed-dlg.over{box-shadow:var(--shadow-float),inset 0 0 0 3px var(--deep-for
 @media (max-width:1279px){ .us-bulk-r{grid-template-columns:minmax(0,1fr) auto} .us-bulk-r .btn{width:auto} }
 /* A dialog keeps the page behind it still */
 html.dlg-lock{overflow:hidden}
-html.dlg-lock body{padding-right:var(--sbw,0px)}
+/* clip, not hidden: a hidden body becomes its own scroll box once html is locked, and sticky things behind the
+   dialog (the Brand and theme preview) jump back to their start (user, Dec 11) */
+html.dlg-lock body{padding-right:var(--sbw,0px);overflow-x:clip}
 html.dlg-lock .wiz-bar{right:var(--sbw,0px)}
 dialog.dlg .dlg-body{overscroll-behavior:contain}
 /* Desktop: the Move panel sits under the tray heading and stays in view while the photos scroll under it.
