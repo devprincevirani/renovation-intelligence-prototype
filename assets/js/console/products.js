@@ -20,7 +20,9 @@
   var OWN = {grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>', plus:'<path d="M12 5v14M5 12h14"/>', pencil:'<path d="M4 20l1-4.5L15.5 5 19 8.5 8.5 19z"/><path d="M13.5 7l3.5 3.5"/>'};
   var esc = RI.esc, money = RI.money, I = function(n, c){ c = c || 'i-sm'; return OWN[n] ? '<svg class="i ' + c + '" viewBox="0 0 24 24" aria-hidden="true">' + OWN[n] + '</svg>' : RI.icon(n === 'image' ? 'camera' : n, c); };
   var PEOPLE = ['Sam', 'Sam', 'Marcus Hill', 'Sam', 'Dana Reyes'];
-  var V3 = !!RI.v3;
+  /* Several products per package, with every sample product, in main too (user, Dec 11: "product has to main not in
+     version"). Was !!RI.v3: main showed one product per package. Rates stay in ?v=3 */
+  var V3 = true;
   /* v3 sample: more than one product in some packages, so the summaries and the item panel have something to show */
   var EXTRA = [
     ['p1139', 'Sink and faucet', 'PL', 'S', 'Stainless sink, single-handle faucet', 360, 'each', 'finishes/fx-single.jpg'],
