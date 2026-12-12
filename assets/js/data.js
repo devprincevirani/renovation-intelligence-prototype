@@ -267,6 +267,133 @@
   /* The homeowner's own product picks (Dec 10, 2026): kept on the house per package and carried by its estimate
      (est.picks[pk][item] = {pk, end}: which package's product, its low or high end one). A pick keeps the line's labor
      and swaps the product's cost (the board: "swapping a product subtracts the default's cost") */
+  RI.PRODUCT_MORE = [
+    ['p1300', 'Base and wall cabinets', 'E', 'Stock laminate cabinets, white', 95, 'linear ft', 'products/p1300.jpg'],
+    ['p1301', 'Base and wall cabinets', 'E', 'Stock oak-look cabinets', 110, 'linear ft', 'products/p1301.jpg'],
+    ['p1302', 'Base and wall cabinets', 'E', 'Flat-pack painted shaker', 140, 'linear ft', 'products/p1302.jpg'],
+    ['p1303', 'Base and wall cabinets', 'S', 'Semi-custom painted shaker', 220, 'linear ft', 'products/p1303.jpg'],
+    ['p1304', 'Base and wall cabinets', 'S', 'Semi-custom maple, stained', 245, 'linear ft', 'products/p1304.jpg'],
+    ['p1305', 'Countertop, plastic laminate', 'E', 'Solid-colour laminate, square edge', 18, 'sq ft', 'products/p1305.jpg'],
+    ['p1306', 'Countertop, plastic laminate', 'E', 'Wood-look laminate, square edge', 21, 'sq ft', 'products/p1306.jpg'],
+    ['p1307', 'Countertop, plastic laminate', 'E', 'Marble-look laminate, post-formed', 24, 'sq ft', 'products/p1307.jpg'],
+    ['p1308', 'Countertop, plastic laminate', 'S', 'Solid surface, eased edge', 42, 'sq ft', 'products/p1308.jpg'],
+    ['p1309', 'Countertop, plastic laminate', 'P', 'Granite, level 2, eased edge', 75, 'sq ft', 'products/p1309.jpg'],
+    ['p1310', 'Sink and faucet', 'E', 'Drop-in stainless sink, two-handle faucet', 190, 'each', 'products/p1310.jpg'],
+    ['p1311', 'Sink and faucet', 'E', 'Drop-in stainless sink, single-handle faucet', 235, 'each', 'products/p1311.jpg'],
+    ['p1312', 'Sink and faucet', 'P', 'Fireclay farmhouse sink, bridge faucet', 1150, 'each', 'products/p1312.jpg'],
+    ['p1313', 'Sink and faucet', 'P', 'Workstation sink, touchless faucet', 940, 'each', 'products/p1313.jpg'],
+    ['p1314', 'Backsplash', 'E', '4 by 4 in white ceramic', 2.8, 'sq ft', 'products/p1314.jpg'],
+    ['p1315', 'Backsplash', 'E', 'Peel-and-stick subway tile', 3.4, 'sq ft', 'products/p1315.jpg'],
+    ['p1316', 'Backsplash', 'E', '3 by 6 in ceramic, almond', 3.9, 'sq ft', 'products/p1316.jpg'],
+    ['p1317', 'Backsplash', 'S', '2 by 8 in glossy ceramic', 6.5, 'sq ft', 'products/p1317.jpg'],
+    ['p1318', 'Backsplash', 'S', 'Porcelain hex mosaic', 8.5, 'sq ft', 'products/p1318.jpg'],
+    ['p1319', 'Backsplash', 'P', 'Marble herringbone mosaic', 24, 'sq ft', 'products/p1319.jpg'],
+    ['p1320', 'Kitchen floor', 'E', 'Vinyl tile, peel and stick', 1.6, 'sq ft', 'products/p1320.jpg'],
+    ['p1321', 'Kitchen floor', 'E', 'Laminate plank, 8 mm', 2.6, 'sq ft', 'products/p1321.jpg'],
+    ['p1322', 'Kitchen floor', 'S', 'Waterproof LVP, 6 in plank', 3.4, 'sq ft', 'products/p1322.jpg'],
+    ['p1323', 'Kitchen floor', 'S', '12 by 12 in ceramic tile', 3.1, 'sq ft', 'products/p1323.jpg'],
+    ['p1324', 'Kitchen floor', 'P', 'White oak engineered, 7 in', 7.8, 'sq ft', 'products/p1324.jpg'],
+    ['p1325', 'Kitchen floor', 'P', 'Rigid-core LVP, 9 in plank', 5.4, 'sq ft', 'products/p1325.jpg'],
+    ['p1326', 'Ceiling light', 'E', 'Basic LED dome light', 28, 'each', 'products/p1326.jpg'],
+    ['p1327', 'Ceiling light', 'E', 'LED flush mount, 11 in', 38, 'each', 'products/p1327.jpg'],
+    ['p1328', 'Ceiling light', 'E', 'Bare-bulb porcelain fixture', 18, 'each', 'products/p1328.jpg'],
+    ['p1329', 'Ceiling light', 'S', 'Semi-flush drum light', 95, 'each', 'products/p1329.jpg'],
+    ['p1330', 'Ceiling light', 'P', 'Linear LED pendant, dimmable', 240, 'each', 'products/p1330.jpg'],
+    ['p1331', 'Ceiling light', 'P', 'Globe pendant, brass', 195, 'each', 'products/p1331.jpg'],
+    ['p1332', 'Wall paint', 'E', 'Contractor flat, white', 24, 'gallon', 'products/p1332.jpg'],
+    ['p1333', 'Wall paint', 'E', 'Contractor eggshell', 29, 'gallon', 'products/p1333.jpg'],
+    ['p1334', 'Wall paint', 'E', 'Paint and primer, flat', 34, 'gallon', 'products/p1334.jpg'],
+    ['p1335', 'Wall paint', 'S', 'Paint and primer, eggshell', 42, 'gallon', 'products/p1335.jpg'],
+    ['p1336', 'Wall paint', 'S', 'Scrubbable matte', 45, 'gallon', 'products/p1336.jpg'],
+    ['p1337', 'Wall paint', 'P', 'Zero-VOC designer matte', 72, 'gallon', 'products/p1337.jpg'],
+    ['p1338', 'Wall paint', 'P', 'Ceramic-bead scrubbable eggshell', 66, 'gallon', 'products/p1338.jpg'],
+    ['p1339', 'Carpet', 'E', 'Builder-grade cut pile, 1/2 in pad', 1.9, 'sq ft', 'products/p1339.jpg'],
+    ['p1340', 'Carpet', 'E', 'Berber loop, 3/8 in pad', 2.2, 'sq ft', 'products/p1340.jpg'],
+    ['p1341', 'Carpet', 'E', 'Polyester frieze, basic pad', 2.4, 'sq ft', 'products/p1341.jpg'],
+    ['p1342', 'Carpet', 'S', 'Nylon textured, 7/16 in pad', 3.6, 'sq ft', 'products/p1342.jpg'],
+    ['p1343', 'Carpet', 'S', 'Stain-resistant plush, 1/2 in pad', 4.1, 'sq ft', 'products/p1343.jpg'],
+    ['p1344', 'Carpet', 'P', 'Wool-blend, memory foam pad', 8.2, 'sq ft', 'products/p1344.jpg'],
+    ['p1345', 'Baseboard', 'E', 'MDF colonial, 2.25 in', 0.8, 'linear ft', 'products/p1345.jpg'],
+    ['p1346', 'Baseboard', 'E', 'Finger-joint pine, 2.5 in', 1.0, 'linear ft', 'products/p1346.jpg'],
+    ['p1347', 'Baseboard', 'E', 'Primed MDF ranch, 3 in', 1.1, 'linear ft', 'products/p1347.jpg'],
+    ['p1348', 'Baseboard', 'S', 'Primed MDF craftsman, 4.25 in', 1.7, 'linear ft', 'products/p1348.jpg'],
+    ['p1349', 'Baseboard', 'S', 'Poplar, 3.5 in', 2.1, 'linear ft', 'products/p1349.jpg'],
+    ['p1350', 'Baseboard', 'P', 'Solid oak, 5.25 in', 4.8, 'linear ft', 'products/p1350.jpg'],
+    ['p1351', 'Baseboard', 'P', 'Primed poplar, 7.25 in', 3.9, 'linear ft', 'products/p1351.jpg'],
+    ['p1352', 'Interior doors', 'E', 'Hollow-core flush slab', 55, 'each', 'products/p1352.jpg'],
+    ['p1353', 'Interior doors', 'E', 'Hollow-core six-panel slab', 70, 'each', 'products/p1353.jpg'],
+    ['p1354', 'Interior doors', 'E', 'Hollow-core two-panel slab', 78, 'each', 'products/p1354.jpg'],
+    ['p1355', 'Interior doors', 'S', 'Hollow-core shaker, prehung', 165, 'each', 'products/p1355.jpg'],
+    ['p1356', 'Interior doors', 'S', 'Solid-core flush slab', 140, 'each', 'products/p1356.jpg'],
+    ['p1357', 'Interior doors', 'P', 'Solid pine shaker, prehung', 360, 'each', 'products/p1357.jpg'],
+    ['p1358', 'Interior doors', 'P', 'Solid-core glass-lite door', 420, 'each', 'products/p1358.jpg'],
+    ['p1359', 'Light fixtures', 'E', 'Basic LED flush mount', 45, 'each', 'products/p1359.jpg'],
+    ['p1360', 'Light fixtures', 'E', 'LED dome, frosted', 55, 'each', 'products/p1360.jpg'],
+    ['p1361', 'Light fixtures', 'E', 'Two-light ceiling fixture', 65, 'each', 'products/p1361.jpg'],
+    ['p1362', 'Light fixtures', 'S', 'Semi-flush fixture, brushed nickel', 120, 'each', 'products/p1362.jpg'],
+    ['p1363', 'Light fixtures', 'S', 'Pendant set of two', 160, 'each', 'products/p1363.jpg'],
+    ['p1364', 'Light fixtures', 'P', 'Smart LED fixtures, app dimming', 310, 'each', 'products/p1364.jpg'],
+    ['p1365', 'Light fixtures', 'P', 'Brass pendants, glass shades', 290, 'each', 'products/p1365.jpg'],
+    ['p1366', 'Closet doors', 'E', 'Flush bifold, primed', 75, 'each', 'products/p1366.jpg'],
+    ['p1367', 'Closet doors', 'E', 'Louvered bifold', 95, 'each', 'products/p1367.jpg'],
+    ['p1368', 'Closet doors', 'E', 'Mirror sliding door', 120, 'each', 'products/p1368.jpg'],
+    ['p1369', 'Closet doors', 'S', 'Six-panel bifold', 150, 'each', 'products/p1369.jpg'],
+    ['p1370', 'Closet doors', 'S', 'Shaker sliding doors, pair', 210, 'each', 'products/p1370.jpg'],
+    ['p1371', 'Closet doors', 'P', 'Barn door, solid wood', 420, 'each', 'products/p1371.jpg'],
+    ['p1372', 'Closet doors', 'P', 'Glass-panel bifold', 360, 'each', 'products/p1372.jpg'],
+    ['p1373', 'Tub and surround', 'E', 'Acrylic tub, one-piece surround', 340, 'each', 'products/p1373.jpg'],
+    ['p1374', 'Tub and surround', 'E', 'Fiberglass tub-shower unit', 290, 'each', 'products/p1374.jpg'],
+    ['p1375', 'Tub and surround', 'E', 'Steel tub, three-panel surround', 380, 'each', 'products/p1375.jpg'],
+    ['p1376', 'Tub and surround', 'S', 'Acrylic tub, subway tile surround', 560, 'each', 'products/p1376.jpg'],
+    ['p1377', 'Tub and surround', 'S', 'Cast-iron tub, 3 by 6 in tile', 820, 'each', 'products/p1377.jpg'],
+    ['p1378', 'Tub and surround', 'P', 'Freestanding tub, porcelain slab walls', 2100, 'each', 'products/p1378.jpg'],
+    ['p1379', 'Tub and surround', 'P', 'Cast-iron tub, marble-look tile', 1650, 'each', 'products/p1379.jpg'],
+    ['p1380', 'Toilet', 'E', 'Round-front, 1.6 gpf', 140, 'each', 'products/p1380.jpg'],
+    ['p1381', 'Toilet', 'E', 'Elongated, 1.6 gpf', 165, 'each', 'products/p1381.jpg'],
+    ['p1382', 'Toilet', 'E', 'Round-front, 1.28 gpf', 180, 'each', 'products/p1382.jpg'],
+    ['p1383', 'Toilet', 'S', 'Comfort height elongated, 1.28 gpf', 290, 'each', 'products/p1383.jpg'],
+    ['p1384', 'Toilet', 'S', 'Dual flush, elongated', 320, 'each', 'products/p1384.jpg'],
+    ['p1385', 'Toilet', 'P', 'One-piece skirted, soft close', 560, 'each', 'products/p1385.jpg'],
+    ['p1386', 'Toilet', 'P', 'Wall-hung toilet with carrier', 980, 'each', 'products/p1386.jpg'],
+    ['p1387', 'Vanity and faucet', 'E', '18 in vanity with top', 210, 'each', 'products/p1387.jpg'],
+    ['p1388', 'Vanity and faucet', 'E', '24 in vanity, chrome faucet', 285, 'each', 'products/p1388.jpg'],
+    ['p1389', 'Vanity and faucet', 'E', '24 in vanity, two-handle faucet', 260, 'each', 'products/p1389.jpg'],
+    ['p1390', 'Vanity and faucet', 'S', '24 in shaker vanity, single-handle faucet', 430, 'each', 'products/p1390.jpg'],
+    ['p1391', 'Vanity and faucet', 'S', '30 in vanity, widespread faucet', 510, 'each', 'products/p1391.jpg'],
+    ['p1392', 'Vanity and faucet', 'P', '30 in floating vanity, matte faucet', 890, 'each', 'products/p1392.jpg'],
+    ['p1393', 'Vanity and faucet', 'P', '24 in walnut vanity, brass faucet', 980, 'each', 'products/p1393.jpg'],
+    ['p1394', 'Wall paneling', 'E', '1/2 in drywall, flat paint', 12, 'sheet', 'products/p1394.jpg'],
+    ['p1395', 'Wall paneling', 'E', '1/2 in drywall, primed only', 10, 'sheet', 'products/p1395.jpg'],
+    ['p1396', 'Wall paneling', 'E', 'Hardboard panel, white', 14, 'sheet', 'products/p1396.jpg'],
+    ['p1397', 'Wall paneling', 'S', 'Moisture-resistant drywall, eggshell', 19, 'sheet', 'products/p1397.jpg'],
+    ['p1398', 'Wall paneling', 'S', 'Mold-resistant drywall, eggshell', 21, 'sheet', 'products/p1398.jpg'],
+    ['p1399', 'Wall paneling', 'P', 'Soundproof drywall, eggshell', 48, 'sheet', 'products/p1399.jpg'],
+    ['p1400', 'Wall paneling', 'P', 'Beadboard panel, painted', 36, 'sheet', 'products/p1400.jpg'],
+    ['p1401', 'Front door', 'E', 'Steel flush door, prehung', 260, 'each', 'products/p1401.jpg'],
+    ['p1402', 'Front door', 'E', 'Steel two-panel, prehung', 300, 'each', 'products/p1402.jpg'],
+    ['p1403', 'Front door', 'E', 'Steel six-panel, slab only', 240, 'each', 'products/p1403.jpg'],
+    ['p1404', 'Front door', 'S', 'Fiberglass six-panel, prehung', 640, 'each', 'products/p1404.jpg'],
+    ['p1405', 'Front door', 'S', 'Steel half-lite, prehung', 520, 'each', 'products/p1405.jpg'],
+    ['p1406', 'Front door', 'P', 'Fiberglass, two sidelights', 1850, 'each', 'products/p1406.jpg'],
+    ['p1407', 'Front door', 'P', 'Mahogany, full-lite', 2400, 'each', 'products/p1407.jpg']];
+  /* The Product library (Pricing > Products) for each sample line (user, Dec 12): its item there, the stored library
+     when the console has one, else its sample list. A library product's end is 'lib:<id>' */
+  RI.ITEM_LIBRARY = {k1:'Base and wall cabinets', k2:'Countertop, plastic laminate', k3:'Sink and faucet', k4:'Backsplash', k5:'Kitchen floor', k6:'Ceiling light',
+    l1:'Kitchen floor', hw1:'Kitchen floor', b1:'Kitchen floor', s1:'Kitchen floor', l2:'Baseboard', hw2:'Baseboard', b2:'Closet doors', h1:'Tub and surround', h2:'Vanity and faucet',
+    h3:'Toilet', f1:'Vanity and faucet', s2:'Wall paneling', w1:'Wall paint', w2:'Interior doors', w3:'Light fixtures', x1:'Front door'};
+  RI.libraryProducts = function(){
+    var l = RI.store && RI.store.get('con.products', null);
+    if(l && l.length) return l.filter(function(p){ return p.price != null; });
+    return RI.PRODUCT_MORE.map(function(e){ return {id:e[0], item:e[1], tier:e[2], name:e[3], price:e[4], per:e[5], img:e[6]}; });
+  };
+  function libEnd(it, id){
+    var p = RI.libraryProducts().filter(function(x){ return x.id === id; })[0]; if(!p) return null;
+    var e = RI.PRODUCT_ENDS[it.id] || {}, any = e.S || e.P || e.E, qty = (any && any[5]) || 1, m = /([\d,]+(?:\.\d+)?)\s*(sq ft|linear ft|each)/.exec(it.qty || '');
+    if(m && m[2] === p.per) qty = +m[1].replace(/,/g, '');
+    return {name:p.name, price:+p.price, per:p.per, qty:qty, total:Math.round(p.price * qty), img:p.img ? RI.img(p.img) : null, lib:true};
+  }
+  var baseProductEnd = RI.productEnd;
+  RI.productEnd = function(it, pk, end){ return String(end || '').indexOf('lib:') === 0 ? libEnd(it, String(end).slice(4)) : baseProductEnd(it, pk, end); };
   var productEndRaw = RI.productEnd; RI.productEndRaw = productEndRaw;
   RI.pickOf = function(it, pk){ var src = RI.src(), m = src && src.picks && src.picks[pk]; return (m && m[it.id]) || null; };
   RI.productEnd = function(it, pk, end){ var k = RI.pickOf(it, pk); return k ? productEndRaw(it, k.pk, k.end) : productEndRaw(it, pk, end); };
@@ -286,6 +413,15 @@
       if(e[4] !== mine[4]){ out.blocked.push(k); return; }
       ['lo', 'hi'].forEach(function(en){ var p = productEndRaw(it, k, en); if(!p || seen[p.name]) return; seen[p.name] = 1;
         p.pk = k; p.end = en; p.key = k + '|' + en; (k === pk ? out.same : out.other).push(p); }); });
+    /* then the Product library's products for this line, sold the same way, each package's cheapest first; a package
+       that does a different job here stays out (blocked) */
+    var lib = RI.ITEM_LIBRARY[it.id];
+    if(lib) RI.libraryProducts().filter(function(x){ return x.item === lib && x.per === mine[4] && out.blocked.indexOf(x.tier) < 0; }).sort(function(a, b){ return a.price - b.price; })
+      .forEach(function(x){ if(seen[x.name]) return; var p = libEnd(it, x.id); if(!p) return; seen[x.name] = 1;
+        p.pk = x.tier; p.end = 'lib:' + x.id; p.key = x.tier + '|lib:' + x.id; (x.tier === pk ? out.same : out.other).push(p); });
+    /* a sample product with no photo of its own takes the library's photo of the same product */
+    if(lib){ var pics = {}; RI.libraryProducts().forEach(function(x){ if(x.item === lib && x.img) pics[x.name] = x.img; });
+      out.same.concat(out.other).forEach(function(p){ if(!p.img && pics[p.name]) p.img = RI.img(pics[p.name]); }); }
     out.other.sort(function(a, b){ return a.price - b.price; });
     return out;
   };

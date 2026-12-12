@@ -193,7 +193,8 @@
       sel.addEventListener('change', function(){ f.model = sel.value; f.test = null; RI.form.setInvalid(sel, null); paint(); });
       key.addEventListener('input', function(){ f.key = keyVal(); f.test = null; if(key.getAttribute('aria-invalid')) keyErr(false); paint(); });
       key.addEventListener('blur', function(){ keyErr(false); });
-      q('#am-eye').addEventListener('click', function(){ var show = key.type === 'password'; key.type = show ? 'text' : 'password'; this.textContent = show ? 'Hide' : 'Show'; this.setAttribute('aria-pressed', show); });
+      RI.form.pwEye(q('#am-eye'), false, 'key');
+      q('#am-eye').addEventListener('click', function(){ var show = key.type === 'password'; key.type = show ? 'text' : 'password'; RI.form.pwEye(this, show, 'key'); });
       var rep = q('#am-replace'), keep = q('#am-keep');
       if(rep) rep.addEventListener('click', function(){ f.replacing = true; q('#am-saved').hidden = true; q('#am-keyw').hidden = false; keep.hidden = false; f.test = null; paint(); key.focus(); });
       if(keep) keep.addEventListener('click', function(){ f.replacing = false; key.value = ''; RI.form.setInvalid(key, null); q('#am-saved').hidden = false; q('#am-keyw').hidden = true; keep.hidden = true; f.test = null; paint(); rep.focus(); });

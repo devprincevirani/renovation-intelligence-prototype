@@ -261,6 +261,7 @@
     file:'<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12.5h6M9 16h6"/>',
     share:'<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="6" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M8.3 10.8l7-3.6M8.3 13.2l7 3.6"/>',
     eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4"/>',
     sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     console:'<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9h17M8 9v10.5"/>',
     refresh:'<path d="M19.5 8A8 8 0 005 9M4.5 16a8 8 0 0014.5-1"/><path d="M19.5 3.5V8H15M4.5 20.5V16H9"/>',
@@ -814,9 +815,14 @@
     strength:function(pw){ var s = 0; if(pw.length >= 8) s++; if(/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++; if(/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) s++; if(pw.length < 8) s = Math.min(s, 1); return pw ? s : 0; },
     /* Prototype only: a light obfuscation so demo passwords are not stored as typed. Not security. */
     hash:function(s){ var h = 5381; for(var i = 0; i < s.length; i++){ h = ((h << 5) + h + s.charCodeAt(i)) | 0; } return 'h' + (h >>> 0).toString(36); },
+    /* Show or hide a password: an eye icon, crossed out while the text shows (user, Dec 12). What it does is in its
+       label and tooltip. what: "password" by default; the AI model key field passes "key" */
+    pwEye:function(b, shown, what){ what = what || 'password'; var t = (shown ? 'Hide ' : 'Show ') + what;
+      b.innerHTML = RI.icon(shown ? 'eyeoff' : 'eye', 'i-sm'); b.classList.add('pw-eye'); b.setAttribute('aria-label', t); b.title = t; b.setAttribute('aria-pressed', String(shown)); },
     pwToggle:function(scope){
       (scope || doc).querySelectorAll('.pw-wrap button').forEach(function(b){
-        b.addEventListener('click', function(){ var i = b.parentNode.querySelector('input'); var show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', show); });
+        RI.form.pwEye(b, false);
+        b.addEventListener('click', function(){ var i = b.parentNode.querySelector('input'); var show = i.type === 'password'; i.type = show ? 'text' : 'password'; RI.form.pwEye(b, show); });
       });
     },
     params:function(){ var p = {}; location.search.replace(/^\?/, '').split('&').forEach(function(kv){ if(!kv) return; var a = kv.split('='); p[decodeURIComponent(a[0])] = decodeURIComponent((a[1] || '').replace(/\+/g, ' ')); }); return p; }
