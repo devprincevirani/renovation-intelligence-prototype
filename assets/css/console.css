@@ -4556,6 +4556,89 @@ dialog.dlg.asm-pdlg{width:min(640px,calc(100vw - 32px))}
 .po-fld .err{font-size:.76rem}
 @container (min-width:600px){ .po-num .refc-stp{flex:none;width:172px} }
 @media (pointer:fine){ .po-num .refc-stp{height:40px} .po-num .refc-sb{width:40px} }
+/* Plans as tabs (user, Dec 12): a tab per plan with its name and price; below, the plan's editor and its website card */
+.po-body{max-width:1320px}
+.po-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.po-tab{display:grid;gap:2px;align-content:center;min-width:0;min-height:76px;padding:12px 16px;border:1px solid var(--border);border-radius:8px;background:var(--raised);font:inherit;text-align:left;color:var(--muted);cursor:pointer;transition:border-color var(--fast),box-shadow var(--fast)}
+.po-tab b{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:500;font-size:1.05rem;color:var(--text)}
+.po-tab span{font-size:.84rem;color:var(--text);font-variant-numeric:tabular-nums}
+.po-tn{font-size:.76rem;color:var(--muted)}
+.po-tab:hover{border-color:var(--border-strong)}
+.po-tab[aria-selected="true"]{border-color:var(--deep-forest);box-shadow:inset 0 3px 0 var(--deep-forest)}
+.po-tab[aria-selected="true"] span{font-weight:600}
+.po-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.po-dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.po-dot[hidden]{display:none}
+.po-tsel{display:none}
+.po-tsel select{width:100%;min-height:48px;font-weight:600}
+@media (max-width:640px){ .po-tabs{display:none} .po-tsel{display:block} }
+.po-panel{display:grid;gap:20px;align-items:start;margin-top:8px}
+.po-panel[hidden]{display:none}
+.po-ed{display:grid;padding:0;container-type:inline-size;min-width:0}
+.po-sec{display:grid;gap:14px;padding:18px 18px 20px;border-top:1px solid var(--border-soft)}
+.po-sec.po-first{border-top:0}
+.po-sh{margin:0;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.po-sec .po-fields{padding:0}
+.po-two{display:grid;gap:14px}
+.po-lbl{font-weight:600;font-size:.9rem}
+.po-hlp{font-size:.78rem;color:var(--muted)}
+/* The lines: one list box with hairlines between rows (user, Dec 12). The words sit flat; a line's box shows on hover
+   and while it is edited; the grip and the bin show on hover or focus (always on touch) */
+.po-ih{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.po-ih>div{display:grid;gap:2px;min-width:0}
+.po-ih .al-ibtn:disabled{opacity:.4;cursor:not-allowed}
+.po-lines{list-style:none;margin:6px 0 0;padding:0;display:grid;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--raised)}
+.po-lines:empty{display:none}
+.po-ln{display:grid;grid-template-columns:28px minmax(0,1fr) 36px;gap:4px;align-items:center;padding:4px 8px 4px 6px;border-top:1px solid var(--border-soft)}
+.po-ln:first-child{border-top:0}
+.po-ln:hover,.po-ln:focus-within{background:var(--sunken)}
+.po-ln .err{grid-column:2 / -1;font-size:.76rem}
+.po-lines.dragging{overflow:visible}   /* the lifted card may stand a little past the list's edges */
+.po-ln.drag{position:relative;z-index:2;background:var(--raised);border-top-color:transparent;border-radius:4px;scale:1.02;box-shadow:0 0 0 1px var(--border),0 14px 30px -12px rgba(0,0,0,.3),0 2px 6px rgba(0,0,0,.08);cursor:grabbing}   /* the held line is a small card lifted off the list: floating, so it may cast a shadow (DESIGN.md); user chose option B, Dec 12 */
+.po-ln.drag + .po-ln{border-top-color:transparent}
+.po-lines .po-ln.drag .po-drag{color:var(--deep-forest);opacity:1}
+.po-lines .po-ln.drag .po-li{border-color:transparent;background:transparent;box-shadow:none}
+.po-lines .po-ln.drag .po-bin{opacity:0}
+.po-slot{position:absolute;left:6px;right:6px;border:1.5px dashed color-mix(in srgb,var(--deep-forest) 45%,transparent);border-radius:4px;background:color-mix(in srgb,var(--deep-forest) 5%,transparent);pointer-events:none;transition:top 160ms cubic-bezier(.2,.7,.2,1)}   /* where the held line lands when let go */
+@media (prefers-reduced-motion:reduce){ .po-slot{transition:none} }
+.po-lines{position:relative}
+.po-drag{display:grid;place-items:center;height:36px;color:var(--muted);cursor:grab;touch-action:none;user-select:none;opacity:.45;transition:opacity var(--fast)}
+.po-ln:hover .po-drag,.po-ln:focus-within .po-drag{opacity:1}
+.po-lock .po-drag{cursor:default;opacity:1}
+.po-li{min-height:36px;padding-left:8px;border-color:transparent;background:transparent}
+.po-ln:hover .po-li{border-color:var(--border)}
+/* One thin line when a box is selected, on the whole page: no global focus outline beside the border (user, Dec 12) */
+.po-body .input:focus,.po-body select:focus{outline:none;border-color:var(--deep-forest);box-shadow:0 0 0 3px color-mix(in srgb,var(--deep-forest) 16%,transparent)}   /* one dark line and a soft ring: easy to see which box is selected (user, Dec 12) */
+.po-ln .po-li:focus{background:var(--raised);border-color:var(--deep-forest);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--deep-forest) 16%,transparent)}   /* one 2px line, not the border plus the global focus outline (user, Dec 12) */
+.po-ln.invalid .po-li{border-color:var(--bad);background:var(--raised)}
+.po-bin{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;opacity:0;transition:opacity var(--fast),color var(--fast),border-color var(--fast)}
+.po-ln:hover .po-bin,.po-ln:focus-within .po-bin{opacity:1}
+.po-bin:hover{color:var(--bad);border-color:var(--bad)}
+.po-bin:focus-visible{opacity:1;outline:2px solid var(--accent);outline-offset:2px}
+.po-lock{background:var(--sunken)}
+.po-lk{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:36px;padding:6px 8px;font-size:.9rem}
+.po-lk small{margin-left:auto;font-size:.74rem;color:var(--muted)}
+@media (pointer:coarse){ .po-bin{width:44px;height:44px;opacity:1} .po-drag{opacity:1} .po-ln{grid-template-columns:28px minmax(0,1fr) 44px} .po-li{min-height:44px;border-color:var(--border)} }
+@container (min-width:560px){ .po-two{grid-template-columns:1fr 1fr} .po-sec{padding:20px 22px 22px} }
+@container (min-width:700px){ .po-ed .po-fields.po-f3{grid-template-columns:repeat(3,minmax(0,1fr))} }
+/* The website card, drawn with its own classes (the app's .pr-plan is a different thing); sticky beside the editor */
+.po-prev{display:grid;gap:8px;min-width:0}
+.po-pl{display:flex;align-items:center;gap:6px;margin:0;font-size:.74rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.po-pc{display:flex;flex-direction:column;gap:16px;padding:22px;border:1px solid var(--border);border-radius:8px;background:var(--raised)}
+.po-pc.main{border-color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.po-pc-top{display:grid;gap:4px}
+.po-pc-who{margin:0;font-size:.8rem;font-weight:600;letter-spacing:.04em;color:var(--hl-text);overflow-wrap:anywhere}
+.po-pc h4{margin:0;font-size:1.3rem;font-weight:500;font-family:var(--display);overflow-wrap:anywhere}
+.po-pc-price{display:flex;align-items:baseline;gap:8px;margin:0}
+.po-pc-price b{font-family:var(--display);font-size:2.4rem;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.po-pc-price span{font-size:.9rem;color:var(--muted)}
+.po-pc-list{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:.92rem;line-height:1.4}
+.po-pc-list li{display:flex;gap:10px;align-items:flex-start;overflow-wrap:anywhere}
+.po-pc-list .i{flex:none;margin-top:3px;color:var(--ok)}
+.po-pc-list b{font-weight:600}
+.po-pc-x{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:4px;background:var(--sunken);font-size:.9rem}
+.po-pc-x .i{color:var(--hl-text)}
+@media (min-width:1000px){ .po-panel{grid-template-columns:minmax(0,1fr) 360px} .po-prev{position:sticky;top:88px} }
 /* All saved: a quiet line, not a box; the save bar (c-savebar) comes back once something changes */
 .po-saved{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:.84rem;color:var(--muted)}
 .po-saved .i{color:var(--ok)}
@@ -4855,7 +4938,7 @@ dialog.dlg.asm-pdlg{width:min(640px,calc(100vw - 32px))}
 @container (min-width:620px){ .th-lg{padding:8px 20px 20px} .th-lname{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px} .th-lname small{grid-column:2} .th-lcols{grid-template-columns:repeat(3,minmax(0,1fr))} }
 /* The save bar and, under an 860px form, the preview bar share one sticky foot */
 .th-foot{position:sticky;bottom:0;z-index:6;display:grid;gap:8px;padding-bottom:12px}
-.c-page:has(> .th-body),.c-page:has(.th-body){padding-bottom:16px}   /* the save bar sits at the end: no extra empty space under it (user, Dec 10) */
+.c-page:has(> .th-body),.c-page:has(.th-body),.c-page:has(.po-body){padding-bottom:16px}   /* Plans and offers too (user, Dec 12: extra scroll under the save bar) */   /* the save bar sits at the end: no extra empty space under it (user, Dec 10) */
 .th-foot .c-savebar{position:static;margin-top:0}
 .th-foot .po-saved{display:none;margin:0}
 .th-mbar{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--raised);box-shadow:var(--shadow-float,0 8px 24px rgba(0,0,0,.12))}
@@ -4946,6 +5029,9 @@ dialog.dlg.th-sheet-dlg .th-pvh{justify-content:flex-end;min-height:0}
 .us-su-ro{font-weight:600}
 @media (min-width:700px){ .us-su{grid-template-columns:minmax(0,1fr) 340px;align-items:center;padding:14px 20px} }
 /* The price confirm: each change on its own line */
+.po-warn{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:12px 14px;border:1px solid var(--warn);border-radius:8px;background:var(--warn-bg);color:var(--text);font-size:.88rem;line-height:1.45}
+.po-warn .i{flex:none;margin-top:2px;color:var(--warn)}
+.po-warn b{font-weight:600}
 .po-chg{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--border);border-radius:8px}
 .po-chg li{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-top:1px solid var(--border-soft);font-size:.9rem}
 .po-chg li:first-child{border-top:0}
