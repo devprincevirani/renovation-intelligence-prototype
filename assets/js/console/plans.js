@@ -17,65 +17,78 @@
      log and the price confirm say; money values ask before they are saved */
   var META = {
     corr:{label:'Free corrections', fmt:function(n){ return n + ' per house'; }, min:1, max:5},
-    price:{label:'Detailed report', fmt:function(n){ return '$' + n + ' per house'; }, min:1, max:500, money:true},
-    proPrice:{label:'Pro plan, monthly price', fmt:function(n){ return '$' + n + ' a month'; }, min:1, max:1000, money:true},
+    /* Money limits wide enough for any real price (user, Dec 12: + stopped at $500); a price still asks before it is saved */
+    price:{label:'Detailed report', fmt:function(n){ return '$' + n + ' per house'; }, min:1, max:10000, money:true},
+    proPrice:{label:'Pro plan, monthly price', fmt:function(n){ return '$' + n + ' a month'; }, min:1, max:10000, money:true},
     credits:{label:'Pro plan, houses a month', fmt:function(n){ return n + ' houses'; }, min:1, max:100},
-    extra:{label:'Pro plan, extra house', fmt:function(n){ return '$' + n + ' each'; }, min:1, max:500, money:true}
+    extra:{label:'Pro plan, extra house', fmt:function(n){ return '$' + n + ' each'; }, min:1, max:10000, money:true}
   };
 
   C.route('/plans', function(view){
     var O = RI.OFFERS || {}, D = RI.OFFERS_DEFAULT || {price:50, corrections:1, pro:{price:99, credits:10, extra:10}};
-    /* What is saved now (RI.OFFERS already holds Sam's values, site.js) */
-    function saved(){ var P = O.pro || {}; return {room:C.get('freeRoom', 'kitchen') || 'kitchen', corr:RI.freeCorrections(), price:O.price, proPrice:P.price, credits:P.credits, extra:P.extra}; }
+    /* Plans as tabs (user, Dec 12; mockups/pricing-cards-editor, "D with tabs on top"): Free, Detailed report and Pro.
+       A tab holds the plan's price and limits, its pricing page text (who it is for, its name, what is included, Pro's
+       extra line) and the website card, live as Sam types. All three tabs stay in the page (hidden ones too), so one Save
+       saves every plan; a dot marks a tab with an unsaved change */
+    var PLANS = [['free', 'Free'], ['report', 'Detailed report'], ['pro', 'Pro']];
+    var tab = 'free', MAXL = 12;
+    var TXT = {who:'Who it is for', name:'Plan name', items:'What is included', extra:'Extra line'};
+    /* What is saved now (RI.OFFERS already holds Sam's values, site.js; the card text is RI.planText) */
+    function saved(){ var P = O.pro || {}; return {room:C.get('freeRoom', 'kitchen') || 'kitchen', corr:RI.freeCorrections(), price:O.price, proPrice:P.price, credits:P.credits, extra:P.extra, t:RI.planText()}; }
     var sv = saved();
-    /* What a setting means: an "i" beside its name with the text in a tooltip (user, Dec 9: help text on an info icon;
-       the console's [data-hint] tooltip, people.js, as on Rates). A tap or Tab shows it too */
     function info(title, text){ return '<span class="rl-cus po-i" tabindex="0" role="img" data-hint-title="' + esc(title) + '" data-hint="' + esc(text) + '" aria-label="' + esc(title + ': ' + text.replace(/\n/g, ' ')) + '">' + RI.icon('info', 'i-sm') + '</span>'; }
-    /* One card per plan (third /make-ui pass, Dec 9): its name, "i" and last change, then its fields in a grid that has the
-       same columns in every card (CSS), each field's name above its control */
     function field(label, help, control, id){
       return '<div class="po-f"><span class="po-lt"><label for="' + id + '">' + label + '</label>' + (help ? info(label, help) : '') + '</span>' + control + '</div>';
     }
-    function card(cls, hid, title, help, sub, lastHtml, fields){
-      return '<section class="c-card po-card ' + cls + '" aria-labelledby="' + hid + '"><header class="po-h"><span class="po-ht"><h2 id="' + hid + '">' + title + '</h2>' + (help ? info(title, help) : '') +
-        (sub ? '<span class="po-sub">' + sub + '</span>' : '') + '</span>' + (lastHtml || '') + '</header><div class="po-fields">' + fields + '</div></section>';
-    }
-    /* A number: the stepper of Referrals > Program settings holding only the value ($ for money), then its unit.
-       Every row labels its input with <label for>; aria names the minus and plus */
+    /* A number: the stepper of Referrals > Program settings holding only the value ($ for money), then its unit */
     function step(key, id, aria, pre, unit){
       var m = META[key], v = sv[key];
       return '<div class="field po-fld"><div class="po-num"><div class="refc-stp"><button type="button" class="refc-sb" data-step="-1" data-for="' + id + '" aria-label="Lower: ' + aria + '">' + RI.icon('minus', 'i-sm') + '</button>' +
         '<span class="refc-sv">' + (pre ? '<span class="refc-u" aria-hidden="true">' + pre + '</span>' : '') + '<input id="' + id + '" data-k="' + key + '" type="number" inputmode="numeric" min="' + m.min + '" max="' + m.max + '" step="1" value="' + v + '">' + '</span>' +
         '<button type="button" class="refc-sb" data-step="1" data-for="' + id + '" aria-label="Raise: ' + aria + '">' + RI.icon('plus', 'i-sm') + '</button></div><span class="po-unit">' + unit + '</span></div><span class="err"></span></div>';
     }
-    /* The last change of a row, from the audit log */
-    function last(test){
-      var a = (C.get('audit', []) || []).filter(test)[0];
-      return a ? '<small class="po-last">Changed ' + C.ago(a.at) + ' by ' + esc(a.by) + '</small>' : '';
-    }
+    function last(test){ var a = (C.get('audit', []) || []).filter(test)[0]; return a ? '<small class="po-last">Changed ' + C.ago(a.at) + ' by ' + esc(a.by) + '</small>' : ''; }
     var byLabel = function(labels){ return function(x){ return x.action === 'Plan value changed' && labels.some(function(l){ return x.what.indexOf(l + ':') === 0; }); }; };
+    /* One line of What is included: drag handle, the words, remove */
+    function line(k, v){ return '<li class="po-ln field" draggable="false"><span class="po-drag" data-drag title="Drag to change the order" aria-hidden="true">' + RI.icon('menu', 'i-sm') + '</span>' +
+      '<input class="input po-li" data-line="' + k + '" value="' + esc(v) + '" maxlength="90" aria-label="A line on the ' + k + ' card. Alt and the arrow keys move it"><button type="button" class="po-bin" data-rmline aria-label="Remove this line" data-hint="Remove">' + RI.icon('trash', 'i-sm') + '</button><span class="err"></span></li>'; }
+    function textPart(k){
+      var t = sv.t[k];
+      return '<div class="po-sec"><h3 class="po-sh">On the pricing page</h3><div class="po-two">' +
+          field(TXT.who, 'The small line above the plan name.', '<div class="field po-tf"><input class="input" id="po-' + k + '-who" data-t="who" data-p="' + k + '" value="' + esc(t.who) + '" maxlength="80"><span class="err"></span></div>', 'po-' + k + '-who') +
+          field(TXT.name, '', '<div class="field po-tf"><input class="input" id="po-' + k + '-name" data-t="name" data-p="' + k + '" value="' + esc(t.name) + '" maxlength="40"><span class="err"></span></div>', 'po-' + k + '-name') + '</div>' +
+        /* The + at the end of the heading row adds a line (user, Dec 12) */
+        '<div class="po-f"><div class="po-ih"><div><span class="po-lbl" id="po-' + k + '-il">' + TXT.items + '</span><small class="po-hlp">One line each. Drag a line, or press Alt and an arrow key, to change the order.</small></div>' +
+          '<button type="button" class="al-ibtn" data-addline="' + k + '" data-hint="Add a line" aria-label="Add a line to the ' + k + ' card">' + RI.icon('plus', 'i-sm') + '</button></div>' +
+          '<ul class="po-lines" data-lines="' + k + '" aria-labelledby="po-' + k + '-il">' + (k === 'pro' ? '<li class="po-ln po-lock"><span class="po-drag" aria-hidden="true">' + RI.icon('lock', 'i-sm') + '</span><span class="po-lk"><b><span data-credits>' + sv.credits + '</span> property analyses a month</b><small>Follows Houses included</small></span></li>' : '') +
+          t.items.map(function(v){ return line(k, v); }).join('') + '</ul></div>' +
+        (k === 'pro' ? field(TXT.extra, 'The words before the extra house price. The price follows Extra house.', '<div class="field po-tf"><input class="input" id="po-pro-extra-t" data-t="extra" data-p="pro" value="' + esc(t.extra || '') + '" maxlength="40" aria-describedby="po-xt-h"><span class="err"></span><small class="po-hlp" id="po-xt-h"></small></div>', 'po-pro-extra-t') : '') + '</div>';
+    }
+    function panel(k){
+      var limits = k === 'free' ?
+        '<div class="po-sec po-first"><h3 class="po-sh">Free estimate</h3><div class="po-fields">' +
+          field('Free room', 'The one room a homeowner sees in full before buying the report. If the house has no such room, the room with the highest price opens.', '<span class="c-select po-sel"><select id="po-room">' + roomGroups().map(function(g){ return '<optgroup label="' + g[0] + '">' + g[1].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === sv.room ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></span>', 'po-room') +
+          field('Free corrections', 'Times a homeowner can correct their answers (add photos, fix a size) and get the house priced again for free.', step('corr', 'po-corr', 'Free corrections', '', 'per house'), 'po-corr') + '</div>' + last(function(x){ return x.action === 'Free room changed' || byLabel([META.corr.label])(x); }) + '</div>'
+        : k === 'report' ?
+        '<div class="po-sec po-first"><h3 class="po-sh">Price</h3><div class="po-fields">' + field('Price', 'One payment per house. Opens every room, the products and the task lists.', step('price', 'po-price', 'Detailed report price', '$', 'per house'), 'po-price') + '</div>' + last(byLabel([META.price.label])) + '</div>'
+        : '<div class="po-sec po-first"><h3 class="po-sh">Price and limits</h3><div class="po-fields po-f3">' +
+          field('Price', '', step('proPrice', 'po-pp', 'Pro price', '$', 'a month'), 'po-pp') +
+          field('Houses included', 'Houses reset each month.', step('credits', 'po-pc', 'Pro houses included', '', 'a month'), 'po-pc') +
+          field('Extra house', 'Bought only when they ask.', step('extra', 'po-px', 'Pro extra house price', '$', 'each'), 'po-px') + '</div>' + last(byLabel([META.proPrice.label, META.credits.label, META.extra.label])) + '</div>';
+      return '<div class="po-panel" role="tabpanel" id="po-tp-' + k + '" aria-labelledby="po-tab-' + k + '"' + (k === tab ? '' : ' hidden') + '><section class="c-card po-ed">' + limits + textPart(k) + '</section>' +
+        '<aside class="po-prev" aria-label="The ' + k + ' card on the pricing page"><p class="po-pl">' + RI.icon('eye', 'i-sm') + 'On the pricing page</p><div class="po-pc" data-prev="' + k + '"></div></aside></div>';
+    }
 
     function draw(){
       sv = saved();
-      var opts = roomGroups().map(function(g){ return '<optgroup label="' + g[0] + '">' + g[1].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === sv.room ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</optgroup>'; }).join('');
       view.innerHTML = C.page({kicker:'Admin', title:'Plans and offers',
-        sub:'What a homeowner gets free and what they pay for. Only Sam changes these, and every change goes in the audit log.',
+        sub:'What a homeowner gets free, what they pay for, and the words on the pricing page. Only Sam changes these, and every change goes in the audit log.',
         body:'<form class="po-body" id="po-form" novalidate>' +
-          C.note('Saved changes apply at once to the website and the app.', 'info') +
-          '<div class="po-grid">' +
-          card('po-free', 'po-free-h', 'Free estimate', '', 'Before any payment', last(function(x){ return x.action === 'Free room changed' || byLabel([META.corr.label])(x); }),
-            field('Free room', 'The one room a homeowner sees in full before buying the report. If the house has no such room, the room with the highest price opens.',
-              '<span class="c-select po-sel"><select id="po-room">' + opts + '</select></span>', 'po-room') +
-            field('Free corrections', 'Times a homeowner can correct their answers (add photos, fix a size) and get the house priced again for free.',
-              step('corr', 'po-corr', 'Free corrections', '', 'per house'), 'po-corr')) +
-          card('po-report', 'po-report-h', 'Detailed report', 'One payment per house. Opens every room, the products and the task lists.', '', last(byLabel([META.price.label])),
-            field('Price', '', step('price', 'po-price', 'Detailed report price', '$', 'per house'), 'po-price')) +
-          /* The Pro plan: its three numbers side by side (user, Dec 9: its labels floated apart from the plan) */
-          card('po-pro', 'po-pro-h', 'Pro plan', 'For agents, builders and investors. Houses reset each month; an extra house is bought only when they ask.', '', last(byLabel([META.proPrice.label, META.credits.label, META.extra.label])),
-            field('Price', '', step('proPrice', 'po-pp', 'Pro price', '$', 'a month'), 'po-pp') +
-            field('Houses included', '', step('credits', 'po-pc', 'Pro houses included', '', 'a month'), 'po-pc') +
-            field('Extra house', '', step('extra', 'po-px', 'Pro extra house price', '$', 'each'), 'po-px')) +
-          '</div><div id="po-bar"></div></form>'});
+          /* Plans as small plan cards (name, price, lines on the card); on a phone one dropdown instead (user, Dec 12) */
+          '<label class="c-select po-tsel"><span class="sr">Plan</span><select id="po-tsel">' + PLANS.map(function(p){ return '<option value="' + p[0] + '"' + (p[0] === tab ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' +
+          '<div class="po-tabs" role="tablist" aria-label="Plans">' + PLANS.map(function(p){ return '<button type="button" role="tab" class="po-tab" id="po-tab-' + p[0] + '" data-tab="' + p[0] + '" aria-controls="po-tp-' + p[0] + '" aria-selected="' + (p[0] === tab) + '" tabindex="' + (p[0] === tab ? 0 : -1) + '"><b>' + p[1] + '<i class="po-dot" hidden title="Unsaved change"></i></b><span data-tsum="' + p[0] + '"></span><small class="po-tn" data-tcount="' + p[0] + '"></small></button>'; }).join('') + '</div>' +
+          PLANS.map(function(p){ return panel(p[0]); }).join('') +
+          '<div id="po-bar"></div></form>'});
       RI.fillIcons(view);
       bind();
     }
@@ -83,26 +96,77 @@
     function bind(){
       var form = doc.getElementById('po-form'), $ = function(id){ return doc.getElementById(id); };
       var num = function(id){ var el = $(id); return el.value === '' ? NaN : Number(el.value); };
-      function now(){ return {room:$('po-room').value, corr:num('po-corr'), price:num('po-price'), proPrice:num('po-pp'), credits:num('po-pc'), extra:num('po-px')}; }
-      function changed(){ var c = now(); return Object.keys(sv).filter(function(k){ return c[k] !== sv[k]; }); }
-      /* The bar under the cards: quiet when all is saved; the save bar (leave warning) once something changes */
+      function texts(){ var t = {};
+        PLANS.forEach(function(p){ var k = p[0], q = function(f){ var el = form.querySelector('[data-t="' + f + '"][data-p="' + k + '"]'); return el ? el.value.trim() : undefined; };
+          t[k] = {who:q('who'), name:q('name'), items:Array.prototype.map.call(form.querySelectorAll('[data-line="' + k + '"]'), function(i){ return i.value.trim(); })};
+          if(k === 'pro') t[k].extra = q('extra'); });
+        return t; }
+      function now(){ return {room:$('po-room').value, corr:num('po-corr'), price:num('po-price'), proPrice:num('po-pp'), credits:num('po-pc'), extra:num('po-px'), t:texts()}; }
+      var OWN = {free:['room', 'corr'], report:['price'], pro:['proPrice', 'credits', 'extra']};
+      function changed(){ var c = now(), out = Object.keys(sv).filter(function(k){ return k !== 't' && c[k] !== sv[k]; });
+        PLANS.forEach(function(p){ if(JSON.stringify(c.t[p[0]]) !== JSON.stringify(sv.t[p[0]])) out.push('t:' + p[0]); }); return out; }
+      var planOf = function(key){ if(key.indexOf('t:') === 0) return key.slice(2); var o = ''; Object.keys(OWN).forEach(function(k){ if(OWN[k].indexOf(key) > -1) o = k; }); return o; };
+      var money = function(n){ return isNaN(n) ? '$…' : '$' + n; };
+      /* The website card, as the pricing page draws it, from what is typed now */
+      function preview(k, c){
+        var t = c.t[k], P = {free:['$0', ''], report:[money(c.price), 'per property'], pro:[money(c.proPrice), 'per month']}[k], ok = RI.icon('check', 'i-sm');
+        var el = form.querySelector('[data-prev="' + k + '"]'); if(!el) return;
+        el.className = 'po-pc' + (k === 'report' ? ' main' : '');
+        el.innerHTML = '<div class="po-pc-top"><p class="po-pc-who">' + esc(t.who || '') + '</p><h4>' + esc(t.name || '') + '</h4></div><p class="po-pc-price"><b>' + P[0] + '</b>' + (P[1] ? '<span>' + P[1] + '</span>' : '') + '</p>' +
+          '<ul class="po-pc-list">' + (k === 'pro' ? '<li>' + ok + '<b>' + (isNaN(c.credits) ? '…' : c.credits) + ' property analyses a month</b></li>' : '') + t.items.filter(function(s){ return s; }).map(function(s){ return '<li>' + ok + esc(s) + '</li>'; }).join('') + '</ul>' +
+          (k === 'pro' ? '<p class="po-pc-x">' + RI.icon('plus', 'i-sm') + esc(t.extra || '') + ' <b>' + money(c.extra) + '</b> each</p>' : '');
+      }
       function sync(){
+        var c = now();
         form.querySelectorAll('input[data-k]').forEach(function(i){ i.style.width = (Math.max(1, String(i.value).length) + 0.4) + 'ch'; });
         form.querySelectorAll('[data-step]').forEach(function(b){ var i = $(b.getAttribute('data-for')), v = Number(i.value); b.disabled = Number(b.getAttribute('data-step')) < 0 ? v <= Number(i.min) : v >= Number(i.max); });
-        var n = changed().length, el = $('po-bar');
-        /* Redraw only when the bar says something new: a value's change event fires as Save is pressed, and a redraw
-           there would swap the button under the mouse and lose the click */
-        if(el.getAttribute('data-n') === String(n)) return;
-        el.setAttribute('data-n', n);
-        el.innerHTML = n ? '<div class="c-savebar" role="region" aria-label="Unsaved changes"><span>' + RI.icon('info', 'i-sm') + '<span><b>' + (n === 1 ? '1 unsaved change.' : n + ' unsaved changes.') + '</b> The website and the app keep the saved values until you save.</span></span>' +
+        PLANS.forEach(function(p){ preview(p[0], c); });
+        form.querySelectorAll('[data-credits]').forEach(function(s){ s.textContent = isNaN(c.credits) ? '…' : c.credits; });
+        var xh = $('po-xt-h'); if(xh) xh.textContent = 'Shown as "' + (c.t.pro.extra || '') + ' ' + money(c.extra) + ' each".';
+        form.querySelectorAll('[data-addline]').forEach(function(b){ b.disabled = form.querySelectorAll('[data-line="' + b.getAttribute('data-addline') + '"]').length >= MAXL; });
+        $('po-tab-free').querySelector('[data-tsum]').textContent = '$0';
+        $('po-tab-report').querySelector('[data-tsum]').textContent = money(c.price) + ' per property';
+        $('po-tab-pro').querySelector('[data-tsum]').textContent = money(c.proPrice) + ' a month';
+        var sums = {free:'$0', report:money(c.price) + ' per property', pro:money(c.proPrice) + ' a month'}, tsel = $('po-tsel');
+        PLANS.forEach(function(p){ var n = c.t[p[0]].items.length + (p[0] === 'pro' ? 1 : 0); $('po-tab-' + p[0]).querySelector('[data-tcount]').textContent = n + (n === 1 ? ' line' : ' lines') + ' on the card';
+          var op = tsel.querySelector('option[value="' + p[0] + '"]'); if(op) op.textContent = p[1] + ', ' + sums[p[0]]; });
+        var keys = changed(), plans = PLANS.filter(function(p){ return keys.some(function(k){ return planOf(k) === p[0]; }); });
+        PLANS.forEach(function(p){ var dirty = plans.some(function(x){ return x[0] === p[0]; }); $('po-tab-' + p[0]).querySelector('.po-dot').hidden = !dirty;
+          var op = tsel.querySelector('option[value="' + p[0] + '"]'); if(op && dirty) op.textContent += ' (not saved)'; });
+        var n = keys.length, el = $('po-bar'), sig = n + '|' + plans.map(function(p){ return p[0]; }).join();
+        /* Redraw only when the bar says something new: a redraw while Save is pressed would lose the click */
+        if(el.getAttribute('data-n') === sig) return;
+        el.setAttribute('data-n', sig);
+        el.innerHTML = n ? '<div class="c-savebar" role="region" aria-label="Unsaved changes"><span>' + RI.icon('info', 'i-sm') + '<span><b>' + (n === 1 ? '1 unsaved change' : n + ' unsaved changes') + ', on ' + plans.map(function(p){ return p[1]; }).join(' and ') + '.</b> The website and the app keep the saved values until you save.</span></span>' +
             '<button type="button" class="btn btn-secondary btn-sm" id="po-undo">Undo</button><button type="submit" class="btn btn-primary btn-sm" id="po-save">Save changes</button></div>'
           : '<p class="po-saved">' + RI.icon('check', 'i-sm') + 'All changes saved.</p>';
         RI.fillIcons(el);
       }
+      /* Tabs: click, or the arrow keys, Home and End */
+      function show(k, focus){ tab = k; $('po-tsel').value = k; PLANS.forEach(function(p){ var on = p[0] === k, b = $('po-tab-' + p[0]); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('po-tp-' + p[0]).hidden = !on; }); if(focus) $('po-tab-' + k).focus(); }
+      form.querySelector('.po-tabs').addEventListener('keydown', function(e){
+        var i = PLANS.map(function(p){ return p[0]; }).indexOf(tab), j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? PLANS.length - 1 : null;
+        if(j == null) return; e.preventDefault(); show(PLANS[(j + PLANS.length) % PLANS.length][0], true); });
+      /* Lines: drag by the handle, or Alt and an arrow key in the line */
+      var dragLi = null;
+      form.addEventListener('mousedown', function(e){ var h = e.target.closest('[data-drag]'); if(h) h.closest('li').draggable = true; });
+      form.addEventListener('dragstart', function(e){ var li = e.target.closest && e.target.closest('.po-ln'); if(!li || li.classList.contains('po-lock')) return; dragLi = li; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', ''); }catch(x){} });
+      form.addEventListener('dragover', function(e){ if(!dragLi) return; var li = e.target.closest && e.target.closest('.po-ln'); if(!li || li === dragLi || li.parentNode !== dragLi.parentNode || li.classList.contains('po-lock')) return; e.preventDefault();
+        var r = li.getBoundingClientRect(); li.parentNode.insertBefore(dragLi, e.clientY < r.top + r.height / 2 ? li : li.nextSibling); });
+      form.addEventListener('dragend', function(){ if(!dragLi) return; dragLi.classList.remove('drag'); dragLi.draggable = false; dragLi = null; sync(); });
+      form.addEventListener('keydown', function(e){
+        if(!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !e.target.matches('[data-line]')) return;
+        var li = e.target.closest('li'), to = e.key === 'ArrowUp' ? li.previousElementSibling : li.nextElementSibling; if(!to || to.classList.contains('po-lock')) return;
+        e.preventDefault(); li.parentNode.insertBefore(li, e.key === 'ArrowUp' ? to : to.nextSibling); e.target.focus(); sync(); });
       form.addEventListener('input', function(e){ if(e.target.getAttribute('aria-invalid') === 'true') RI.form.setInvalid(e.target, null); sync(); });
-      form.addEventListener('change', sync);
+      form.addEventListener('change', function(e){ if(e.target.id === 'po-tsel'){ show(e.target.value); return; } sync(); });
       form.addEventListener('click', function(e){
+        var tb = e.target.closest('[data-tab]'); if(tb){ show(tb.getAttribute('data-tab')); return; }
         if(e.target.closest('#po-undo')){ draw(); return; }
+        var al = e.target.closest('[data-addline]'); if(al){ var k = al.getAttribute('data-addline'), ul = form.querySelector('[data-lines="' + k + '"]'); var lk = ul.querySelector('.po-lock'); /* a new line goes on top, under Pro's locked first line (user, Dec 12) */
+          if(lk) lk.insertAdjacentHTML('afterend', line(k, '')); else ul.insertAdjacentHTML('afterbegin', line(k, '')); RI.fillIcons(ul);
+          var nl = lk ? lk.nextElementSibling : ul.firstElementChild; nl.querySelector('input').focus(); sync(); return; }
+        var rm = e.target.closest('[data-rmline]'); if(rm){ var li = rm.closest('li'), nx = li.nextElementSibling || li.previousElementSibling; li.remove(); var f = nx && nx.querySelector('input'); (f || form.querySelector('[data-addline]')).focus(); sync(); return; }
         var b = e.target.closest('[data-step]'); if(!b || b.disabled) return;
         var i = $(b.getAttribute('data-for'));
         i.value = Math.max(Number(i.min), Math.min(Number(i.max), (Number(i.value) || 0) + Number(b.getAttribute('data-step'))));
@@ -110,26 +174,30 @@
       });
       form.addEventListener('submit', function(e){
         e.preventDefault();
-        var ok = true, c = now();
+        var bad = null, c = now(), flag = function(el, msg){ RI.form.setInvalid(el, msg); if(msg && !bad) bad = el; };
         form.querySelectorAll('input[data-k]').forEach(function(el){
-          var m = META[el.getAttribute('data-k')], v = Number(el.value), bad = el.value === '' || v % 1 !== 0 || v < m.min || v > m.max;
-          RI.form.setInvalid(el, bad ? 'Use a whole number from ' + m.min + ' to ' + m.max + '.' : null); if(bad) ok = false;
-        });
-        if(!ok){ form.querySelector('[aria-invalid="true"]').focus(); return; }
+          var m = META[el.getAttribute('data-k')], v = Number(el.value), no = el.value === '' || v % 1 !== 0 || v < m.min || v > m.max;
+          flag(el, no ? 'Use a whole number from ' + m.min + ' to ' + m.max + '.' : null); });
+        form.querySelectorAll('[data-t]').forEach(function(el){ flag(el, el.value.trim() ? null : el.getAttribute('data-t') === 'name' ? 'Give the plan a name.' : el.getAttribute('data-t') === 'who' ? 'Say who it is for.' : 'Write the words before the price.'); });
+        form.querySelectorAll('[data-line]').forEach(function(el){ flag(el, el.value.trim() ? null : 'Write the line, or remove it.'); });
+        PLANS.forEach(function(p){ if(!form.querySelectorAll('[data-line="' + p[0] + '"]').length && p[0] !== 'pro'){ var ab = form.querySelector('[data-addline="' + p[0] + '"]'); if(!bad){ bad = ab; RI.toast('The ' + p[1] + ' card needs at least one line.', 'warn'); } } });
+        if(bad){ var pk = (bad.closest('.po-panel') || {}).id; if(pk) show(pk.replace('po-tp-', '')); bad.focus(); return; }
         var keys = changed(); if(!keys.length) return;
         var prices = keys.filter(function(k){ return META[k] && META[k].money; });
         if(!prices.length){ apply(c, keys); return; }
         /* Prices ask first: what changes, and what it means for customers */
         var d = C.dialog('Change the prices?', '<ul class="po-chg">' + prices.map(function(k){ return '<li><b>' + META[k].label + '</b><span>' + META[k].fmt(sv[k]) + ' &rarr; ' + META[k].fmt(c[k]) + '</span></li>'; }).join('') + '</ul>' +
           '<p>New purchases use the new prices. Reports and plans already bought keep what was paid.</p>' +
-          '<p class="small muted">The search descriptions of Home, Pricing and For professionals mention prices. Update them in <a href="#/pages">Website &rsaquo; SEO</a>.</p>' +
+          /* No link here: leaving would lose what is not saved yet. A warning to notice instead, and the reminder again after Save (user, Dec 12) */
+          '<div class="po-warn" role="note">' + RI.icon('warn', 'i-sm') + '<span><b>After you save, update Website &rsaquo; SEO.</b> The search descriptions of Home, Pricing and For professionals still show the old prices until you change them there.</span></div>' +
           '<div class="cta-row" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" data-yes>Save prices</button></div>');
         d.querySelector('[data-yes]').addEventListener('click', function(){ d.close(); apply(c, keys); });
       });
       sync();
     }
 
-    /* Save: the plan values as the difference from data.js (con.offers), RI.OFFERS at once, then one audit entry each */
+    /* Save: the plan values as the difference from data.js (con.offers), the card text (con.plantext, only plans that
+       differ from the defaults), RI.OFFERS at once, then one audit entry for each change */
     function apply(c, keys){
       var st = {}, pro = {};
       if(c.price !== D.price) st.price = c.price;
@@ -144,7 +212,18 @@
         if(META[k]) C.log('Plan value changed', META[k].label + ': ' + META[k].fmt(sv[k]) + ' → ' + META[k].fmt(c[k]), '', 'plans');
       });
       if(keys.indexOf('room') > -1){ C.set('freeRoom', c.room); C.log('Free room changed', 'Free room in the estimate: ' + roomName(c.room), '', 'plans'); }
-      RI.toast((keys.length === 1 ? 'Saved.' : 'Saved ' + keys.length + ' changes.') + ' The website and the app show them now.', 'check');
+      var tk = keys.filter(function(k){ return k.indexOf('t:') === 0; });
+      if(tk.length){
+        var DT = RI.PLAN_TEXT_DEFAULT, keep = {};
+        PLANS.forEach(function(p){ if(JSON.stringify(c.t[p[0]]) !== JSON.stringify(DT[p[0]])) keep[p[0]] = c.t[p[0]]; });
+        if(Object.keys(keep).length) C.set('plantext', keep); else RI.store.del('con.plantext');
+        tk.forEach(function(k){ var p = k.slice(2), a = sv.t[p], b = c.t[p], what = [];
+          ['who', 'name', 'extra'].forEach(function(f){ if(a[f] !== b[f]) what.push(TXT[f] + ': ' + b[f]); });
+          if(JSON.stringify(a.items) !== JSON.stringify(b.items)) what.push(TXT.items + ': ' + b.items.length + (b.items.length === 1 ? ' line' : ' lines'));
+          C.log('Pricing page text changed', PLANS.filter(function(x){ return x[0] === p; })[0][1] + ' card. ' + what.join('; '), '', 'plans'); });
+      }
+      var pr = keys.some(function(k){ return META[k] && META[k].money; });
+      RI.toast((keys.length === 1 ? 'Saved.' : 'Saved ' + keys.length + ' changes.') + ' The website and the app show them now.' + (pr ? ' Now update the prices in Website › SEO.' : ''), 'check');
       draw();
     }
     draw();

@@ -30,7 +30,10 @@
     ['contacts.export', 'Read feedback; export contacts and the updates list'],
     ['funnel.view', 'See the funnel'],
     ['audit.view', 'Read the audit log'],
-    ['jobs.view', 'See background jobs that failed for good']
+    ['jobs.view', 'See background jobs that failed for good'],
+    /* Products files in and out (user, Dec 12, in main): an import saves drafts, so it includes the edit of products */
+    ['products.export', 'Export products as a CSV file'],
+    ['products.import', 'Import products from a CSV file, as drafts for Sam to publish']
   ];
   /* v3 (user, Dec 12): files in and out, and new room templates, each its own permission. An import or a new
      template saves drafts, so it includes the edit (and the reading) of its area; an import also includes the export */
@@ -44,7 +47,8 @@
     ['assemblies.import', 'Import assemblies from a CSV file: names, actions and rate links, as drafts for Sam to publish']);
   C.SUPER = ['publish', 'staff'];
   /* An edit permission includes reading the same area (3.3) */
-  C.IMPLIES = {'rulebook.edit':['rulebook.view'], 'pricing.edit':['rulebook.view'], 'content.edit':['rulebook.view'], 'houses.grade':['houses.view']};
+  C.IMPLIES = {'rulebook.edit':['rulebook.view'], 'pricing.edit':['rulebook.view'], 'content.edit':['rulebook.view'], 'houses.grade':['houses.view'],
+    'products.import':['products.export', 'pricing.edit', 'rulebook.view'], 'products.export':['rulebook.view']};
   if(RI.v3) Object.assign(C.IMPLIES, {'templates.add':['rulebook.edit', 'rulebook.view'], 'templates.import':['templates.export', 'rulebook.edit', 'rulebook.view'],
     'templates.export':['rulebook.view'], 'rates.import':['rates.export', 'pricing.edit', 'rulebook.view'], 'rates.export':['rulebook.view'], 'assemblies.export':['rulebook.view'], 'assemblies.import':['assemblies.export', 'rulebook.edit', 'rulebook.view']});
   /* The sample staff member Sam invited, and what "Preview as staff" shows */
@@ -58,7 +62,7 @@
   C.ROLES_BASE = [
     {id:'super', name:'Super admin', about:'Sam. Everything, including publishing and managing everyone.', fixed:true},
     {id:'sub', name:'Sub admin', about:'Runs the team day to day: invites staff and gives them a role. Does not publish.', built:true, perms:['staff']},
-    {id:'price', name:'Pricing editor', about:'Keeps products and rates up to date as drafts for Sam to publish.', perms:['houses.view', 'rulebook.view', 'pricing.edit', 'backtests.run', 'audit.view']},
+    {id:'price', name:'Pricing editor', about:'Keeps products and rates up to date as drafts for Sam to publish.', perms:['houses.view', 'rulebook.view', 'pricing.edit', 'backtests.run', 'audit.view', 'products.export', 'products.import']},
     {id:'rev', name:'Reviewer', about:'Checks houses and grades decisions, runs back-tests and reads the audit log.', perms:['houses.view', 'houses.grade', 'rulebook.view', 'backtests.run', 'audit.view']},
     {id:'ro', name:'Read only', about:'Can look at houses and the rulebook. Changes nothing.', perms:['houses.view', 'rulebook.view']}
   ];
@@ -71,6 +75,8 @@
     }
     /* Super admin and Sub admin always hold every staff permission, the v3 ones too */
     r.forEach(function(x){ if(x.id === 'super' || x.id === 'sub') C.PERMS.forEach(function(p){ if(x.perms.indexOf(p[0]) < 0) x.perms.push(p[0]); }); });
+    /* The Pricing editor could already import and export products (with Edit products and rates): it keeps both, once */
+    r.forEach(function(x){ if(x.id === 'price' && !x.pio){ ['products.export', 'products.import'].forEach(function(p){ if(x.perms.indexOf(p) < 0) x.perms.push(p); }); x.pio = 1; } });
     return r;
   };
   C.role = function(id){ return C.roles().filter(function(r){ return r.id === id; })[0] || null; };
