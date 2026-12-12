@@ -242,7 +242,7 @@
     if(f.beds == null) f.beds = 3; if(!f.baths) f.baths = 1; if(f.halfBaths == null) f.halfBaths = 0;
     var floors = ['Carpet','Hardwood','Vinyl','Tile','Laminate'];
     var bs = f.basement || 'finished'; f.basement = bs;
-    function tab(n, t){ return '<button type="button" class="hp-tab" id="hp-t' + n + '" role="tab" aria-controls="hp-p' + n + '" data-part="' + n + '"><span class="hp-num" aria-hidden="true"><b>' + n + '</b>' + RI.icon('check','i-sm') + '</span><span class="hp-tt"><b>' + t + '</b><small id="hp-sum' + n + '"></small></span></button>'; }
+    function tab(n, t){ return '<button type="button" class="hp-tab" id="hp-t' + n + '" role="tab" aria-controls="hp-p' + n + '" data-part="' + n + '"><span class="hp-num" aria-hidden="true"><b>' + n + '</b>' + RI.icon('check','i-sm') + '</span><span class="hp-tt"><span class="hp-pt">Part ' + n + ' of 2</span><b>' + t + '</b><small id="hp-sum' + n + '"></small></span></button>'; }
     function row(id, label, sub, icon, val, min, max){
       return '<div class="hp-cnt"><span class="hp-ric" aria-hidden="true">' + icon + '</span><span class="hp-cl" id="' + id + '-l"><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><div class="stepper-n" role="group" aria-labelledby="' + id + '-l"><button type="button" data-dec="' + id + '" aria-label="Fewer ' + label.toLowerCase() + '">' + RI.icon('minus','i-sm') + '</button><output id="' + id + '" data-min="' + min + '" data-max="' + max + '" aria-live="polite">' + val + '</output><button type="button" data-inc="' + id + '" aria-label="More ' + label.toLowerCase() + '"><span aria-hidden="true">+</span></button></div></div>';
     }
