@@ -11,6 +11,9 @@
      address only, never in the browser ("Always main"): a bookmark, a new tab or a pasted link without v= is main.
      The old ?v2=1 link counts as ?v=2. Links and redirects inside the prototype carry the version (RI.keepV) ---------- */
   RI.ver = (function(){
+    /* A link with a second ? (user, Dec 12: /?dev=1/?v=3) reads as /?dev=1&v=3: tidied before anything reads it */
+    var raw = location.search.slice(1);
+    if(/\/?\?/.test(raw) && history.replaceState) history.replaceState(history.state, '', location.pathname + '?' + raw.split(/\/?\?|&/).filter(Boolean).join('&') + location.hash);
     var s = location.search, m = /[?&]v=([23])(?=&|$)/.exec(s);
     return m ? +m[1] : /[?&]v2=1(?=&|$)/.test(s) ? 2 : 1;
   })();
@@ -61,6 +64,17 @@
     ['price', 'corrections'].forEach(function(k){ if(typeof s[k] === 'number') O[k] = s[k]; });
     if(s.pro && O.pro) ['price', 'credits', 'extra'].forEach(function(k){ if(typeof s.pro[k] === 'number') O.pro[k] = s.pro[k]; });
   })();
+  /* Admin > Plans and offers, the pricing page text (user, Dec 12): who each plan is for, its name, what is included and
+     Pro's extra line. The defaults are here; Sam's saved copy (con.plantext, each plan whole) replaces them, so the
+     pricing page and the console preview show the same words. Prices stay in RI.OFFERS. Pro's first line ("10 property
+     analyses a month") is not text: it follows the houses included */
+  RI.PLAN_TEXT_DEFAULT = {
+    free:{who:'Homebuyers and homeowners', name:'Free', items:['Enter your property and upload photos', 'Preliminary renovation cost ranges', 'Compare Essential, Standard and Premium', 'Assumptions, exclusions and what needs checking']},
+    report:{who:'Homebuyers and homeowners', name:'Detailed renovation report', items:['A room-by-room renovation plan', 'Detailed cost breakdowns and ranges', 'Essential, Standard and Premium compared', 'Recommended materials and products', 'Estimated labor and material costs', 'Quantities and project scope', 'Priorities and improvement recommendations', 'A report to download and share', 'Before and after pictures, where supported']},
+    pro:{who:'Agents, builders, investors and other professionals', name:'Pro', items:['A full detailed report for each property', 'All three packages', 'Product and material recommendations', 'Client reports to download and share', 'Saved properties and history', 'Task lists and scope documents'], extra:'Extra properties'}
+  };
+  RI.planText = function(){ var d = JSON.parse(JSON.stringify(RI.PLAN_TEXT_DEFAULT)), s = RI.store.get('con.plantext', null) || {};
+    Object.keys(d).forEach(function(k){ if(s[k]) Object.keys(d[k]).forEach(function(f){ if(s[k][f] != null) d[k][f] = s[k][f]; }); }); return d; };
   /* Admin > Emails (console, Dec 9): Price ready on or off, and the reminder on or off and after how many days
      (con.emails, only what differs from data.js). RI.EMAILS_DEFAULT keeps data.js's values for the console */
   (function(){
@@ -362,6 +376,17 @@
     if(variant === 'pro') return pre ? {t:'Join the waitlist as a professional', h:'waitlist/?type=agent'} : {t:'Get Renovation Intelligence Pro', h:'signup/?plan=pro'};
     return pre ? {t:'Join the waitlist', h:'waitlist/'} : {t:'Start your estimate', h:'signup/'};
   }
+  /* The pricing page cards' words follow Plans and offers (RI.planText): run before the icons are drawn and the prices filled */
+  function fillPlanText(){
+    var T = RI.planText(), e = RI.esc, chk = '<i data-i="check" class="i-sm"></i>';
+    Object.keys(T).forEach(function(k){
+      var a = doc.querySelector('article.pr-plan#' + k); if(!a) return; var t = T[k];
+      var w = a.querySelector('.pr-who'), h = a.querySelector('.pr-top h3'), ul = a.querySelector('.pr-list'), x = a.querySelector('.pr-extra');
+      if(w) w.textContent = t.who; if(h) h.textContent = t.name;
+      if(ul) ul.innerHTML = (k === 'pro' ? '<li>' + chk + '<b><span data-offer="credits">10</span> property analyses a month</b></li>' : '') + t.items.map(function(s){ return '<li>' + chk + e(s) + '</li>'; }).join('');
+      if(x && t.extra) x.innerHTML = '<i data-i="plus" class="i-sm"></i>' + e(t.extra) + ' <b data-offer="extra">$10</b> each';
+    });
+  }
   /* Prices written on public pages follow RI.OFFERS: <span data-offer="price|pro|credits|extra|corr-h|corr-t"> */
   function fillOffers(){
     var O = RI.OFFERS || {}, P = O.pro || {}, n = RI.freeCorrections(), v = {price:'$' + O.price, pro:'$' + P.price, credits:String(P.credits), extra:'$' + P.extra,
@@ -513,9 +538,18 @@
       var bar = doc.createElement('div'); bar.className = 'proto-bar';
       bar.innerHTML = '<div class="wrap"><span class="tag-proto">Prototype</span><span class="pb-long">A design prototype for review. Houses, prices and text are <b>sample data</b>.</span><span class="pb-short">Sample data only.</span>' +
         '<button type="button" data-open-demo>Demo access</button><button type="button" class="pb-pages" id="pb-pages" aria-haspopup="true" aria-expanded="false" aria-controls="pages-menu">Pages<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>' +
+        '<div class="pb-ver" role="group" aria-label="Prototype version"><span class="pb-vl">Version</span>' +
+          [[1, 'Main'], [2, 'v2'], [3, 'v3']].map(function(v){ return '<button type="button" data-ver="' + v[0] + '" aria-pressed="' + (RI.ver === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div>' +
         '<button type="button" class="pb-pages pb-fill" id="pb-fill" hidden>' + RI.icon('pencil','i-sm') + '<span>Fill sample data</span></button></div>';
       doc.body.insertBefore(bar, doc.body.firstChild);
       pagesMenu(bar);
+      /* Version picker (user, Dec 12): reloads the same screen in Main, v2 or v3; other settings in the address stay */
+      bar.querySelector('.pb-ver').addEventListener('click', function(e){
+        var b = e.target.closest('[data-ver]'); if(!b || +b.getAttribute('data-ver') === RI.ver) return;
+        var q = location.search.slice(1).split('&').filter(function(x){ return x && !/^v2?=/.test(x); }), n = +b.getAttribute('data-ver');
+        if(n > 1) q.push('v=' + n);
+        location.href = location.pathname + (q.length ? '?' + q.join('&') : '') + location.hash;
+      });
       bar.querySelector('#pb-fill').addEventListener('click', function(){ if(devFill && (!devFill.el || devFill.el.isConnected)) devFill.fn(); else fillBtn(); });
       fillBtn();
     }
@@ -868,7 +902,7 @@
   /* ---------- Boot ---------- */
   function boot(){
     renderProtoBar(); renderHeader(); renderFocusHeader(); renderFooter();
-    fillGlance(); fillIcons(); applyCtas(); RI.initRanges(); initReveal(); initFaq();
+    fillPlanText(); fillGlance(); fillIcons(); applyCtas(); RI.initRanges(); initReveal(); initFaq();
     syncAllSegs(); window.addEventListener('resize', syncAllSegs);
     if(doc.fonts && doc.fonts.ready) doc.fonts.ready.then(syncAllSegs);
     if(!/^(app|admin)$/.test(PAGE)) RI.track('page_view', {page:PAGE});

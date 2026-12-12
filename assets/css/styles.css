@@ -1640,6 +1640,12 @@ textarea.input{min-height:96px;resize:vertical}
 .proto-bar .pb-pages:hover{border-color:var(--deep-forest)}
 .proto-bar .pb-pages[aria-expanded="true"]{background:var(--deep-forest);color:var(--on-accent);border-color:var(--deep-forest)}
 .pb-pages svg{transition:transform var(--fast)}
+/* Version picker: Main, v2, v3 (user, Dec 12) */
+.proto-bar .pb-ver{display:inline-flex;align-items:center;gap:2px}
+.proto-bar .pb-vl{color:var(--muted);margin-right:4px}
+.proto-bar .pb-ver button{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border:1px solid var(--border-strong);border-radius:4px;background:var(--raised);color:var(--deep-forest);text-decoration:none}
+.proto-bar .pb-ver button:hover{border-color:var(--deep-forest)}
+.proto-bar .pb-ver button[aria-pressed="true"]{background:var(--deep-forest);color:var(--on-accent);border-color:var(--deep-forest);cursor:default}
 .proto-bar .pb-pages[aria-expanded="true"] svg{transform:rotate(180deg)}
 html.pm-open{overflow:hidden}
 .pm{position:fixed;inset:0;z-index:200}
@@ -1998,7 +2004,7 @@ html.pm-open{overflow:hidden}
 .rel-part{background:transparent!important;color:var(--text)!important;border:1px dashed var(--border-strong);border-radius:2px}
 /* Touch targets: 44px on touch screens (section 0) */
 @media (pointer:coarse){
-  .btn,.btn-sm,.linkbtn,.icon-btn,.c-seg button,.seg button,.chips-pick span,.pb-pages,.fh-back,.exit-btn,.d2-role,.types-pick3 label>span{min-height:44px}
+  .btn,.btn-sm,.linkbtn,.icon-btn,.c-seg button,.seg button,.chips-pick span,.pb-pages,.proto-bar .pb-ver button,.fh-back,.exit-btn,.d2-role,.types-pick3 label>span{min-height:44px}
   .linkbtn{display:inline-flex;align-items:center}
 }
 /* The hero sheet overlaps the photo: it floats, so it keeps a shadow (DESIGN 4) */

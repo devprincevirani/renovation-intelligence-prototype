@@ -150,7 +150,8 @@
   var SHORT = {'houses.view':'See houses', 'houses.grade':'Grade decisions', 'rulebook.view':'Read the rulebook', 'rulebook.edit':'Edit rulebook drafts',
     'pricing.edit':'Edit products and rates', 'content.edit':'Edit guidance and documents', 'blog.edit':'Write and publish blog articles', 'accuracy.manage':'Label photos for accuracy', 'backtests.run':'Run back-tests',
     'users.view':'See users and the waitlist', 'contacts.export':'Read feedback, export contacts', 'funnel.view':'See the funnel', 'audit.view':'Read the audit log', 'jobs.view':'See failed jobs',
-    'templates.add':'Add room templates', 'templates.export':'Export room templates', 'templates.import':'Import room templates', 'rates.export':'Export rates', 'rates.import':'Import rates', 'assemblies.export':'Export assemblies', 'assemblies.import':'Import assemblies'};
+    'templates.add':'Add room templates', 'templates.export':'Export room templates', 'templates.import':'Import room templates', 'rates.export':'Export rates', 'rates.import':'Import rates', 'assemblies.export':'Export assemblies', 'assemblies.import':'Import assemblies',
+    'products.export':'Export products', 'products.import':'Import products'};
   /* Only the permissions this version has (a role saved in v3 can carry v3 ones; main leaves them out) */
   var known = function(p){ return C.PERMS.some(function(q){ return q[0] === p; }); };
   var SAM_ONLY = ['Publish or discard a draft', 'Invite staff and set permissions', 'Invite contacts to the trial', 'Disable an account'];
@@ -490,7 +491,9 @@
     ['People and records', 'user', ['users.view', 'contacts.export', 'funnel.view', 'audit.view', 'jobs.view']]
   ];
   /* v3: new room templates and CSV files in and out, as their own group */
-  if(RI.v3) AREAS.splice(2, 0, ['Files and new templates', 'upload', ['templates.add', 'templates.export', 'templates.import', 'rates.export', 'rates.import', 'assemblies.export', 'assemblies.import']]);
+  /* Files in and out: products in every version (Dec 12); in v3 also new room templates, rates and assemblies */
+  AREAS.splice(2, 0, RI.v3 ? ['Files and new templates', 'upload', ['products.export', 'products.import', 'templates.add', 'templates.export', 'templates.import', 'rates.export', 'rates.import', 'assemblies.export', 'assemblies.import']]
+    : ['Files', 'upload', ['products.export', 'products.import']]);
   var DESC = {}; C.PERMS.forEach(function(p){ DESC[p[0]] = p[1]; });
   /* A permission group opens and closes (user, Dec 12): the first two open, the rest closed with their count showing,
      so the list stays short. The header is one button; its count says how many are ticked inside */
