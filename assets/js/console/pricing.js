@@ -174,13 +174,194 @@
   var rtRound = function(v){ return v == null ? null : v >= 100 ? Math.round(v / 5) * 5 : Math.round(v * 20) / 20; };
   var rtISO = function(t){ var d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   var rtParse = function(v){ return v ? new Date(v + 'T00:00:00').getTime() : null; };
-  C.ratesAll = function(){ return rtList(); };   /* Assemblies reads the rates from here (assemblies.js) */
+  /* v3 sample (user, Dec 11: "add it into the prototype"): a Midwest rate for every item and action Assemblies can use,
+     labour only (the product comes from the library). [code, name, description, unit, Low, High, trade, item, action].
+     Added in ?v=3 only and marked v3: main never lists them (rtVis). Built by mockups/seed-data/build-seed.py */
+  var RT_MORE = [
+    ['R-KSK-CLN-EA', 'Kitchen sink cleaning', 'Clean and service what is there', 'each', 45, 85, 'Plumbing', 'sink', 'clean'],
+    ['R-KSK-RPR-EA', 'Kitchen sink repair', 'Fix the damaged part and match it in', 'each', 75, 135, 'Plumbing', 'sink', 'repair'],
+    ['R-KSK-RPL-EA', 'Kitchen sink replacement', 'Remove the old one, install the new', 'each', 250, 450, 'Plumbing', 'sink', 'replace'],
+    ['R-KSK-ADD-EA', 'New kitchen sink', 'Install a new one where there was none', 'each', 310, 560, 'Plumbing', 'sink', 'add'],
+    ['R-KSK-INS-EA', 'Kitchen sink check', 'One visit and a short note', 'each', 95, 175, 'Plumbing', 'sink', 'inspect'],
+    ['R-APL-CLN-EA', 'Appliances cleaning', 'Clean and service what is there', 'each', 45, 85, 'Electrical', 'appl', 'clean'],
+    ['R-APL-RPR-EA', 'Appliances repair', 'Fix the damaged part and match it in', 'each', 45, 105, 'Electrical', 'appl', 'repair'],
+    ['R-APL-RPL-EA', 'Appliances replacement', 'Remove the old one, install the new', 'each', 150, 350, 'Electrical', 'appl', 'replace'],
+    ['R-APL-ADD-EA', 'New appliances', 'Install a new one where there was none', 'each', 190, 440, 'Electrical', 'appl', 'add'],
+    ['R-APL-INS-EA', 'Appliances check', 'One visit and a short note', 'each', 95, 175, 'Electrical', 'appl', 'inspect'],
+    ['R-KLT-CLN-EA', 'Kitchen lighting cleaning', 'Clean and service what is there', 'each', 45, 85, 'Electrical', 'klight', 'clean'],
+    ['R-KLT-RPR-EA', 'Kitchen lighting repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Electrical', 'klight', 'repair'],
+    ['R-KLT-RPL-EA', 'Kitchen lighting replacement', 'Remove the old one, install the new', 'each', 120, 220, 'Electrical', 'klight', 'replace'],
+    ['R-KLT-ADD-EA', 'New kitchen lighting', 'Install a new one where there was none', 'each', 150, 275, 'Electrical', 'klight', 'add'],
+    ['R-KLT-INS-EA', 'Kitchen lighting check', 'One visit and a short note', 'each', 95, 175, 'Electrical', 'klight', 'inspect'],
+    ['R-VAN-CLN-EA', 'Vanity cabinetry cleaning', 'Clean and service what is there', 'each', 45, 85, 'Plumbing', 'ba01', 'clean'],
+    ['R-VAN-RFN-EA', 'Vanity cabinetry refinishing', 'A new finish on what is there', 'each', 160, 290, 'Plumbing', 'ba01', 'refinish'],
+    ['R-VAN-RPR-EA', 'Vanity cabinetry repair', 'Fix the damaged part and match it in', 'each', 105, 195, 'Plumbing', 'ba01', 'repair'],
+    ['R-VAN-ADD-EA', 'New vanity cabinetry', 'Install a new one where there was none', 'each', 440, 810, 'Plumbing', 'ba01', 'add'],
+    ['R-VAN-INS-EA', 'Vanity cabinetry check', 'One visit and a short note', 'each', 95, 175, 'Plumbing', 'ba01', 'inspect'],
+    ['R-VCT-CLN-EA', 'Vanity countertop cleaning', 'Clean and service what is there', 'each', 45, 85, 'Plumbing', 'ba02', 'clean'],
+    ['R-VCT-RPR-EA', 'Vanity countertop repair', 'Fix the damaged part and match it in', 'each', 75, 135, 'Plumbing', 'ba02', 'repair'],
+    ['R-VCT-RSF-EA', 'Vanity countertop resurfacing', 'A new coating on the surface', 'each', 150, 270, 'Plumbing', 'ba02', 'resurface'],
+    ['R-VCT-RPL-EA', 'Vanity countertop replacement', 'Remove the old one, install the new', 'each', 250, 450, 'Plumbing', 'ba02', 'replace'],
+    ['R-VCT-INS-EA', 'Vanity countertop check', 'One visit and a short note', 'each', 95, 175, 'Plumbing', 'ba02', 'inspect'],
+    ['R-BSK-CLN-EA', 'Bath sink cleaning', 'Clean and service what is there', 'each', 45, 85, 'Plumbing', 'ba03', 'clean'],
+    ['R-BSK-RPR-EA', 'Bath sink repair', 'Fix the damaged part and match it in', 'each', 60, 115, 'Plumbing', 'ba03', 'repair'],
+    ['R-BSK-RSF-EA', 'Bath sink resurfacing', 'A new coating on the surface', 'each', 120, 230, 'Plumbing', 'ba03', 'resurface'],
+    ['R-BSK-RPL-EA', 'Bath sink replacement', 'Remove the old one, install the new', 'each', 200, 380, 'Plumbing', 'ba03', 'replace'],
+    ['R-BSK-INS-EA', 'Bath sink check', 'One visit and a short note', 'each', 95, 175, 'Plumbing', 'ba03', 'inspect'],
+    ['R-BFC-CLN-EA', 'Bath faucet cleaning', 'Clean and service what is there', 'each', 45, 85, 'Plumbing', 'ba04', 'clean'],
+    ['R-BFC-RPR-EA', 'Bath faucet repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Plumbing', 'ba04', 'repair'],
+    ['R-BFC-RPL-EA', 'Bath faucet replacement', 'Remove the old one, install the new', 'each', 150, 280, 'Plumbing', 'ba04', 'replace'],
+    ['R-BFC-INS-EA', 'Bath faucet check', 'One visit and a short note', 'each', 95, 175, 'Plumbing', 'ba04', 'inspect'],
+    ['R-TOI-CLN-EA', 'Toilet cleaning', 'Clean and service what is there', 'each', 45, 85, 'Plumbing', 'ba05', 'clean'],
+    ['R-TOI-RPR-EA', 'Toilet repair', 'Fix the damaged part and match it in', 'each', 75, 125, 'Plumbing', 'ba05', 'repair'],
+    ['R-TOI-RPL-EA', 'Toilet replacement', 'Remove the old one, install the new', 'each', 250, 420, 'Plumbing', 'ba05', 'replace'],
+    ['R-TOI-ADD-EA', 'New toilet', 'Install a new one where there was none', 'each', 310, 525, 'Plumbing', 'ba05', 'add'],
+    ['R-TOI-INS-EA', 'Toilet check', 'One visit and a short note', 'each', 95, 175, 'Plumbing', 'ba05', 'inspect'],
+    ['R-SHB-CLN-EA', 'Shower base cleaning', 'Clean and service what is there', 'each', 72, 130, 'Plumbing', 'ba07', 'clean'],
+    ['R-SHB-RPR-EA', 'Shower base repair', 'Fix the damaged part and match it in', 'each', 180, 330, 'Plumbing', 'ba07', 'repair'],
+    ['R-SHB-RSF-EA', 'Shower base resurfacing', 'A new coating on the surface', 'each', 360, 660, 'Plumbing', 'ba07', 'resurface'],
+    ['R-SHB-RPL-EA', 'Shower base replacement', 'Remove the old one, install the new', 'each', 600, 1100, 'Plumbing', 'ba07', 'replace'],
+    ['R-SHB-INS-EA', 'Shower base check', 'One visit and a short note', 'each', 95, 175, 'Plumbing', 'ba07', 'inspect'],
+    ['R-SUR-CLN-SF', 'Tub or shower surround cleaning', 'Clean and service what is there', 'sq ft', 2.15, 3.85, 'Plumbing', 'ba08', 'clean'],
+    ['R-SUR-RPR-SF', 'Tub or shower surround repair', 'Fix the damaged part and match it in', 'sq ft', 5.4, 9.6, 'Plumbing', 'ba08', 'repair'],
+    ['R-SUR-RSF-SF', 'Tub or shower surround resurfacing', 'A new coating on the surface', 'sq ft', 11, 19, 'Plumbing', 'ba08', 'resurface'],
+    ['R-SUR-RPL-SF', 'Tub or shower surround replacement', 'Remove the old one, install the new', 'sq ft', 18, 32, 'Plumbing', 'ba08', 'replace'],
+    ['R-SUR-INS-EA', 'Tub or shower surround check', 'One visit and a short note', 'each', 95, 175, 'Plumbing', 'ba08', 'inspect'],
+    ['R-SHE-CLN-EA', 'Shower enclosure cleaning', 'Clean and service what is there', 'each', 54, 110, 'Plumbing', 'ba10', 'clean'],
+    ['R-SHE-RPR-EA', 'Shower enclosure repair', 'Fix the damaged part and match it in', 'each', 135, 270, 'Plumbing', 'ba10', 'repair'],
+    ['R-SHE-RPL-EA', 'Shower enclosure replacement', 'Remove the old one, install the new', 'each', 450, 900, 'Plumbing', 'ba10', 'replace'],
+    ['R-SHE-ADD-EA', 'New shower enclosure', 'Install a new one where there was none', 'each', 560, 1125, 'Plumbing', 'ba10', 'add'],
+    ['R-SHE-INS-EA', 'Shower enclosure check', 'One visit and a short note', 'each', 95, 175, 'Plumbing', 'ba10', 'inspect'],
+    ['R-BFL-CLN-SF', 'Bathroom floor cleaning', 'Clean and service what is there', 'sq ft', 0.95, 1.7, 'Flooring', 'ba11', 'clean'],
+    ['R-BFL-RPR-SF', 'Bathroom floor repair', 'Fix the damaged part and match it in', 'sq ft', 2.4, 4.2, 'Flooring', 'ba11', 'repair'],
+    ['R-BFL-RPL-SF', 'Bathroom floor replacement', 'Remove the old one, install the new', 'sq ft', 8.0, 14, 'Flooring', 'ba11', 'replace'],
+    ['R-BFL-INS-EA', 'Bathroom floor check', 'One visit and a short note', 'each', 95, 175, 'Flooring', 'ba11', 'inspect'],
+    ['R-MIR-CLN-EA', 'Mirror cleaning', 'Clean and service what is there', 'each', 45, 85, 'Carpentry', 'ba12', 'clean'],
+    ['R-MIR-RPL-EA', 'Mirror replacement', 'Remove the old one, install the new', 'each', 80, 160, 'Carpentry', 'ba12', 'replace'],
+    ['R-MIR-ADD-EA', 'New mirror', 'Install a new one where there was none', 'each', 100, 200, 'Carpentry', 'ba12', 'add'],
+    ['R-MED-RFN-EA', 'Medicine cabinet refinishing', 'A new finish on what is there', 'each', 54, 110, 'Carpentry', 'ba13', 'refinish'],
+    ['R-MED-RPR-EA', 'Medicine cabinet repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Carpentry', 'ba13', 'repair'],
+    ['R-MED-RPL-EA', 'Medicine cabinet replacement', 'Remove the old one, install the new', 'each', 120, 250, 'Carpentry', 'ba13', 'replace'],
+    ['R-MED-ADD-EA', 'New medicine cabinet', 'Install a new one where there was none', 'each', 150, 310, 'Carpentry', 'ba13', 'add'],
+    ['R-ACC-RPL-EA', 'Accessories replacement', 'Remove the old one, install the new', 'each', 40, 90, 'Carpentry', 'ba14', 'replace'],
+    ['R-ACC-ADD-EA', 'New accessories', 'Install a new one where there was none', 'each', 50, 110, 'Carpentry', 'ba14', 'add'],
+    ['R-BFN-CLN-EA', 'Exhaust fan cleaning', 'Clean and service what is there', 'each', 45, 85, 'Electrical', 'ba15', 'clean'],
+    ['R-BFN-RPR-EA', 'Exhaust fan repair', 'Fix the damaged part and match it in', 'each', 60, 115, 'Electrical', 'ba15', 'repair'],
+    ['R-BFN-RPL-EA', 'Exhaust fan replacement', 'Remove the old one, install the new', 'each', 200, 380, 'Electrical', 'ba15', 'replace'],
+    ['R-BFN-ADD-EA', 'New exhaust fan', 'Install a new one where there was none', 'each', 250, 475, 'Electrical', 'ba15', 'add'],
+    ['R-BFN-INS-EA', 'Exhaust fan check', 'One visit and a short note', 'each', 95, 175, 'Electrical', 'ba15', 'inspect'],
+    ['R-VLT-RPR-EA', 'Vanity lighting repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Electrical', 'ba16', 'repair'],
+    ['R-VLT-RPL-EA', 'Vanity lighting replacement', 'Remove the old one, install the new', 'each', 120, 240, 'Electrical', 'ba16', 'replace'],
+    ['R-VLT-ADD-EA', 'New vanity lighting', 'Install a new one where there was none', 'each', 150, 300, 'Electrical', 'ba16', 'add'],
+    ['R-BWF-CLN-SF', 'Wall finishes cleaning', 'Clean and service what is there', 'sq ft', 0.7, 1.45, 'Painting', 'ba17', 'clean'],
+    ['R-BWF-RPR-SF', 'Wall finishes repair', 'Fix the damaged part and match it in', 'sq ft', 1.8, 3.6, 'Painting', 'ba17', 'repair'],
+    ['R-BWF-RFN-SF', 'Wall finishes refinishing', 'A new finish on what is there', 'sq ft', 2.7, 5.4, 'Painting', 'ba17', 'refinish'],
+    ['R-BWF-RPL-SF', 'Wall finishes replacement', 'Remove the old one, install the new', 'sq ft', 6.0, 12, 'Painting', 'ba17', 'replace'],
+    ['R-TRN-RPR-EA', 'Transitions repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Flooring', 'fl11', 'repair'],
+    ['R-TRN-RPL-EA', 'Transitions replacement', 'Remove the old one, install the new', 'each', 45, 85, 'Flooring', 'fl11', 'replace'],
+    ['R-TRN-ADD-EA', 'New transitions', 'Install a new one where there was none', 'each', 45, 88, 'Flooring', 'fl11', 'add'],
+    ['R-STR-CLN-EA', 'Stairs cleaning', 'Clean and service what is there', 'each', 45, 85, 'Flooring', 'fl12', 'clean'],
+    ['R-STR-RFN-EA', 'Stairs refinishing', 'A new finish on what is there', 'each', 45, 85, 'Flooring', 'fl12', 'refinish'],
+    ['R-STR-RPR-EA', 'Stairs repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Flooring', 'fl12', 'repair'],
+    ['R-STR-RPL-EA', 'Stairs replacement', 'Remove the old one, install the new', 'each', 60, 120, 'Flooring', 'fl12', 'replace'],
+    ['R-CLO-CLN-SF', 'Closets cleaning', 'Clean and service what is there', 'sq ft', 0.35, 0.7, 'Painting', 'closet', 'clean'],
+    ['R-CLO-RFN-SF', 'Closets refinishing', 'A new finish on what is there', 'sq ft', 1.35, 2.7, 'Painting', 'closet', 'refinish'],
+    ['R-CLO-RPR-SF', 'Closets repair', 'Fix the damaged part and match it in', 'sq ft', 0.9, 1.8, 'Painting', 'closet', 'repair'],
+    ['R-CLD-RFN-EA', 'Closet doors refinishing', 'A new finish on what is there', 'each', 63, 115, 'Carpentry', 'tr02', 'refinish'],
+    ['R-CLD-RPR-EA', 'Closet doors repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Carpentry', 'tr02', 'repair'],
+    ['R-CLD-RPL-EA', 'Closet doors replacement', 'Remove the old one, install the new', 'each', 140, 260, 'Carpentry', 'tr02', 'replace'],
+    ['R-CLD-ADD-EA', 'New closet doors', 'Install a new one where there was none', 'each', 175, 325, 'Carpentry', 'tr02', 'add'],
+    ['R-DCS-RFN-LF', 'Door casing refinishing', 'A new finish on what is there', 'linear ft', 1.35, 2.5, 'Carpentry', 'tr03', 'refinish'],
+    ['R-DCS-RPR-LF', 'Door casing repair', 'Fix the damaged part and match it in', 'linear ft', 0.9, 1.65, 'Carpentry', 'tr03', 'repair'],
+    ['R-DCS-RPL-LF', 'Door casing replacement', 'Remove the old one, install the new', 'linear ft', 3.0, 5.5, 'Carpentry', 'tr03', 'replace'],
+    ['R-DCS-ADD-LF', 'New door casing', 'Install a new one where there was none', 'linear ft', 3.75, 6.9, 'Carpentry', 'tr03', 'add'],
+    ['R-JMB-RFN-EA', 'Door jambs refinishing', 'A new finish on what is there', 'each', 45, 85, 'Carpentry', 'tr06', 'refinish'],
+    ['R-JMB-RPR-EA', 'Door jambs repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Carpentry', 'tr06', 'repair'],
+    ['R-JMB-RPL-EA', 'Door jambs replacement', 'Remove the old one, install the new', 'each', 90, 180, 'Carpentry', 'tr06', 'replace'],
+    ['R-WCS-RFN-LF', 'Window casing refinishing', 'A new finish on what is there', 'linear ft', 1.6, 2.7, 'Carpentry', 'tr07', 'refinish'],
+    ['R-WCS-RPR-LF', 'Window casing repair', 'Fix the damaged part and match it in', 'linear ft', 1.05, 1.8, 'Carpentry', 'tr07', 'repair'],
+    ['R-WCS-RPL-LF', 'Window casing replacement', 'Remove the old one, install the new', 'linear ft', 3.5, 6.0, 'Carpentry', 'tr07', 'replace'],
+    ['R-CRN-RFN-LF', 'Crown moulding refinishing', 'A new finish on what is there', 'linear ft', 2.95, 4.95, 'Carpentry', 'tr08', 'refinish'],
+    ['R-CRN-RPR-LF', 'Crown moulding repair', 'Fix the damaged part and match it in', 'linear ft', 1.95, 3.3, 'Carpentry', 'tr08', 'repair'],
+    ['R-CRN-RPL-LF', 'Crown moulding replacement', 'Remove the old one, install the new', 'linear ft', 6.5, 11, 'Carpentry', 'tr08', 'replace'],
+    ['R-CRN-ADD-LF', 'New crown moulding', 'Install a new one where there was none', 'linear ft', 8.1, 14, 'Carpentry', 'tr08', 'add'],
+    ['R-SHO-RFN-LF', 'Shoe moulding refinishing', 'A new finish on what is there', 'linear ft', 0.8, 1.45, 'Carpentry', 'tr09', 'refinish'],
+    ['R-SHO-RPL-LF', 'Shoe moulding replacement', 'Remove the old one, install the new', 'linear ft', 1.8, 3.2, 'Carpentry', 'tr09', 'replace'],
+    ['R-SHO-ADD-LF', 'New shoe moulding', 'Install a new one where there was none', 'linear ft', 2.25, 4.0, 'Carpentry', 'tr09', 'add'],
+    ['R-DTR-RFN-LF', 'Other decorative trim refinishing', 'A new finish on what is there', 'linear ft', 1.8, 3.6, 'Carpentry', 'tr10', 'refinish'],
+    ['R-DTR-RPR-LF', 'Other decorative trim repair', 'Fix the damaged part and match it in', 'linear ft', 1.2, 2.4, 'Carpentry', 'tr10', 'repair'],
+    ['R-DTR-RPL-LF', 'Other decorative trim replacement', 'Remove the old one, install the new', 'linear ft', 4.0, 8.0, 'Carpentry', 'tr10', 'replace'],
+    ['R-LFX-CLN-EA', 'Light fixtures cleaning', 'Clean and service what is there', 'each', 45, 85, 'Electrical', 'light', 'clean'],
+    ['R-LFX-RPR-EA', 'Light fixtures repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Electrical', 'light', 'repair'],
+    ['R-LFX-ADD-EA', 'New light fixtures', 'Install a new one where there was none', 'each', 150, 275, 'Electrical', 'light', 'add'],
+    ['R-LFX-INS-EA', 'Light fixtures check', 'One visit and a short note', 'each', 95, 175, 'Electrical', 'light', 'inspect'],
+    ['R-DEC-CLN-EA', 'Decorative fixture cleaning', 'Clean and service what is there', 'each', 45, 85, 'Electrical', 'deco', 'clean'],
+    ['R-DEC-RPR-EA', 'Decorative fixture repair', 'Fix the damaged part and match it in', 'each', 45, 90, 'Electrical', 'deco', 'repair'],
+    ['R-DEC-RPL-EA', 'Decorative fixture replacement', 'Remove the old one, install the new', 'each', 150, 300, 'Electrical', 'deco', 'replace'],
+    ['R-DEC-ADD-EA', 'New decorative fixture', 'Install a new one where there was none', 'each', 190, 375, 'Electrical', 'deco', 'add'],
+    ['R-REC-RPR-EA', 'Recessed lights repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Electrical', 'recess', 'repair'],
+    ['R-REC-RPL-EA', 'Recessed lights replacement', 'Remove the old one, install the new', 'each', 150, 275, 'Electrical', 'recess', 'replace'],
+    ['R-REC-ADD-EA', 'New recessed lights', 'Install a new one where there was none', 'each', 190, 345, 'Electrical', 'recess', 'add'],
+    ['R-REC-INS-EA', 'Recessed lights check', 'One visit and a short note', 'each', 95, 175, 'Electrical', 'recess', 'inspect'],
+    ['R-FAN-CLN-EA', 'Ceiling fans cleaning', 'Clean and service what is there', 'each', 45, 85, 'Electrical', 'cfan', 'clean'],
+    ['R-FAN-RPR-EA', 'Ceiling fans repair', 'Fix the damaged part and match it in', 'each', 54, 96, 'Electrical', 'cfan', 'repair'],
+    ['R-FAN-RPL-EA', 'Ceiling fans replacement', 'Remove the old one, install the new', 'each', 180, 320, 'Electrical', 'cfan', 'replace'],
+    ['R-FAN-ADD-EA', 'New ceiling fans', 'Install a new one where there was none', 'each', 225, 400, 'Electrical', 'cfan', 'add'],
+    ['R-PLT-CLN-EA', 'Cover plates cleaning', 'Clean and service what is there', 'each', 0.95, 1.8, 'Electrical', 'plates', 'clean'],
+    ['R-PLT-RPL-EA', 'Cover plates replacement', 'Remove the old one, install the new', 'each', 8.0, 15, 'Electrical', 'plates', 'replace'],
+    ['R-PLT-ADD-EA', 'New cover plates', 'Install a new one where there was none', 'each', 10, 19, 'Electrical', 'plates', 'add'],
+    ['R-UTL-CLN-EA', 'Utility area cleaning', 'Clean and service what is there', 'each', 150, 300, 'Carpentry', 'util', 'clean'],
+    ['R-SID-CLN-SF', 'Siding cleaning', 'Clean and service what is there', 'sq ft', 0.7, 1.3, 'Carpentry', 'siding', 'clean'],
+    ['R-SID-RFN-SF', 'Siding refinishing', 'A new finish on what is there', 'sq ft', 2.7, 4.95, 'Carpentry', 'siding', 'refinish'],
+    ['R-SID-RPR-SF', 'Siding repair', 'Fix the damaged part and match it in', 'sq ft', 1.8, 3.3, 'Carpentry', 'siding', 'repair'],
+    ['R-SID-RPL-SF', 'Siding replacement', 'Remove the old one, install the new', 'sq ft', 6.0, 11, 'Carpentry', 'siding', 'replace'],
+    ['R-SID-INS-EA', 'Siding check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'siding', 'inspect'],
+    ['R-BRK-CLN-SF', 'Brick cleaning', 'Clean and service what is there', 'sq ft', 2.15, 3.85, 'Carpentry', 'brick', 'clean'],
+    ['R-BRK-RPR-SF', 'Brick repair', 'Fix the damaged part and match it in', 'sq ft', 5.4, 9.6, 'Carpentry', 'brick', 'repair'],
+    ['R-BRK-RSF-SF', 'Brick resurfacing', 'A new coating on the surface', 'sq ft', 11, 19, 'Carpentry', 'brick', 'resurface'],
+    ['R-BRK-INS-EA', 'Brick check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'brick', 'inspect'],
+    ['R-XTR-RFN-LF', 'Trim refinishing', 'A new finish on what is there', 'linear ft', 3.15, 5.85, 'Carpentry', 'xtrim', 'refinish'],
+    ['R-XTR-RPR-LF', 'Trim repair', 'Fix the damaged part and match it in', 'linear ft', 2.1, 3.9, 'Carpentry', 'xtrim', 'repair'],
+    ['R-XTR-RPL-LF', 'Trim replacement', 'Remove the old one, install the new', 'linear ft', 7.0, 13, 'Carpentry', 'xtrim', 'replace'],
+    ['R-WIN-CLN-EA', 'Windows cleaning', 'Clean and service what is there', 'each', 45, 85, 'Carpentry', 'win', 'clean'],
+    ['R-WIN-RFN-EA', 'Windows refinishing', 'A new finish on what is there', 'each', 160, 290, 'Carpentry', 'win', 'refinish'],
+    ['R-WIN-RPR-EA', 'Windows repair', 'Fix the damaged part and match it in', 'each', 105, 195, 'Carpentry', 'win', 'repair'],
+    ['R-WIN-RPL-EA', 'Windows replacement', 'Remove the old one, install the new', 'each', 350, 650, 'Carpentry', 'win', 'replace'],
+    ['R-WIN-INS-EA', 'Windows check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'win', 'inspect'],
+    ['R-GUT-CLN-LF', 'Gutters cleaning', 'Clean and service what is there', 'linear ft', 0.85, 1.45, 'Carpentry', 'gut', 'clean'],
+    ['R-GUT-RPR-LF', 'Gutters repair', 'Fix the damaged part and match it in', 'linear ft', 2.1, 3.6, 'Carpentry', 'gut', 'repair'],
+    ['R-GUT-RPL-LF', 'Gutters replacement', 'Remove the old one, install the new', 'linear ft', 7.0, 12, 'Carpentry', 'gut', 'replace'],
+    ['R-ENT-RFN-EA', 'Front entry door refinishing', 'A new finish on what is there', 'each', 200, 380, 'Carpentry', 'entry', 'refinish'],
+    ['R-ENT-RPR-EA', 'Front entry door repair', 'Fix the damaged part and match it in', 'each', 135, 255, 'Carpentry', 'entry', 'repair'],
+    ['R-ENT-INS-EA', 'Front entry door check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'entry', 'inspect'],
+    ['R-GDR-RFN-EA', 'Garage door refinishing', 'A new finish on what is there', 'each', 405, 720, 'Carpentry', 'gdoor', 'refinish'],
+    ['R-GDR-RPR-EA', 'Garage door repair', 'Fix the damaged part and match it in', 'each', 270, 480, 'Carpentry', 'gdoor', 'repair'],
+    ['R-GDR-RPL-EA', 'Garage door replacement', 'Remove the old one, install the new', 'each', 900, 1600, 'Carpentry', 'gdoor', 'replace'],
+    ['R-GDR-INS-EA', 'Garage door check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'gdoor', 'inspect'],
+    ['R-DRV-CLN-SF', 'Driveway cleaning', 'Clean and service what is there', 'sq ft', 0.95, 1.7, 'Carpentry', 'drive', 'clean'],
+    ['R-DRV-RPR-SF', 'Driveway repair', 'Fix the damaged part and match it in', 'sq ft', 2.4, 4.2, 'Carpentry', 'drive', 'repair'],
+    ['R-DRV-RSF-SF', 'Driveway resurfacing', 'A new coating on the surface', 'sq ft', 4.8, 8.4, 'Carpentry', 'drive', 'resurface'],
+    ['R-DRV-RPL-SF', 'Driveway replacement', 'Remove the old one, install the new', 'sq ft', 8.0, 14, 'Carpentry', 'drive', 'replace'],
+    ['R-PRC-CLN-SF', 'Porch cleaning', 'Clean and service what is there', 'sq ft', 2.4, 4.55, 'Carpentry', 'porch', 'clean'],
+    ['R-PRC-RFN-SF', 'Porch refinishing', 'A new finish on what is there', 'sq ft', 9.0, 17, 'Carpentry', 'porch', 'refinish'],
+    ['R-PRC-RPR-SF', 'Porch repair', 'Fix the damaged part and match it in', 'sq ft', 6.0, 11, 'Carpentry', 'porch', 'repair'],
+    ['R-PRC-RPL-SF', 'Porch replacement', 'Remove the old one, install the new', 'sq ft', 20, 38, 'Carpentry', 'porch', 'replace'],
+    ['R-PRC-INS-EA', 'Porch check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'porch', 'inspect'],
+    ['R-FEN-RFN-LF', 'Fence refinishing', 'A new finish on what is there', 'linear ft', 11, 20, 'Carpentry', 'fence', 'refinish'],
+    ['R-FEN-RPR-LF', 'Fence repair', 'Fix the damaged part and match it in', 'linear ft', 7.5, 14, 'Carpentry', 'fence', 'repair'],
+    ['R-FEN-RPL-LF', 'Fence replacement', 'Remove the old one, install the new', 'linear ft', 25, 45, 'Carpentry', 'fence', 'replace'],
+    ['R-LND-CLN-SF', 'Landscaping cleaning', 'Clean and service what is there', 'sq ft', 0.5, 1.1, 'Carpentry', 'land', 'clean'],
+    ['R-LND-RPL-SF', 'Landscaping replacement', 'Remove the old one, install the new', 'sq ft', 4.0, 9.0, 'Carpentry', 'land', 'replace']];
+  var rtVis = function(r){ return RI.v3 || !r.v3; };
+  C.ratesAll = function(){ return rtList().filter(rtVis); };   /* Assemblies reads the rates from here (assemblies.js) */
   function rtList(){
     var list = C.get('rates', []), changed = false;
     list.forEach(function(r){ if(Object.prototype.hasOwnProperty.call(RT_OLD, r.region)){ r.region = RT_OLD[r.region] || 'Set aside: ' + r.region; changed = true; } });
     list.forEach(function(r){ if(!r.code){ var m = RT_META[r.name] || ['R-' + r.name.slice(0, 3).toUpperCase(), 'Carpentry']; r.code = m[0]; r.trade = m[1]; changed = true; } });
     RT_EXTRA.forEach(function(x, i){ if(list.some(function(r){ return r.code === x[5]; })) return;
       list.push({name:x[0], desc:x[1], unit:x[2], lo:x[3], hi:x[4], code:x[5], trade:x[6], region:RT_HOME, src:x[3] == null ? '' : x[7] || (i % 2 ? 'Sam\'s price book' : 'Supplier list, Nov 2026'), v:x[3] == null ? 0 : 1 + (i * 3) % 5, at:now - (3 + i * 3) * DAY}); changed = true; });
+    if(RI.v3) RT_MORE.forEach(function(x, i){ if(list.some(function(r){ return r.code === x[0]; })) return;
+      list.push({name:x[1], desc:x[2], unit:x[3], lo:x[4], hi:x[5], code:x[0], trade:x[6], comp:x[7], act:x[8], basis:'labour', allow:null, region:RT_HOME, src:'Sam\'s price book, Dec 2026', v:1, at:now - (2 + i % 9) * DAY, v3:1}); changed = true; });
     if(RI.v3 && C.asmShared) list.forEach(function(r){ if(r.act || !r.code) return; var m = (C.rateMeta || {})[r.code];
       r.act = m ? m.act : RT_ACT[r.code] || 'replace'; if(!r.comp) r.comp = m ? m.comp : C.asmShared.rateComp(r.code) || ''; changed = true; });
     /* v3 (user, Dec 9): the component and the action belong to the code, the same in every region. Where lines of one
@@ -215,11 +396,11 @@
   function rtStart(name, from){
     var all = rtList(), n = 0, tpl = from || RT_HOME;
     if(!all.some(function(r){ return r.region === tpl; })) tpl = RT_HOME;
-    all.filter(function(r){ return r.region === tpl; }).forEach(function(r){
+    all.filter(function(r){ return r.region === tpl && rtVis(r); }).forEach(function(r){
       if(all.some(function(x){ return x.region === name && x.code === r.code && x.unit === r.unit; })) return;
       var lo = from ? r.lo : null, hi = from ? r.hi : null;
       var cp = {name:r.name, desc:r.desc, unit:r.unit, code:r.code, trade:r.trade, region:name, lo:lo, hi:hi, src:lo == null ? '' : 'Copied from the ' + from + ', not checked', from:from || '', v:0, at:Date.now(), chk:false};
-      if(RI.v3 && r.act){ cp.comp = r.comp; cp.act = r.act; } all.push(cp); n++;
+      if(RI.v3 && r.act){ cp.comp = r.comp; cp.act = r.act; } if(r.v3) cp.v3 = 1; all.push(cp); n++;
     });
     C.set('rates', all); C.log('Region started', name + ': ' + n + (from ? ' rates copied from the ' + from + ' to check' : ' activities, empty, to fill in'), '', 'rates');
     return n;
@@ -229,7 +410,7 @@
     var all = rtList(), src = RI.regions().filter(function(g){ return g.name !== name && all.some(function(r){ return r.region === g.name; }); });
     var pick = (src.filter(function(g){ return g.live && g.name === RT_HOME; })[0] || src.filter(function(g){ return g.live; })[0] || src[0] || {}).name || '';
     var opt = function(g){
-      var rows = all.filter(function(r){ return r.region === g.name; }), unchk = rows.filter(function(r){ return r.chk === false; }).length, priced = rows.filter(function(r){ return r.lo != null; }).length;
+      var rows = all.filter(function(r){ return r.region === g.name && rtVis(r); }), unchk = rows.filter(function(r){ return r.chk === false; }).length, priced = rows.filter(function(r){ return r.lo != null; }).length;
       var st = g.live ? '<span class="lb lb-pub">Live</span>' : unchk ? '<span class="lb lb-draft">Checking rates</span>' : '<span class="lb rgn-lb-ready">Ready to go live</span>';
       return '<label class="rgn-src"><input type="radio" name="rgn-src" value="' + RI.esc(g.name) + '"' + (g.name === pick ? ' checked' : '') + '><span class="rgn-src-t"><b>' + RI.esc(g.name) + '</b><small>' + priced + ' of ' + rows.length + ' rates with a Low and High' + (unchk ? ', ' + unchk + ' not checked yet' : '') + '</small></span>' + st + '</label>';
     };
@@ -252,14 +433,152 @@
     return n;
   }
 
+  /* ---------- Rates as a CSV file (user, Dec 11; ?v=3) ----------
+     Export: every rate in a region, by region, trade and code. Import: Code + Region find the rate. Version and Status
+     are only for reading. Name, Description and Trade of a rate here are changed in the rate, not by a file */
+  var RT_IO = ['Code', 'Name', 'Description', 'Trade', 'Item', 'Action', 'Unit', 'Region', 'Low', 'High', 'Price covers', 'Product cost', 'Effective date', 'Source', 'Version', 'Status'];
+  function rtStatusText(r, i){ if(C.draftFor('rates', String(i))) return 'Draft in the queue'; if(r.chk === false) return r.lo == null ? 'To fill in' : 'Copied, not checked'; if(r.lo == null) return 'No rate yet'; return r.v ? 'Published' : 'Checked'; }
+  function rtExport(){
+    var regs = rtRegionNames(), all = rtList();
+    var rows = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return regs.indexOf(x.r.region) > -1; }).sort(function(a, b){
+      return regs.indexOf(a.r.region) - regs.indexOf(b.r.region) || RT_TRADES.indexOf(a.r.trade) - RT_TRADES.indexOf(b.r.trade) || String(a.r.code).localeCompare(String(b.r.code)); });
+    C.csv.download('rates-' + rtISO(Date.now()) + '.csv', [RT_IO].concat(rows.map(function(x){ var r = x.r, b = C.rateBasis(r);
+      return [r.code, r.name, r.desc || '', r.trade || '', rtItemLabel(r.comp), rtActName(r.act), r.unit, r.region, r.lo == null ? '' : r.lo, r.hi == null ? '' : r.hi,
+        RT_COV[b.basis], b.allow == null ? '' : b.allow, r.at ? rtISO(r.at) : '', r.src || '', r.v ? 'v' + r.v : '', rtStatusText(r, x.i)]; })));
+    RI.toast(rows.length + ' rates exported.', 'check');
+  }
+  var rtNum = function(v){ v = String(v || '').replace(/[$,\s]/g, ''); return v === '' ? undefined : /^\d+(\.\d+)?$/.test(v) ? +v : NaN; };
+  var rtNaN = function(x){ return typeof x === 'number' && x !== x; };
+  var rtUnitOf = function(v){ v = String(v || '').toLowerCase().replace(/^per\s+/, '').replace(/\.$/, '').trim();
+    return {sf:'sq ft', sqft:'sq ft', 'sq. ft':'sq ft', 'square feet':'sq ft', 'square foot':'sq ft', lf:'linear ft', 'linear feet':'linear ft', 'linear foot':'linear ft', ea:'each'}[v] || v; };
+  var rtCovOf = function(v){ v = String(v || '').toLowerCase().trim(); return /^labou?r( only)?$/.test(v) ? 'labour' : /^(includes? (the )?product|installed)$/.test(v) ? 'installed' : null; };
+  var rtActOf = function(v){ var l = String(v || '').toLowerCase().trim(); return (rtActs().filter(function(a){ return [a.k, a.n, a.s].some(function(x){ return x && x.toLowerCase() === l; }); })[0] || {}).k || null; };
+  /* The item in the file: its name, with its code when two items share the name (Sink, Faucet: kitchen and bathroom).
+     Read back by that label, the key, or a name only one item has */
+  function rtItemLabel(k){ var c = rtComp(k), n = rtCompName(k), cat = C.CATALOG || {}; if(!c) return '';
+    return Object.keys(cat).some(function(x){ return x !== k && rtCompName(x) === n; }) ? n + ' (' + (c[0] || k.toUpperCase()) + ')' : n; }
+  function rtItemOf(v){ var l = String(v || '').toLowerCase().trim(), keys = Object.keys(C.CATALOG || {}), hit;
+    hit = keys.filter(function(k){ return rtItemLabel(k).toLowerCase() === l; }); if(hit.length) return hit[0];
+    var named = keys.filter(function(k){ return rtCompName(k).toLowerCase() === l; }); if(named.length > 1) return null;
+    hit = keys.filter(function(k){ return k.toLowerCase() === l; }); return hit[0] || named[0] || null; }
+  function rtRead(text){
+    var t = C.csv.table(text), all = rtList(), regs = rtRegionNames(), res = {total:t.total, changes:[], added:[], same:[], bad:[]};
+    if(t.total && (!t.has('Code') || !t.has('Region'))){ res.total = 0; res.bad.push([1, 'The file needs a Code and a Region column. Export the rates and change that file.', '']); return res; }
+    var seen = {}, tags = {}, today = rtISO(Date.now());
+    var units = ['sq ft', 'linear ft', 'each'].concat(all.map(function(r){ return r.unit; })).filter(function(u, k, a){ return u && a.indexOf(u) === k; });
+    var money = function(v){ return v == null ? '' : rtMoney(v); }, pair = function(a, b){ return a == null ? '' : rtMoney(a) + ' to ' + rtMoney(b); };
+    t.rows.forEach(function(row, k){
+      var g = t.getter(row), n = k + 2, code = g('Code').toUpperCase(), rg = g('Region'), name = g('Name');
+      var label = (name || code || 'Row ' + n) + (rg ? ', ' + rg : ''), bad = function(why){ res.bad.push([n, why, label]); };
+      if(!code) return bad('No code. Every row needs the rate\'s code.');
+      var reg = regs.filter(function(x){ return x.toLowerCase() === rg.toLowerCase(); })[0];
+      if(!reg) return bad(rg ? rg + ' is not one of the regions. Use a region name from Pricing, Regions.' : 'No region. Every row needs one.');
+      var key = code + '|' + reg; if(seen[key]) return bad('Row ' + seen[key] + ' has the same code and region. Only that row is used.'); seen[key] = n;
+      var lo = rtNum(g('Low')), hi = rtNum(g('High')), al = rtNum(g('Product cost'));
+      if(rtNaN(lo) || rtNaN(hi) || rtNaN(al)) return bad('Low, High and Product cost take a number, like 4.50.');
+      if((lo === undefined) !== (hi === undefined)) return bad('Give both a Low and a High, or leave both empty.');
+      if(lo !== undefined && !(lo > 0)) return bad('Low must be more than zero.');
+      if(lo !== undefined && hi < lo) return bad('High (' + rtMoney(hi) + ') is less than Low (' + rtMoney(lo) + ').');
+      var dv = g('Effective date'), eff = dv ? C.csv.date(dv) : '';
+      if(dv && !eff) return bad(dv + ' is not a date. Write the effective date as YYYY-MM-DD, like ' + today + '.');
+      var cv = g('Price covers'), cov = cv ? rtCovOf(cv) : '';
+      if(cv && !cov) return bad('Price covers is Labour only or Includes the product, not ' + cv + '.');
+      var iv = g('Item'), comp = iv ? rtItemOf(iv) : '';
+      if(iv && !comp){ var two = Object.keys(C.CATALOG || {}).filter(function(x){ return rtCompName(x).toLowerCase() === iv.toLowerCase(); });
+        return bad(two.length > 1 ? 'Two items are called ' + iv + '. Write which one, as the export does: ' + two.map(rtItemLabel).join(' or ') + '.' : iv + ' is not an item in Room templates.'); }
+      var av = g('Action'), act = av ? rtActOf(av) : '';
+      if(av && !act) return bad(av + ' is not one of the actions.');
+      var uv = g('Unit'), unit = uv ? rtUnitOf(uv) : '', i = -1;
+      all.forEach(function(r, j){ if(i < 0 && r.code === code && r.region === reg) i = j; });
+      var s = g('Source'), diff = [], note = [], warn = '';
+      if(i > -1){
+        var r = all[i], b = C.rateBasis(r), after;
+        if(unit && unit !== r.unit) return bad('The unit is ' + r.unit + ' and stays. A rate in another unit is its own rate, with its own code.');
+        var nlo = lo === undefined ? r.lo : lo, nhi = lo === undefined ? r.hi : hi;
+        if(nlo !== r.lo || nhi !== r.hi) diff.push(['Low and High', pair(r.lo, r.hi), pair(nlo, nhi)]);
+        var nb = cov || b.basis, na = nb === 'labour' ? null : t.has('Product cost') ? (al === undefined ? null : al) : b.allow;
+        if(nb === 'labour' && al !== undefined) return bad('Product cost is only for a price that includes the product. Leave it empty for Labour only.');
+        if(na != null && !(na > 0 && (nlo == null || na < nlo))) return bad('Product cost must be more than zero and less than the Low.');
+        if(nb !== b.basis) diff.push(['Price covers', RT_COV[b.basis], RT_COV[nb]]);
+        if(na !== b.allow) diff.push(['Product cost', money(b.allow), money(na)]);
+        var nc = comp || r.comp || '', nk = act || r.act || '';
+        if(nc !== (r.comp || '') || nk !== (r.act || '')){
+          if(tags[code] && tags[code] !== nc + '|' + nk) return bad('Another row gives ' + code + ' a different item or action. One code has one item and action in every region.');
+          tags[code] = nc + '|' + nk;
+          if(nc !== (r.comp || '')) diff.push(['Item', rtCompName(r.comp), rtCompName(nc)]);
+          if(nk !== (r.act || '')) diff.push(['Action', rtActName(r.act), rtActName(nk)]);
+          note.push('The item and action change in every region of ' + code + '.');
+        }
+        if(s && s !== (r.src || '')) diff.push(['Source', r.src || '', s]);
+        var ign = [['Name', name, r.name], ['Description', g('Description'), r.desc || ''], ['Trade', g('Trade'), r.trade || '']].filter(function(x){ return x[1] && x[1] !== x[2]; }).map(function(x){ return x[0].toLowerCase(); });
+        var ignT = ign.join(' and ').replace(/ and (?=.* and )/, ', ');
+        if(!diff.length && !(eff && eff !== rtISO(r.at))){
+          if(ign.length) return bad('Only the price, effective date, source, what the price covers, item and action change from a file. Change the ' + ignT + ' in the rate itself.');
+          res.same.push({n:n, name:r.name, meta:code + ' · ' + reg}); return;
+        }
+        if(nlo == null) return bad('This rate has no Low and High yet. Give both to change it.');
+        var neff = eff && eff !== rtISO(r.at) ? eff : today;
+        if(neff !== rtISO(r.at)) diff.push(['Effective date', C.date(r.at), C.date(rtParse(neff))]);
+        if(!eff || eff === rtISO(r.at)) note.push('The file keeps the old effective date, so this change applies from today.');
+        if(ign.length) warn = 'The ' + ignT + ' in the file ' + (ign.length > 1 ? 'are' : 'is') + ' not used. Change ' + (ign.length > 1 ? 'them' : 'it') + ' in the rate itself.';
+        if(C.draftFor('rates', String(i))) note.push('Replaces the draft already in the queue for this rate.');
+        if(r.chk === false) note.push('This copied rate is marked checked.');
+        after = {lo:nlo, hi:nhi, src:s || r.src || '', eff:rtParse(neff)};
+        if(nb !== b.basis || na !== b.allow){ after.basis = nb; after.allow = na; }
+        if(nc !== (r.comp || '') || nk !== (r.act || '')){ after.comp = nc; after.act = nk; }
+        res.changes.push({n:n, name:r.name, meta:code + ' · ' + reg + ' · ' + rtPer(r.unit), diff:diff, note:note.map(RI.esc).join(' '), warn:warn, _i:i, _after:after,
+          _sum:diff.map(function(x){ return x[0] + ': ' + (x[1] || 'empty') + ' becomes ' + (x[2] || 'empty'); }).join('; ')});
+        return;
+      }
+      /* A new rate. A code another region has is the same activity: its item, action and unit are used */
+      var kn = all.filter(function(r){ return r.code === code && r.act; }).sort(function(a, b){ return (b.region === RT_HOME) - (a.region === RT_HOME); })[0] || null;
+      if(!name) return bad('A new rate needs a Name.');
+      if(lo === undefined) return bad('A new rate needs a Low and a High.');
+      var nu = unit || (kn ? kn.unit : '');
+      if(!nu) return bad('A new rate needs a Unit: sq ft, linear ft or each.');
+      if(units.indexOf(nu) < 0) return bad(uv + ' is not a unit. Use sq ft, linear ft or each.');
+      if(kn && nu !== kn.unit) return bad(code + ' is measured ' + rtPer(kn.unit) + ' in the ' + kn.region + '. A rate in another unit needs its own code.');
+      var c2 = kn ? kn.comp : comp, a2 = kn ? kn.act : act;
+      if(!c2) return bad('A new rate needs an Item from Room templates.');
+      if(!a2) return bad('A new rate needs an Action.');
+      if(tags[code] && tags[code] !== c2 + '|' + a2) return bad('Another row gives ' + code + ' a different item or action. One code has one item and action in every region.');
+      tags[code] = c2 + '|' + a2;
+      if(!cov) return bad('Say what the price covers: Labour only or Includes the product.');
+      if(cov === 'labour' && al !== undefined) return bad('Product cost is only for a price that includes the product. Leave it empty for Labour only.');
+      if(al !== undefined && !(al > 0 && al < lo)) return bad('Product cost must be more than zero and less than the Low.');
+      if(all.some(function(r){ return r.region === reg && r.name.toLowerCase() === name.toLowerCase() && r.unit === nu; })) return bad('The ' + reg + ' already has a rate called ' + name + ' ' + rtPer(nu) + ', with another code.');
+      if(kn && ((comp && comp !== kn.comp) || (act && act !== kn.act))) warn = code + ' is ' + rtCompName(kn.comp).toLowerCase() + ', ' + rtActName(kn.act, true).toLowerCase() + ' in the ' + kn.region + '. That is used, not the item and action in the file.';
+      else if(kn) note.push('The item, action and unit of ' + code + ' come from the ' + kn.region + '.');
+      var c3 = rtComp(c2), tr = RT_TRADES.filter(function(x){ return x.toLowerCase() === g('Trade').toLowerCase(); })[0] || (kn && kn.trade) || (c3 && RT_WT_TRADE[c3[2]]) || 'Carpentry';
+      var e = rtParse(eff || today), nr = {name:name, desc:g('Description') || 'New activity', unit:nu, code:code, trade:tr, region:reg, lo:null, hi:null, src:'', v:0, at:Date.now(), added:true, comp:c2, act:a2, basis:cov, allow:cov === 'installed' && al !== undefined ? al : null};
+      if(!eff) note.push('No effective date in the file, so it is today.');
+      var covT = cov === 'labour' ? 'labour only' : 'the product' + (nr.allow != null ? ', ' + rtMoney(nr.allow) + ' ' + rtPer(nu) + ' in it' : ', its cost not known');
+      res.added.push({n:n, name:name, meta:code + ' · ' + reg + ' · ' + rtCompName(c2) + ', ' + rtActName(a2, true).toLowerCase(),
+        line:rtMoney(lo) + ' to ' + rtMoney(hi) + ' ' + rtPer(nu) + ' · ' + RT_COV[cov] + (nr.allow != null ? ', ' + rtMoney(nr.allow) + ' product' : '') + ' · from ' + C.date(e),
+        note:note.map(RI.esc).join(' '), warn:warn, _r:nr, _after:{lo:lo, hi:hi, src:s || 'Not given', eff:e},
+        _sum:'New rate ' + rtPer(nu) + ' in ' + reg + ': ' + rtMoney(lo) + ' to ' + rtMoney(hi) + ', effective ' + C.date(e) + '; for: ' + rtForText(c2, a2) + '; price covers: ' + covT});
+    });
+    return res;
+  }
+  function rtSave(res, file){
+    var all = C.get('rates', []), why = 'Imported from ' + (file || 'a CSV file'), n = 0;
+    var refs = res.added.map(function(a){ all.push(a._r); return all.length - 1; });
+    res.changes.forEach(function(c){ if(all[c._i] && all[c._i].chk === false) all[c._i].chk = true; });
+    C.set('rates', all);
+    res.changes.forEach(function(c){ var r = all[c._i]; if(!r) return; C.addDraft({area:'rates', ref:String(c._i), title:'Rate: ' + r.name + ', ' + r.region, summary:c._sum, after:c._after, why:why}); n++; });
+    res.added.forEach(function(a, k){ C.addDraft({area:'rates', ref:String(refs[k]), title:'New rate: ' + a._r.name + ', ' + a._r.region, summary:a._sum, after:a._after, why:why}); n++; });
+    return n;
+  }
+
   C.route('/rates', function(view){
     var list = rtList(), canEdit = C.can('pricing.edit'), st = {q:'', trade:'all', s:'all', page:0, per:10, region:rtRegion(C.query().region) ? C.query().region : RT_HOME, unit:'all', cov:'all', act:'all'}, open = null;
     var units = list.map(function(r){ return r.unit; }).filter(function(u, k, a){ return a.indexOf(u) === k; });
-    var inView = function(r){ return r.region === st.region && (st.unit === 'all' || r.unit === st.unit); };
+    var inView = function(r){ return rtVis(r) && r.region === st.region && (st.unit === 'all' || r.unit === st.unit); };
     var stateOf = function(r, i){ return C.draftFor('rates', String(i)) ? 'queued' : r.lo == null ? 'none' : 'pub'; };
     var count = function(s){ return list.filter(function(r, i){ return inView(r) && (s === 'all' || stateOf(r, i) === s); }).length; };
     view.innerHTML = C.page({kicker:'Pricing', title:'Rates', sub:RI.v3 ? 'The rate library: a Low and a High per activity and unit, with the region, effective date and source. Each rate says whether its price includes the product. Check 4 prices a line only from a published rate.' : 'The rate library: a Low and a High installed rate per activity and unit, with the region, effective date and source. Check 4 prices a line only from a published rate.',
-      actions:canEdit ? '<button type="button" class="btn btn-primary" id="rlb-add">' + RI.icon('plus', 'i-sm') + 'Add a rate</button>' : '',
+      actions:(RI.v3 && C.csv ? '<button type="button" class="btn btn-secondary" id="rlb-exp">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' + (canEdit ? '<button type="button" class="btn btn-secondary" id="rlb-imp">' + RI.icon('upload', 'i-sm') + 'Import CSV</button>' : '') : '') +
+        (canEdit ? '<button type="button" class="btn btn-primary" id="rlb-add">' + RI.icon('plus', 'i-sm') + 'Add a rate</button>' : ''),
       body:'<div class="rlb-tools">' + C.search('rlb-q', 'Search by activity or code', '') +
         '<label class="c-select rlb-sel"><span class="sr">Trade</span><select id="rlb-trade"><option value="all">All trades</option>' + RT_TRADES.map(function(t){ return '<option>' + t + '</option>'; }).join('') + '</select></label>' +
         (RI.v3 ? '<label class="c-select rlb-sel"><span class="sr">Action</span><select id="rlb-act"><option value="all">All actions</option>' + rtActs().map(function(a){ return '<option value="' + a.k + '">' + RI.esc(a.n) + '</option>'; }).join('') + '</select></label>' : '') +
@@ -284,7 +603,7 @@
       doc.getElementById('rlb-s').innerHTML = [['all', 'All'], ['pub', 'Published'], ['queued', 'In the queue'], ['none', 'No rate yet']].map(function(o){
         return '<button type="button" role="radio" data-s="' + o[0] + '" aria-checked="' + (st.s === o[0]) + '">' + o[1] + '<span class="n">' + count(o[0]) + '</span></button>'; }).join('');
       var none = count('none');
-      var inReg = list.filter(function(r){ return r.region === st.region; }), unchk = inReg.filter(function(r){ return r.chk === false; }).length, g = rtRegion(st.region);
+      var inReg = list.filter(function(r){ return r.region === st.region && rtVis(r); }), unchk = inReg.filter(function(r){ return r.chk === false; }).length, g = rtRegion(st.region);
       doc.getElementById('rlb-reg-n').innerHTML = inReg.length + ' rates in the ' + RI.esc(st.region) + (g ? ' &middot; ' + (g.live ? '<span class="lb lb-pub">Live</span>' : '<span class="lb lb-off">Not live</span>') + ' &middot; <a href="#/regions?r=' + encodeURIComponent(g.key) + '">' + g.states.length + ' states</a>' : '');
       if(!inReg.length){
         doc.getElementById('rlb-body').innerHTML = '<div class="rgn-empty">' + RI.icon('pin') + '<div><b>No rates in the ' + RI.esc(st.region) + ' yet.</b><p>Start it from another region\'s rate list, or empty: every line comes over marked not checked, for you to check one by one. The region goes live when Sam turns it on.</p>' +
@@ -559,6 +878,11 @@
       });
     }
     var addBtn = view.querySelector('#rlb-add'); if(addBtn) addBtn.addEventListener('click', addSheet);
+    /* v3: the rates as a CSV file, and a file back in (csvio.js draws the check) */
+    if(RI.v3 && C.csv){ var exB = view.querySelector('#rlb-exp'), imB = view.querySelector('#rlb-imp');
+      if(exB) exB.addEventListener('click', rtExport);
+      if(imB) imB.addEventListener('click', function(){ C.csv.importDialog({title:'Import rates', read:rtRead, save:rtSave, exportCsv:rtExport, done:function(){ C.render(); },
+        help:'One row is one rate in one region. A row with the Code and Region of a rate here changes it; any other row adds a new rate. Rates that are not in the file stay as they are. <button type="button" class="linkbtn" data-cio-export>Export the rates</button> to start from the right columns.'}); }); }
 
     view.addEventListener('click', function(e){
       var s = e.target.closest('[data-s]'); if(s && view.contains(s) && !sheet.contains(s)){ st.s = s.getAttribute('data-s'); st.page = 0; draw(); return; }
@@ -603,14 +927,14 @@
     var nameOf = function(c){ var r = all.filter(function(x){ return x.code === c && x.region === RT_HOME; })[0] || all.filter(function(x){ return x.code === c; })[0]; return r ? r.name : c; };
     return {n:codes.length, miss:miss, names:miss.map(nameOf)}; }
   function rgnStats(g){
-    var rows = rtList().filter(function(r){ return r.region === g.name; });
+    var rows = rtList().filter(function(r){ return r.region === g.name && rtVis(r); });
     var unchk = rows.filter(function(r){ return r.chk === false; }).length, none = rows.filter(function(r){ return r.lo == null; }).length;
     return {n:rows.length, unchk:unchk, none:none, priced:rows.length - none, state:g.live ? 'live' : !rows.length ? 'new' : (unchk || rows.length === none) ? 'check' : 'ready'};
   }
   C.route('/regions', function(view){
     var regs = RI.regions(), isSam = C.can('publish'), canEdit = C.can('pricing.edit'), want = C.query().r;
     var sel = (regs.filter(function(g){ return g.key === want; })[0] || regs.filter(function(g){ return g.name === RT_HOME; })[0] || regs[0]).key;
-    var home = rtList().filter(function(r){ return r.region === RT_HOME; }).length;
+    var home = rtList().filter(function(r){ return r.region === RT_HOME && rtVis(r); }).length;
     function save(){ C.set('regions', regs); }
     view.innerHTML = C.page({kicker:'Pricing', title:'Regions', sub:'The US in a few big regions. A house is priced with the rates of the region its state is in. Opening a new area means filling in its rates, then Sam turns it on.',
       actions:isSam ? '<button type="button" class="btn btn-primary" id="rgn-add">' + RI.icon('plus', 'i-sm') + 'Add a region</button>' : '',

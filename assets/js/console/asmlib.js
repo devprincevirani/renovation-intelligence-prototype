@@ -271,7 +271,7 @@
     var bar = '<div class="us-top al-top"><div class="us-tabs" role="tablist" aria-label="Assemblies">' + TABS.map(function(t){ var n = t[0] === 'things' ? st.things.length : null;
       return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '"><span class="al-long">' + t[1] + '</span><span class="al-short">' + t[2] + '</span>' + (n != null ? '<span class="ut-n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>' + (tab !== 'plans' ? regPick('al-region') : '') + '</div>';
     view.innerHTML = C.page({kicker:'Rulebook', title:'Assemblies',
-      sub:'Everything about assemblies in one place: the things, the actions, the rates where they meet, and which action each plan takes. It reads Room templates, Rates and Products, so nothing is typed twice.',
+      sub:'Everything about assemblies in one place: the assemblies, the actions, the rates where they meet, and which action each plan takes. It reads Room templates, Rates and Products, so nothing is typed twice.',
       actions:tab === 'things' ? '<button type="button" class="btn btn-secondary" id="al-csv">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' + (can() ? '<button type="button" class="btn btn-primary" id="al-add">' + RI.icon('plus', 'i-sm') + 'Add an assembly</button>' : '') : '',
       body:bar + '<div id="al-body"></div>' + pendBar() + '<div class="c-mt">' + C.note('Sample assemblies. Sam\'s cost assembly registry replaces them.') + '</div>'});
     view.querySelector('.us-tabs').addEventListener('click', function(e){ var b = e.target.closest('[data-tab]'); if(b && b.getAttribute('aria-selected') !== 'true') location.hash = '#/assemblies?tab=' + b.getAttribute('data-tab') + regQ('&'); });
@@ -336,7 +336,7 @@
             if(s === 'off') return '<td><span class="al-cell al-off" aria-label="' + lbl + ': does not apply">—</span></td>';
             if(s === 'priced') return '<td><button type="button" class="al-cell al-rate" data-cell="' + t.code + '|' + k + '" aria-label="' + lbl + ': ' + money(r.lo) + ' to ' + money(r.hi) + '">' + short$(r.lo) + '–' + short$(r.hi) + '<small>' + per(r.unit) + '</small></button></td>';
             return '<td><button type="button" class="al-cell al-gap" data-cell="' + t.code + '|' + k + '" aria-label="' + lbl + ': ' + (s === 'unit' ? 'unit does not match' : s === 'noprice' ? 'its rate has no price yet' : s === 'unchk' ? 'copied ' + inReg() + ', not checked yet' : s === 'noline' ? 'no price ' + inReg() + ' yet' : 'no rate yet') + '">' + (s === 'unit' ? RI.icon('warn', 'i-sm') + 'Unit' : s === 'noprice' ? 'No price' : s === 'unchk' ? 'To check' : s === 'noline' ? 'No price here' : '+ Rate') + '</button></td>'; }).join('') + '</tr>'; }); });
-      html += '</tbody></table></div><p class="asm-key"><span class="al-cell al-rate al-k">$11–$18</span> the rate for this action on this thing <span class="al-cell al-gap al-k">+ Rate</span> applies, no rate yet <span class="al-cell al-off al-k">—</span> does not apply' + (REG === HOME ? '' : ' <span class="al-cell al-gap al-k">To check</span> copied to the ' + esc(REG) + ', not checked <span class="al-cell al-gap al-k">No price here</span> no line in the ' + esc(REG) + ' yet') + '</p>';
+      html += '</tbody></table></div><p class="asm-key"><span class="al-cell al-rate al-k">$11–$18</span> the rate for this action on this assembly <span class="al-cell al-gap al-k">+ Rate</span> applies, no rate yet <span class="al-cell al-off al-k">—</span> does not apply' + (REG === HOME ? '' : ' <span class="al-cell al-gap al-k">To check</span> copied to the ' + esc(REG) + ', not checked <span class="al-cell al-gap al-k">No price here</span> no line in the ' + esc(REG) + ' yet') + '</p>';
       var box = body.querySelector('#al-grid'); box.innerHTML = shown ? html : '<div class="c-empty">' + RI.icon('check') + '<p>No gaps here: every action that applies has a rate.</p></div>'; RI.fillIcons(box);
     }
     draw();
@@ -371,7 +371,7 @@
   function tabPlans(body, st){
     var withP = st.things.map(working).filter(function(t){ return t.plans && t.plans.length; }), without = st.things.map(working).filter(function(t){ return !t.plans || !t.plans.length; });
     body.innerHTML = withP.map(function(t){ return '<section class="c-card asm-card al-pcard"><header><h2><a href="#/assemblies/' + t.code + '">' + esc(t.name) + '</a></h2><span class="asm-acts"><span class="small muted">' + esc(t.src || 'Set by the team') + '</span>' +
-        (can() ? '<button type="button" class="btn btn-secondary btn-sm" data-plans="' + t.code + '">Edit</button>' : '') + '</span></header><div class="al-scroll al-flat">' + plansTable(t) + '</div></section>'; }).join('') +
+        (can() ? '<button type="button" class="al-ibtn" data-plans="' + t.code + '" data-hint="Edit" aria-label="Edit the plans for ' + esc(t.name) + '">' + RI.icon('pencil', 'i-sm') + '</button>' : '') + '</span></header><div class="al-scroll al-flat">' + plansTable(t) + '</div></section>'; }).join('') +
       '<p class="asm-key">Shaded rows are damage. It is fixed in every plan, Essential too; the plan only sets how good the result is (rule PKG-001-F).</p>' +
       (without.length ? '<div class="al-none"><p><b>' + without.length + (without.length === 1 ? ' assembly has' : ' assemblies have') + ' no plans by condition yet.</b> Until ' + (without.length === 1 ? 'it has' : 'they have') + ' them, each plan uses the action its rate is for.</p><div class="al-none-l">' +
         without.map(function(t){ return can() ? '<button type="button" class="al-chip" data-plans="' + t.code + '">' + RI.icon('plus', 'i-sm') + esc(t.name) + '</button>' : '<span class="al-chip">' + esc(t.name) + '</span>'; }).join('') + '</div></div>' : '');
@@ -384,33 +384,36 @@
     if(!t0){ view.innerHTML = C.page({back:['#/assemblies', 'Assemblies'], title:'No assembly with that code', body:'<div class="c-empty">' + RI.icon('search') + '<p>It may still be a draft in another browser.</p></div>'}); RI.fillIcons(view); return; }
     REG = regionOK(C.query().region); var t = working(t0), qd = queued(t0), R = RT(REG), g = stOf(t0), ed = can();
     var pend = !t0.draft && qd ? '<div class="asm-pend">' + RI.icon('clock', 'i-sm') + '<span><b>v' + (t0.v + 1) + ' is in the publish queue, and this page shows it.</b> ' + esc(qd.summary || '') + ' Homeowners see v' + t0.v + ' until Sam publishes it.</span><a class="btn btn-secondary btn-sm" href="#/publish">Open the publish queue</a></div>' : '';
-    var thing = '<section class="c-card asm-card"><header><h2>The thing</h2>' + (ed ? '<button type="button" class="btn btn-secondary btn-sm" data-act="details">Edit details</button>' : '') + '</header><dl class="asm-dl">' +
+    /* Change and add on this page are icon buttons; the word is in the tooltip (user, Dec 11) */
+    var ib = function(act, k, icon, tip, label, size){ return '<button type="button" class="al-ibtn' + (size ? ' ' + size : '') + '" data-act="' + act + '"' + (k ? ' data-k="' + k + '"' : '') + ' data-hint="' + esc(tip) + '" aria-label="' + esc(label) + '">' + RI.icon(icon, 'i-sm') + '</button>'; };
+    var thing = '<section class="c-card asm-card"><header><h2>Assembly</h2>' + (ed ? ib('details', '', 'pencil', 'Edit details', 'Edit the details of ' + t.name) : '') + '</header><dl class="asm-dl">' +
       '<div><dt>Item</dt><dd>' + esc(compLabel(t.comp)) + '</dd></div><div><dt>Component</dt><dd>' + esc(comp9Name(t.comp)) + '</dd></div><div><dt>Measured in</dt><dd>' + unitWord(t.comp) + ', ' + esc(t.qty) + '</dd></div>' +
       '<div><dt>Cost owner</dt><dd>' + esc(t.owner) + ' <small class="muted">One owner, so nothing is charged twice</small></dd></div></dl></section>';
     var slot = function(k){ var pr = t.prods[k];
       if(!pr) return '<div class="asm-slot is-empty"><p class="asm-tier">' + TN[k] + '</p><p class="muted small">No product yet.</p>' + (ed ? '<button type="button" class="btn btn-secondary btn-sm" data-act="prod" data-k="' + k + '">' + RI.icon('plus', 'i-sm') + 'Pick a product</button>' : '') + '</div>';
-      if(pr.keep) return '<div class="asm-slot other"><p class="asm-tier">' + TN[k] + '</p><p class="asm-oth">This plan keeps it as is: no product.</p>' + (ed ? '<button type="button" class="asm-chg" data-act="prod" data-k="' + k + '">Change</button>' : '') + '</div>';
-      return '<div class="asm-slot' + (k === 'S' ? ' std' : '') + '"><p class="asm-tier">' + TN[k] + '</p><div class="asm-prod">' + (imgOf(pr) ? '<img src="' + imgOf(pr) + '" alt="">' : '<span class="asm-noimg">' + RI.icon('image') + '</span>') +
-        '<div><b>' + esc(pr.name) + '</b><span>' + money(pr.price) + ' <small>' + per(pr.per) + '</small></span></div></div>' + (ed ? '<button type="button" class="asm-chg" data-act="prod" data-k="' + k + '">Change</button>' : '') + '</div>'; };
+      if(pr.keep) return '<div class="asm-slot other"><div class="al-slot-h"><p class="asm-tier">' + TN[k] + '</p>' + (ed ? ib('prod', k, 'swap', 'Change the product', 'Change the ' + TN[k] + ' product', 'sm') : '') + '</div><p class="asm-oth">This plan keeps it as is: no product.</p></div>';
+      return '<div class="asm-slot' + (k === 'S' ? ' std' : '') + '"><div class="al-slot-h"><p class="asm-tier">' + TN[k] + '</p>' + (ed ? ib('prod', k, 'swap', 'Change the product', 'Change the ' + TN[k] + ' product', 'sm') : '') + '</div><div class="asm-prod">' + (imgOf(pr) ? '<img src="' + imgOf(pr) + '" alt="">' : '<span class="asm-noimg">' + RI.icon('image') + '</span>') +
+        '<div><b>' + esc(pr.name) + '</b><span>' + money(pr.price) + ' <small>' + per(pr.per) + '</small></span></div></div></div>'; };
     var gapsP = PL.filter(function(k){ return !t.prods[k] && autoProds(t)[k]; });
     var prods = '<section class="c-card asm-card"><header><h2>Products for each plan</h2>' + (ed && gapsP.length ? '<button type="button" class="btn btn-secondary btn-sm" data-act="autoprod">' + RI.icon('check', 'i-sm') + 'Fill from the Product library</button>' : '<span class="small muted">From Products</span>') + '</header><div class="asm-slots">' + PL.map(slot).join('') + '</div>' +
       /* Waste (user, Dec 9: "where is the wastage setting"): shown and changed here, where it applies, on the product only */
-      '<p class="al-waste">' + RI.icon('ruler', 'i-sm') + '<span><b>Waste: ' + (t.waste || 0) + '%</b> added to the product when it is bought, never to the labour.</span>' + (ed ? '<button type="button" class="asm-chg" data-act="waste">Change</button>' : '') + '</p>' +
+      '<p class="al-waste">' + RI.icon('ruler', 'i-sm') + '<span><b>Waste: ' + (t.waste || 0) + '%</b> added to the product when it is bought, never to the labour.</span>' + (ed ? ib('waste', '', 'pencil', 'Change the waste', 'Change the waste', 'sm') : '') + '</p>' +
       '<p class="small muted al-note">Used only by the actions marked "uses the product" below: Replace and Add, and Refinish when the paint is bought on its own.</p></section>';
-    var acts = '<section class="c-card asm-card"><header><h2>Actions it can take</h2><span class="asm-acts"><a class="asm-link" href="#/assemblies?tab=grid">Open in Assemblies × actions</a>' + (ed ? '<button type="button" class="btn btn-secondary btn-sm" data-act="addact">' + RI.icon('plus', 'i-sm') + 'Add an action</button>' : '') + '</span></header>' + regPick('al-region-p') + '<ul class="al-acts">' +
+    var acts = '<section class="c-card asm-card"><header><h2>Actions it can take</h2><span class="asm-acts"><a class="asm-link" href="#/assemblies?tab=grid">Open in Assemblies × actions</a>' + (ed ? ib('addact', '', 'plus', 'Add an action', 'Add an action to ' + t.name) : '') + '</span></header>' + regPick('al-region-p') + '<ul class="al-acts">' +
       PRICED.filter(function(k){ return t.allowed.indexOf(k) > -1; }).map(function(k){ var s = cellState(t, k, R), c = t.cells[k];
         return '<li' + (s === 'priced' ? '' : ' class="al-dash"') + '><span class="al-an"><b>' + an(k) + '</b>' + actTip(k) + '</span><span class="al-ar">' + rateText(t, k, R) + '</span>' +
-          (ed ? '<button type="button" class="btn btn-secondary btn-sm" data-act="cell" data-k="' + k + '">' + (c ? 'Open' : 'Set up') + '</button>' : '') + '</li>'; }).join('') + '</ul>' +
+          (ed ? (c ? '<button type="button" class="btn btn-secondary btn-sm" data-act="cell" data-k="' + k + '" aria-label="Edit the ' + esc(an(k)) + ' rate">' + RI.icon('pencil', 'i-sm') + 'Edit rate</button>'
+            : '<button type="button" class="btn btn-primary btn-sm" data-act="cell" data-k="' + k + '" aria-label="Set up the ' + esc(an(k)) + ' rate">' + RI.icon('plus', 'i-sm') + 'Set up</button>') : '') + '</li>'; }).join('') + '</ul>' +
       '<p class="small muted al-note">Each action\'s rate, extra items and what it includes are set here or in Assemblies × actions; both show the same.</p></section>';
     /* Extra materials and links (user, Dec 9: "we do not show extra material"): as on v2's page, grouped by the action they
        belong to (thinset is for Replace, not for Clean). Edit opens that action with its extra items open */
     var EXT = {in:['In the rate', 'lb-pub'], cond:['Only when needed', 'lb-queued'], out:['Another job', 'lb-off']};
     var exActs = PRICED.filter(function(k){ return t.allowed.indexOf(k) > -1 && t.cells[k] && (t.cells[k].extras || []).length; });
     var extras = '<section class="c-card asm-card"><header><h2>Extra materials and links</h2><span class="small muted">For each action</span></header>' +
-      (exActs.length ? exActs.map(function(k){ return '<div class="al-exg"><div class="al-exg-h"><h3>For ' + esc(an(k)) + '</h3>' + (ed ? '<button type="button" class="asm-chg" data-act="extras" data-k="' + k + '">Edit</button>' : '') + '</div><ul class="asm-extras">' +
+      (exActs.length ? exActs.map(function(k){ return '<div class="al-exg"><div class="al-exg-h"><h3>For ' + esc(an(k)) + '</h3>' + (ed ? ib('extras', k, 'pencil', 'Edit the extra items', 'Edit the extra items for ' + an(k), 'sm') : '') + '</div><ul class="asm-extras">' +
         t.cells[k].extras.map(function(x){ var g = EXT[x[2]] || EXT.in; return '<li><span><b>' + esc(x[0]) + '</b>' + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</span><span class="lb ' + g[1] + '">' + g[0] + '</span></li>'; }).join('') + '</ul></div>'; }).join('')
         : '<p class="muted small al-exnone">No extra materials yet. To add one, open an action above and use More details.</p>') + '</section>';
-    var plans = '<section class="c-card asm-card"><header><h2>Plans by condition</h2>' + (ed ? '<button type="button" class="btn btn-secondary btn-sm" data-act="plans">' + (t.plans && t.plans.length ? 'Edit' : 'Change') + '</button>' : '') + '</header>' +
+    var plans = '<section class="c-card asm-card"><header><h2>Plans by condition</h2>' + (ed ? ib('plans', '', 'pencil', 'Edit the plans', 'Edit the plans by condition') : '') + '</header>' +
       (t.plans && t.plans.length ? '<div class="al-scroll al-flat">' + plansTable(t) + '</div><p class="small muted al-note">' + esc(t.src || 'Set by the team') + '. The condition decides the action; the plan decides how good the result is.</p>'
         : '<div class="al-none-s al-fillrow"><span>No plans by condition yet. The defaults come from its actions: good is kept, damage is fixed in every plan.</span>' + (ed ? '<button type="button" class="btn btn-primary btn-sm" data-act="autoplans">' + RI.icon('check', 'i-sm') + 'Use the default plans</button>' : '') + '</div>') + '</section>';
     var side = '<aside class="asm-side"><section class="c-card asm-card"><header><h2>Rooms it can go in</h2><span class="small muted">' + t.rooms.length + '</span></header><div class="asm-rooms">' + t.rooms.map(function(x){ return '<span class="c-chip">' + esc(x) + '</span>'; }).join('') + '</div></section>' +
@@ -566,13 +569,13 @@
     var t0 = byCode(store(), code); if(!t0) return; var t = working(t0), rooms = compRooms(t.comp);
     var d = C.dialog('Edit details', '<form class="ax-scroll pf" id="al-f" novalidate>' +
       '<div class="asm-locked">' + RI.icon('lock', 'i-sm') + '<div><b>' + esc(compLabel(t.comp)) + '</b> &middot; measured in ' + unitWord(t.comp) + ' &middot; <code>' + t0.code + '</code><small>Fixed once the assembly exists. A different item needs a new assembly.</small></div></div>' +
-      '<div class="field"><label for="al-n">Name of the thing</label><input class="input" id="al-n" value="' + esc(t.name) + '"><span class="err"></span><span class="help">What it is, without the action: "Tile floor", not "Tile floor installation".</span></div>' +
+      '<div class="field"><label for="al-n">Name of the assembly</label><input class="input" id="al-n" value="' + esc(t.name) + '"><span class="err"></span><span class="help">What it is, without the action: "Tile floor", not "Tile floor installation".</span></div>' +
       '<div class="field"><label for="al-d">What the homeowner reads</label><textarea class="input" id="al-d" rows="2">' + esc(t.desc || '') + '</textarea></div>' +
       '<div class="field"><span class="flabel">Rooms it can go in</span><div class="asm-chips">' + rooms.map(function(r){ return '<label class="asm-chip"><input type="checkbox" value="' + esc(r) + '"' + (t.rooms.indexOf(r) > -1 ? ' checked' : '') + '><span>' + RI.icon('check', 'i-sm') + esc(r) + '</span></label>'; }).join('') + '</div><span class="err"></span></div>' +
       '</form>' + foot(t0.draft ? 'Save' : 'Save as a draft for Sam'));
     d.classList.add('dlg-drawer'); RI.fillIcons(d);
     d.querySelector('#al-f').addEventListener('submit', function(e){ e.preventDefault(); var n = d.querySelector('#al-n').value.trim(), rs = Array.prototype.map.call(d.querySelectorAll('.asm-chip input:checked'), function(i){ return i.value; });
-      if(!n){ errOn(d.querySelector('#al-n'), 'Give the thing a name.'); return; } if(!rs.length){ errOn(d.querySelector('.asm-chips'), 'Tick at least one room.'); return; }
+      if(!n){ errOn(d.querySelector('#al-n'), 'Give the assembly a name.'); return; } if(!rs.length){ errOn(d.querySelector('.asm-chips'), 'Tick at least one room.'); return; }
       d.close(); edit(code, 'Details: ' + n + '.', function(w){ w.name = n; w.desc = d.querySelector('#al-d').value.trim(); w.rooms = rs; }); });
   }
   /* Waste on the product, from the Products card: a percent of the product bought, never added to the labour (PRC-003-H) */
@@ -602,7 +605,7 @@
     var d = C.dialog('Add an assembly', '<form class="ax-scroll pf" id="al-f" novalidate>' +
       '<section class="pf-sec"><h3 class="pf-h"><span>1</span>' + (comps.length ? 'Component and item <small>(from Room templates)</small>' : 'Item') + '</h3>' + pick + '<p class="asm-unit" id="al-u"></p></section>' +
       '<section class="pf-sec"><h3 class="pf-h"><span>2</span>Filled in for you</h3><p class="small muted">Check it; change anything later on its page.</p>' +
-        '<div class="field"><label for="al-n">Name of the thing</label><input class="input" id="al-n"><span class="err"></span></div>' +
+        '<div class="field"><label for="al-n">Name of the assembly</label><input class="input" id="al-n"><span class="err"></span></div>' +
         '<div class="field"><span class="flabel">Actions that apply</span><div class="asm-chips" id="al-as"></div><span class="err"></span><span class="help" id="al-ah"></span></div>' +
         '<ul class="al-rv" id="al-rv"></ul></section>' +
       '</form><div class="ax-foot pf-foot"><p class="pf-fn">' + RI.icon('info', 'i-sm') + '<span>Saves a draft. Only Sam publishes it.</span></p><div class="ax-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" form="al-f" class="btn btn-primary">Save the assembly</button></div></div>');
@@ -627,7 +630,7 @@
     q('al-cp').addEventListener('change', fill); q('al-n').addEventListener('input', function(){ named = true; }); q('al-as').addEventListener('change', review); fill();
     q('al-f').addEventListener('submit', function(e){ e.preventDefault(); d.querySelectorAll('.field.invalid').forEach(function(f){ f.classList.remove('invalid'); });
       var t = draft(), n = q('al-n').value.trim(), R = RT();
-      if(!n){ errOn(q('al-n'), 'Name the thing, for example Bathtub.'); q('al-n').focus(); return; }
+      if(!n){ errOn(q('al-n'), 'Name the assembly, for example Bathtub.'); q('al-n').focus(); return; }
       if(!t.allowed.length){ errOn(q('al-as'), 'Tick at least one action.'); return; }
       var c = t.comp, base = 'A-' + compWT(c) + '-' + n.replace(/[^A-Za-z]/g, '').slice(0, 4).toUpperCase() + '-' + compUnit(c), code = base, i = 2; while(byCode(st, code)) code = base + '-' + i++;
       var cells = {}; t.allowed.forEach(function(k){ var a = autoRate(t, k, R); if(a.code) cells[k] = {rate:a.code, extras:[], inc:[], exc:[]}; });

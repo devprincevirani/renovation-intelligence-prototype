@@ -3449,3 +3449,21 @@ div.closing.closing-media{display:grid;grid-template-columns:minmax(0,1fr);gap:2
 .vid-err:empty{display:none}
 @media (max-width:640px){ .vid{border-radius:var(--r-md)} .vid-play-c{width:64px;height:64px} .vid-play-c .i{width:28px;height:28px} .vid-len{right:10px;bottom:10px} }
 @media (prefers-reduced-motion:reduce){ .vid-play-c{transition:none} }
+
+/* ---------- Theme dropdowns (user, Dec 11; assets/js/select.js, on the console, the homeowner app and the website): the list a select opens is a floating card in the theme's
+   colours, not the browser's grey menu. Groups keep their names; a long list gets a search box ---------- */
+.ns-pop{position:fixed;z-index:2000;display:flex;flex-direction:column;background:var(--raised);color:var(--text);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-float);overflow:hidden;font-size:.88rem}
+.ns-q{flex:none;padding:8px;border-bottom:1px solid var(--border-soft)}
+.ns-q input{width:100%;min-height:34px;padding:0 10px;border:1px solid var(--border-strong);border-radius:4px;background:var(--raised);color:var(--text);font:inherit}
+.ns-q input:focus{outline:none;border-color:var(--deep-forest);box-shadow:0 0 0 3px color-mix(in srgb,var(--deep-forest) 12%,transparent)}
+.ns-list{flex:1 1 auto;min-height:0;list-style:none;margin:0;padding:4px;overflow:auto;outline:none}
+.ns-o{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;padding:6px 10px;border-radius:4px;line-height:1.3;cursor:pointer}
+.ns-o .i{flex:none;width:14px;height:14px;color:var(--deep-forest);visibility:hidden}
+.ns-o.on{font-weight:600}
+.ns-o.on .i{visibility:visible}
+.ns-o.act{background:var(--sunken)}
+.ns-o.off{color:var(--muted);cursor:default}
+.ns-g{padding:10px 10px 4px;font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ns-g:first-child{padding-top:6px}
+.ns-none{padding:10px;color:var(--muted)}
+select.ns-open{border-color:var(--deep-forest)}
