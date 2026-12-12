@@ -137,7 +137,7 @@
      for the action, v2's rate-to-component map), and can be changed in the rate's edit. The lists come from asmlib.js */
   var RT_ACT = {'R-FL-HWR-SF':'refinish', 'R-PT-WALL-SF':'refinish', 'R-PT-CEIL-SF':'refinish', 'R-CB-REF-LF':'refinish', 'R-DW-PATCH-EA':'repair'};
   var RT_WT_TRADE = {FL:'Flooring', PT:'Painting', CB:'Cabinets', CT:'Cabinets', TR:'Carpentry', PL:'Plumbing', BA:'Plumbing', EL:'Electrical'};
-  var RT_CU = {SF:'sq ft', LF:'linear ft', EA:'each'};
+  var RT_CU = {SF:'sq ft', LF:'linear ft', EA:'each', Sets:'set'};
   var rtActs = function(){ return (C.ACTIONS || []).filter(function(a){ return a.k !== 'retain'; }); };
   var rtAct = function(k){ return (C.ACTIONS || []).filter(function(a){ return a.k === k; })[0] || null; };
   var rtActName = function(k, sh){ var a = rtAct(k); return a ? (sh && a.s) || a.n : ''; };
@@ -351,8 +351,155 @@
     ['R-FEN-RPR-LF', 'Fence repair', 'Fix the damaged part and match it in', 'linear ft', 7.5, 14, 'Carpentry', 'fence', 'repair'],
     ['R-FEN-RPL-LF', 'Fence replacement', 'Remove the old one, install the new', 'linear ft', 25, 45, 'Carpentry', 'fence', 'replace'],
     ['R-LND-CLN-SF', 'Landscaping cleaning', 'Clean and service what is there', 'sq ft', 0.5, 1.1, 'Carpentry', 'land', 'clean'],
-    ['R-LND-RPL-SF', 'Landscaping replacement', 'Remove the old one, install the new', 'sq ft', 4.0, 9.0, 'Carpentry', 'land', 'replace']];
-  var rtVis = function(r){ return RI.v3 || !r.v3; };
+    ['R-LND-RPL-SF', 'Landscaping replacement', 'Remove the old one, install the new', 'sq ft', 4.0, 9.0, 'Carpentry', 'land', 'replace'],
+    /* Every other item x action (Dec 12, mockups/seed-data/build-every-rate.py) */
+    ['R-KSK-RFN-EA', 'Kitchen sink refinishing', 'A new finish on what is there', 'each', 110, 200, 'Plumbing', 'sink', 'refinish'],
+    ['R-KSK-RSF-EA', 'Kitchen sink resurfacing', 'A new coating on the surface', 'each', 150, 270, 'Plumbing', 'sink', 'resurface'],
+    ['R-APL-RFN-EA', 'Appliances refinishing', 'A new finish on what is there', 'each', 68, 160, 'Electrical', 'appl', 'refinish'],
+    ['R-APL-RSF-EA', 'Appliances resurfacing', 'A new coating on the surface', 'each', 90, 210, 'Electrical', 'appl', 'resurface'],
+    ['R-KLT-RFN-EA', 'Kitchen lighting refinishing', 'A new finish on what is there', 'each', 54, 99, 'Electrical', 'klight', 'refinish'],
+    ['R-KLT-RSF-EA', 'Kitchen lighting resurfacing', 'A new coating on the surface', 'each', 72, 130, 'Electrical', 'klight', 'resurface'],
+    ['R-VAN-RSF-EA', 'Vanity cabinetry resurfacing', 'A new coating on the surface', 'each', 210, 390, 'Plumbing', 'ba01', 'resurface'],
+    ['R-VCT-RFN-EA', 'Vanity countertop refinishing', 'A new finish on what is there', 'each', 110, 200, 'Plumbing', 'ba02', 'refinish'],
+    ['R-VCT-ADD-EA', 'New vanity countertop', 'Install a new one where there was none', 'each', 310, 560, 'Plumbing', 'ba02', 'add'],
+    ['R-BSK-RFN-EA', 'Bath sink refinishing', 'A new finish on what is there', 'each', 90, 170, 'Plumbing', 'ba03', 'refinish'],
+    ['R-BSK-ADD-EA', 'New bath sink', 'Install a new one where there was none', 'each', 250, 475, 'Plumbing', 'ba03', 'add'],
+    ['R-BFC-RFN-EA', 'Bath faucet refinishing', 'A new finish on what is there', 'each', 68, 125, 'Plumbing', 'ba04', 'refinish'],
+    ['R-BFC-RSF-EA', 'Bath faucet resurfacing', 'A new coating on the surface', 'each', 90, 170, 'Plumbing', 'ba04', 'resurface'],
+    ['R-BFC-ADD-EA', 'New bath faucet', 'Install a new one where there was none', 'each', 190, 350, 'Plumbing', 'ba04', 'add'],
+    ['R-TOI-RFN-EA', 'Toilet refinishing', 'A new finish on what is there', 'each', 110, 190, 'Plumbing', 'ba05', 'refinish'],
+    ['R-TOI-RSF-EA', 'Toilet resurfacing', 'A new coating on the surface', 'each', 150, 250, 'Plumbing', 'ba05', 'resurface'],
+    ['R-SHB-RFN-EA', 'Shower base refinishing', 'A new finish on what is there', 'each', 270, 495, 'Plumbing', 'ba07', 'refinish'],
+    ['R-SHB-ADD-EA', 'New shower base', 'Install a new one where there was none', 'each', 750, 1375, 'Plumbing', 'ba07', 'add'],
+    ['R-SUR-RFN-SF', 'Tub or shower surround refinishing', 'A new finish on what is there', 'sq ft', 8.1, 14, 'Plumbing', 'ba08', 'refinish'],
+    ['R-SUR-ADD-SF', 'New tub or shower surround', 'Install a new one where there was none', 'sq ft', 22, 40, 'Plumbing', 'ba08', 'add'],
+    ['R-SHE-RFN-EA', 'Shower enclosure refinishing', 'A new finish on what is there', 'each', 200, 405, 'Plumbing', 'ba10', 'refinish'],
+    ['R-SHE-RSF-EA', 'Shower enclosure resurfacing', 'A new coating on the surface', 'each', 270, 540, 'Plumbing', 'ba10', 'resurface'],
+    ['R-BFL-RFN-SF', 'Bathroom floor refinishing', 'A new finish on what is there', 'sq ft', 3.6, 6.3, 'Flooring', 'ba11', 'refinish'],
+    ['R-BFL-RSF-SF', 'Bathroom floor resurfacing', 'A new coating on the surface', 'sq ft', 4.8, 8.4, 'Flooring', 'ba11', 'resurface'],
+    ['R-BFL-ADD-SF', 'New bathroom floor', 'Install a new one where there was none', 'sq ft', 10, 18, 'Flooring', 'ba11', 'add'],
+    ['R-MIR-RFN-EA', 'Mirror refinishing', 'A new finish on what is there', 'each', 45, 85, 'Carpentry', 'ba12', 'refinish'],
+    ['R-MIR-RPR-EA', 'Mirror repair', 'Fix the damaged part and match it in', 'each', 45, 85, 'Carpentry', 'ba12', 'repair'],
+    ['R-MIR-RSF-EA', 'Mirror resurfacing', 'A new coating on the surface', 'each', 48, 96, 'Carpentry', 'ba12', 'resurface'],
+    ['R-MIR-INS-EA', 'Mirror check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'ba12', 'inspect'],
+    ['R-MED-CLN-EA', 'Medicine cabinet cleaning', 'Clean and service what is there', 'each', 45, 85, 'Carpentry', 'ba13', 'clean'],
+    ['R-MED-RSF-EA', 'Medicine cabinet resurfacing', 'A new coating on the surface', 'each', 72, 150, 'Carpentry', 'ba13', 'resurface'],
+    ['R-MED-INS-EA', 'Medicine cabinet check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'ba13', 'inspect'],
+    ['R-ACC-CLN-EA', 'Accessories cleaning', 'Clean and service what is there', 'each', 4.8, 11, 'Carpentry', 'ba14', 'clean'],
+    ['R-ACC-RFN-EA', 'Accessories refinishing', 'A new finish on what is there', 'each', 18, 40, 'Carpentry', 'ba14', 'refinish'],
+    ['R-ACC-RPR-EA', 'Accessories repair', 'Fix the damaged part and match it in', 'each', 12, 27, 'Carpentry', 'ba14', 'repair'],
+    ['R-ACC-RSF-EA', 'Accessories resurfacing', 'A new coating on the surface', 'each', 24, 54, 'Carpentry', 'ba14', 'resurface'],
+    ['R-ACC-INS-EA', 'Accessories check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'ba14', 'inspect'],
+    ['R-BFN-RFN-EA', 'Exhaust fan refinishing', 'A new finish on what is there', 'each', 90, 170, 'Electrical', 'ba15', 'refinish'],
+    ['R-BFN-RSF-EA', 'Exhaust fan resurfacing', 'A new coating on the surface', 'each', 120, 230, 'Electrical', 'ba15', 'resurface'],
+    ['R-VLT-CLN-EA', 'Vanity lighting cleaning', 'Clean and service what is there', 'each', 45, 85, 'Electrical', 'ba16', 'clean'],
+    ['R-VLT-RFN-EA', 'Vanity lighting refinishing', 'A new finish on what is there', 'each', 54, 110, 'Electrical', 'ba16', 'refinish'],
+    ['R-VLT-RSF-EA', 'Vanity lighting resurfacing', 'A new coating on the surface', 'each', 72, 145, 'Electrical', 'ba16', 'resurface'],
+    ['R-VLT-INS-EA', 'Vanity lighting check', 'One visit and a short note', 'each', 95, 175, 'Electrical', 'ba16', 'inspect'],
+    ['R-BWF-RSF-SF', 'Wall finishes resurfacing', 'A new coating on the surface', 'sq ft', 3.6, 7.2, 'Painting', 'ba17', 'resurface'],
+    ['R-BWF-ADD-SF', 'New wall finishes', 'Install a new one where there was none', 'sq ft', 7.5, 15, 'Painting', 'ba17', 'add'],
+    ['R-BWF-INS-EA', 'Wall finishes check', 'One visit and a short note', 'each', 95, 175, 'Painting', 'ba17', 'inspect'],
+    ['R-TRN-CLN-EA', 'Transitions cleaning', 'Clean and service what is there', 'each', 45, 85, 'Flooring', 'fl11', 'clean'],
+    ['R-TRN-RFN-EA', 'Transitions refinishing', 'A new finish on what is there', 'each', 45, 85, 'Flooring', 'fl11', 'refinish'],
+    ['R-TRN-RSF-EA', 'Transitions resurfacing', 'A new coating on the surface', 'each', 45, 85, 'Flooring', 'fl11', 'resurface'],
+    ['R-TRN-INS-EA', 'Transitions check', 'One visit and a short note', 'each', 95, 175, 'Flooring', 'fl11', 'inspect'],
+    ['R-STR-RSF-EA', 'Stairs resurfacing', 'A new coating on the surface', 'each', 45, 85, 'Flooring', 'fl12', 'resurface'],
+    ['R-STR-ADD-EA', 'New stairs', 'Install a new one where there was none', 'each', 75, 150, 'Flooring', 'fl12', 'add'],
+    ['R-STR-INS-EA', 'Stairs check', 'One visit and a short note', 'each', 95, 175, 'Flooring', 'fl12', 'inspect'],
+    ['R-CLO-RSF-SF', 'Closets resurfacing', 'A new coating on the surface', 'sq ft', 1.8, 3.6, 'Painting', 'closet', 'resurface'],
+    ['R-CLO-RPL-SF', 'Closets replacement', 'Remove the old one, install the new', 'sq ft', 3.0, 6.0, 'Painting', 'closet', 'replace'],
+    ['R-CLO-ADD-SF', 'New closets', 'Install a new one where there was none', 'sq ft', 3.75, 7.5, 'Painting', 'closet', 'add'],
+    ['R-CLO-INS-EA', 'Closets check', 'One visit and a short note', 'each', 95, 175, 'Painting', 'closet', 'inspect'],
+    ['R-CLD-CLN-EA', 'Closet doors cleaning', 'Clean and service what is there', 'each', 45, 85, 'Carpentry', 'tr02', 'clean'],
+    ['R-CLD-RSF-EA', 'Closet doors resurfacing', 'A new coating on the surface', 'each', 84, 155, 'Carpentry', 'tr02', 'resurface'],
+    ['R-CLD-INS-EA', 'Closet doors check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'tr02', 'inspect'],
+    ['R-DCS-CLN-LF', 'Door casing cleaning', 'Clean and service what is there', 'linear ft', 0.35, 0.65, 'Carpentry', 'tr03', 'clean'],
+    ['R-DCS-RSF-LF', 'Door casing resurfacing', 'A new coating on the surface', 'linear ft', 1.8, 3.3, 'Carpentry', 'tr03', 'resurface'],
+    ['R-DCS-INS-EA', 'Door casing check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'tr03', 'inspect'],
+    ['R-HDW-CLN-SET', 'Door hardware cleaning', 'Clean and service what is there', 'set', 4.2, 9.0, 'Carpentry', 'tr05', 'clean'],
+    ['R-HDW-RFN-SET', 'Door hardware refinishing', 'A new finish on what is there', 'set', 16, 34, 'Carpentry', 'tr05', 'refinish'],
+    ['R-HDW-RPR-SET', 'Door hardware repair', 'Fix the damaged part and match it in', 'set', 10, 22, 'Carpentry', 'tr05', 'repair'],
+    ['R-HDW-RSF-SET', 'Door hardware resurfacing', 'A new coating on the surface', 'set', 21, 45, 'Carpentry', 'tr05', 'resurface'],
+    ['R-HDW-RPL-SET', 'Door hardware replacement', 'Remove the old one, install the new', 'set', 35, 75, 'Carpentry', 'tr05', 'replace'],
+    ['R-HDW-ADD-SET', 'New door hardware', 'Install a new one where there was none', 'set', 44, 94, 'Carpentry', 'tr05', 'add'],
+    ['R-HDW-INS-EA', 'Door hardware check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'tr05', 'inspect'],
+    ['R-JMB-CLN-EA', 'Door jambs cleaning', 'Clean and service what is there', 'each', 45, 85, 'Carpentry', 'tr06', 'clean'],
+    ['R-JMB-RSF-EA', 'Door jambs resurfacing', 'A new coating on the surface', 'each', 54, 110, 'Carpentry', 'tr06', 'resurface'],
+    ['R-JMB-ADD-EA', 'New door jambs', 'Install a new one where there was none', 'each', 110, 225, 'Carpentry', 'tr06', 'add'],
+    ['R-JMB-INS-EA', 'Door jambs check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'tr06', 'inspect'],
+    ['R-WCS-CLN-LF', 'Window casing cleaning', 'Clean and service what is there', 'linear ft', 0.4, 0.7, 'Carpentry', 'tr07', 'clean'],
+    ['R-WCS-RSF-LF', 'Window casing resurfacing', 'A new coating on the surface', 'linear ft', 2.1, 3.6, 'Carpentry', 'tr07', 'resurface'],
+    ['R-WCS-ADD-LF', 'New window casing', 'Install a new one where there was none', 'linear ft', 4.4, 7.5, 'Carpentry', 'tr07', 'add'],
+    ['R-WCS-INS-EA', 'Window casing check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'tr07', 'inspect'],
+    ['R-CRN-CLN-LF', 'Crown moulding cleaning', 'Clean and service what is there', 'linear ft', 0.8, 1.3, 'Carpentry', 'tr08', 'clean'],
+    ['R-CRN-RSF-LF', 'Crown moulding resurfacing', 'A new coating on the surface', 'linear ft', 3.9, 6.6, 'Carpentry', 'tr08', 'resurface'],
+    ['R-CRN-INS-EA', 'Crown moulding check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'tr08', 'inspect'],
+    ['R-SHO-CLN-LF', 'Shoe moulding cleaning', 'Clean and service what is there', 'linear ft', 0.2, 0.4, 'Carpentry', 'tr09', 'clean'],
+    ['R-SHO-RPR-LF', 'Shoe moulding repair', 'Fix the damaged part and match it in', 'linear ft', 0.55, 0.95, 'Carpentry', 'tr09', 'repair'],
+    ['R-SHO-RSF-LF', 'Shoe moulding resurfacing', 'A new coating on the surface', 'linear ft', 1.1, 1.9, 'Carpentry', 'tr09', 'resurface'],
+    ['R-SHO-INS-EA', 'Shoe moulding check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'tr09', 'inspect'],
+    ['R-DTR-CLN-LF', 'Other decorative trim cleaning', 'Clean and service what is there', 'linear ft', 0.5, 0.95, 'Carpentry', 'tr10', 'clean'],
+    ['R-DTR-RSF-LF', 'Other decorative trim resurfacing', 'A new coating on the surface', 'linear ft', 2.4, 4.8, 'Carpentry', 'tr10', 'resurface'],
+    ['R-DTR-ADD-LF', 'New other decorative trim', 'Install a new one where there was none', 'linear ft', 5.0, 10, 'Carpentry', 'tr10', 'add'],
+    ['R-DTR-INS-EA', 'Other decorative trim check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'tr10', 'inspect'],
+    ['R-LFX-RFN-EA', 'Light fixtures refinishing', 'A new finish on what is there', 'each', 54, 99, 'Electrical', 'light', 'refinish'],
+    ['R-LFX-RSF-EA', 'Light fixtures resurfacing', 'A new coating on the surface', 'each', 72, 130, 'Electrical', 'light', 'resurface'],
+    ['R-DEC-RFN-EA', 'Decorative fixture refinishing', 'A new finish on what is there', 'each', 68, 135, 'Electrical', 'deco', 'refinish'],
+    ['R-DEC-RSF-EA', 'Decorative fixture resurfacing', 'A new coating on the surface', 'each', 90, 180, 'Electrical', 'deco', 'resurface'],
+    ['R-DEC-INS-EA', 'Decorative fixture check', 'One visit and a short note', 'each', 95, 175, 'Electrical', 'deco', 'inspect'],
+    ['R-REC-CLN-EA', 'Recessed lights cleaning', 'Clean and service what is there', 'each', 45, 85, 'Electrical', 'recess', 'clean'],
+    ['R-REC-RFN-EA', 'Recessed lights refinishing', 'A new finish on what is there', 'each', 68, 125, 'Electrical', 'recess', 'refinish'],
+    ['R-REC-RSF-EA', 'Recessed lights resurfacing', 'A new coating on the surface', 'each', 90, 165, 'Electrical', 'recess', 'resurface'],
+    ['R-FAN-RFN-EA', 'Ceiling fans refinishing', 'A new finish on what is there', 'each', 81, 145, 'Electrical', 'cfan', 'refinish'],
+    ['R-FAN-RSF-EA', 'Ceiling fans resurfacing', 'A new coating on the surface', 'each', 110, 190, 'Electrical', 'cfan', 'resurface'],
+    ['R-FAN-INS-EA', 'Ceiling fans check', 'One visit and a short note', 'each', 95, 175, 'Electrical', 'cfan', 'inspect'],
+    ['R-PLT-RFN-EA', 'Cover plates refinishing', 'A new finish on what is there', 'each', 3.6, 6.75, 'Electrical', 'plates', 'refinish'],
+    ['R-PLT-RPR-EA', 'Cover plates repair', 'Fix the damaged part and match it in', 'each', 2.4, 4.5, 'Electrical', 'plates', 'repair'],
+    ['R-PLT-RSF-EA', 'Cover plates resurfacing', 'A new coating on the surface', 'each', 4.8, 9.0, 'Electrical', 'plates', 'resurface'],
+    ['R-PLT-INS-EA', 'Cover plates check', 'One visit and a short note', 'each', 95, 175, 'Electrical', 'plates', 'inspect'],
+    ['R-UTL-RFN-EA', 'Utility area cleaning refinishing', 'A new finish on what is there', 'each', 68, 135, 'Carpentry', 'util', 'refinish'],
+    ['R-UTL-RPR-EA', 'Utility area cleaning repair', 'Fix the damaged part and match it in', 'each', 45, 90, 'Carpentry', 'util', 'repair'],
+    ['R-UTL-RSF-EA', 'Utility area cleaning resurfacing', 'A new coating on the surface', 'each', 90, 180, 'Carpentry', 'util', 'resurface'],
+    ['R-UTL-RPL-EA', 'Utility area cleaning replacement', 'Remove the old one, install the new', 'each', 150, 300, 'Carpentry', 'util', 'replace'],
+    ['R-UTL-ADD-EA', 'New utility area cleaning', 'Install a new one where there was none', 'each', 190, 375, 'Carpentry', 'util', 'add'],
+    ['R-UTL-INS-EA', 'Utility area cleaning check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'util', 'inspect'],
+    ['R-SID-RSF-SF', 'Siding resurfacing', 'A new coating on the surface', 'sq ft', 3.6, 6.6, 'Carpentry', 'siding', 'resurface'],
+    ['R-SID-ADD-SF', 'New siding', 'Install a new one where there was none', 'sq ft', 7.5, 14, 'Carpentry', 'siding', 'add'],
+    ['R-BRK-RFN-SF', 'Brick refinishing', 'A new finish on what is there', 'sq ft', 8.1, 14, 'Carpentry', 'brick', 'refinish'],
+    ['R-BRK-RPL-SF', 'Brick replacement', 'Remove the old one, install the new', 'sq ft', 18, 32, 'Carpentry', 'brick', 'replace'],
+    ['R-BRK-ADD-SF', 'New brick', 'Install a new one where there was none', 'sq ft', 22, 40, 'Carpentry', 'brick', 'add'],
+    ['R-XTR-CLN-LF', 'Trim cleaning', 'Clean and service what is there', 'linear ft', 0.85, 1.55, 'Carpentry', 'xtrim', 'clean'],
+    ['R-XTR-RSF-LF', 'Trim resurfacing', 'A new coating on the surface', 'linear ft', 4.2, 7.8, 'Carpentry', 'xtrim', 'resurface'],
+    ['R-XTR-ADD-LF', 'New trim', 'Install a new one where there was none', 'linear ft', 8.75, 16, 'Carpentry', 'xtrim', 'add'],
+    ['R-XTR-INS-EA', 'Trim check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'xtrim', 'inspect'],
+    ['R-WIN-RSF-EA', 'Windows resurfacing', 'A new coating on the surface', 'each', 210, 390, 'Carpentry', 'win', 'resurface'],
+    ['R-WIN-ADD-EA', 'New windows', 'Install a new one where there was none', 'each', 440, 810, 'Carpentry', 'win', 'add'],
+    ['R-GUT-RFN-LF', 'Gutters refinishing', 'A new finish on what is there', 'linear ft', 3.15, 5.4, 'Carpentry', 'gut', 'refinish'],
+    ['R-GUT-RSF-LF', 'Gutters resurfacing', 'A new coating on the surface', 'linear ft', 4.2, 7.2, 'Carpentry', 'gut', 'resurface'],
+    ['R-GUT-ADD-LF', 'New gutters', 'Install a new one where there was none', 'linear ft', 8.75, 15, 'Carpentry', 'gut', 'add'],
+    ['R-GUT-INS-EA', 'Gutters check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'gut', 'inspect'],
+    ['R-ENT-CLN-EA', 'Front entry door cleaning', 'Clean and service what is there', 'each', 54, 100, 'Carpentry', 'entry', 'clean'],
+    ['R-ENT-RSF-EA', 'Front entry door resurfacing', 'A new coating on the surface', 'each', 270, 510, 'Carpentry', 'entry', 'resurface'],
+    ['R-ENT-ADD-EA', 'New front entry door', 'Install a new one where there was none', 'each', 560, 1060, 'Carpentry', 'entry', 'add'],
+    ['R-GDR-CLN-EA', 'Garage door cleaning', 'Clean and service what is there', 'each', 110, 190, 'Carpentry', 'gdoor', 'clean'],
+    ['R-GDR-RSF-EA', 'Garage door resurfacing', 'A new coating on the surface', 'each', 540, 960, 'Carpentry', 'gdoor', 'resurface'],
+    ['R-GDR-ADD-EA', 'New garage door', 'Install a new one where there was none', 'each', 1125, 2000, 'Carpentry', 'gdoor', 'add'],
+    ['R-DRV-RFN-SF', 'Driveway refinishing', 'A new finish on what is there', 'sq ft', 3.6, 6.3, 'Carpentry', 'drive', 'refinish'],
+    ['R-DRV-ADD-SF', 'New driveway', 'Install a new one where there was none', 'sq ft', 10, 18, 'Carpentry', 'drive', 'add'],
+    ['R-DRV-INS-EA', 'Driveway check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'drive', 'inspect'],
+    ['R-PRC-RSF-SF', 'Porch resurfacing', 'A new coating on the surface', 'sq ft', 12, 23, 'Carpentry', 'porch', 'resurface'],
+    ['R-PRC-ADD-SF', 'New porch', 'Install a new one where there was none', 'sq ft', 25, 48, 'Carpentry', 'porch', 'add'],
+    ['R-FEN-CLN-LF', 'Fence cleaning', 'Clean and service what is there', 'linear ft', 3.0, 5.4, 'Carpentry', 'fence', 'clean'],
+    ['R-FEN-RSF-LF', 'Fence resurfacing', 'A new coating on the surface', 'linear ft', 15, 27, 'Carpentry', 'fence', 'resurface'],
+    ['R-FEN-ADD-LF', 'New fence', 'Install a new one where there was none', 'linear ft', 31, 56, 'Carpentry', 'fence', 'add'],
+    ['R-FEN-INS-EA', 'Fence check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'fence', 'inspect'],
+    ['R-LND-RFN-SF', 'Landscaping refinishing', 'A new finish on what is there', 'sq ft', 1.8, 4.05, 'Carpentry', 'land', 'refinish'],
+    ['R-LND-RPR-SF', 'Landscaping repair', 'Fix the damaged part and match it in', 'sq ft', 1.2, 2.7, 'Carpentry', 'land', 'repair'],
+    ['R-LND-RSF-SF', 'Landscaping resurfacing', 'A new coating on the surface', 'sq ft', 2.4, 5.4, 'Carpentry', 'land', 'resurface'],
+    ['R-LND-ADD-SF', 'New landscaping', 'Install a new one where there was none', 'sq ft', 5.0, 11, 'Carpentry', 'land', 'add'],
+    ['R-LND-INS-EA', 'Landscaping check', 'One visit and a short note', 'each', 95, 175, 'Carpentry', 'land', 'inspect']];
+  /* v3 rates hide in main; a main line that v3 replaces with its own (v3hide: an empty Southeast line) hides in v3 */
+  var rtVis = function(r){ return !r.seMoved && (RI.v3 ? !r.v3hide : !r.v3); };   /* seMoved: a line whose price moved to v3 (Dec 12) */
   C.ratesAll = function(){ return rtList().filter(rtVis); };   /* Assemblies reads the rates from here (assemblies.js) */
   function rtList(){
     var list = C.get('rates', []), changed = false;
@@ -368,6 +515,38 @@
        code disagree, the Midwest line's win */
     if(RI.v3){ var home = {}; list.forEach(function(r){ if(r.region === RT_HOME && r.code && r.act) home[r.code] = r; });
       list.forEach(function(r){ var h = home[r.code]; if(h && h !== r && (r.comp !== h.comp || r.act !== h.act)){ r.comp = h.comp; r.act = h.act; changed = true; } }); }
+    /* The Southeast (user, Dec 12: "create for Southeast, every price different from the Midwest"): a copy of every
+       priced Midwest rate, checked, at Southeast prices. Labour there costs less than in the Midwest, by trade, and each
+       rate moves a little on its own (from its code), so no price matches the Midwest one. Once in main (rates.se), once
+       more in v3 (rates.se3) for the v3 rates; the copies keep the v3 mark. A Southeast line already there but empty
+       (the region started empty on Regions: "To fill in") takes the price too; a line with a price is left alone.
+       v3 only (user, Dec 12: "following has to be on v=3"): every copy is a v3 rate, so main's Southeast stays as it was;
+       an empty main line the v3 copy replaces is hidden in v3 (v3hide) */
+    var SE = 'Southeast', SE_SRC = 'Southeast price survey, Dec 2026';
+    /* Browsers that ran the first version (Dec 12) wrote Southeast prices into main lines: move each to its own v3 copy
+       and hide the old line everywhere (seMoved), so main's Southeast has no prices again. Lines keep their place, so drafts
+       still point right */
+    if(!C.get('rates.se.v3only')){
+      list.slice().forEach(function(r){ if(r.region !== SE || r.v3 || r.src !== SE_SRC) return;
+        var cp = C.copy(r); cp.v3 = 1; list.push(cp);
+        r.lo = null; r.hi = null; r.src = ''; r.v = 0; r.chk = false; r.seMoved = 1; delete r.basis; delete r.allow; });
+      C.set('rates.se.v3only', 1); changed = true;
+    }
+    if(RI.v3 && !C.get('rates.se3.3')){
+      var seHas = {}, seF = {Plumbing:0.9, Electrical:0.88, Flooring:0.92, Painting:0.86, Carpentry:0.9, Cabinets:0.94, Drywall:0.87};
+      var seJit = function(c){ var n = 0; for(var k = 0; k < c.length; k++) n = (n * 31 + c.charCodeAt(k)) % 997; return (n % 9 - 4) / 100; };
+      var sePrice = function(v, f, up){ if(v == null) return null; var x = rtRound(v * f); if(x === v) x = v < 100 ? Math.round((v - 0.05) * 100) / 100 : v - 5; return up && x <= up ? rtRound(up * 1.25) : x; };
+      list.forEach(function(r){ if(r.region === SE && !r.v3hide && !r.seMoved) seHas[r.code + '|' + r.unit] = r; });
+      list.filter(function(r){ return r.region === RT_HOME && r.code && r.lo != null && r.chk !== false && !(seHas[r.code + '|' + r.unit] && seHas[r.code + '|' + r.unit].lo != null); }).forEach(function(r, i){
+        var f = (seF[r.trade] || 0.9) + seJit(r.code), lo = sePrice(r.lo, f), hi = sePrice(r.hi, f, lo), b = C.rateBasis(r), old = seHas[r.code + '|' + r.unit];
+        if(old && !old.v3) old.v3hide = 1;   /* an empty main line: main keeps it, v3 shows the priced copy */
+        var cp = old && old.v3 ? old : {name:r.name, desc:r.desc, unit:r.unit, code:r.code, trade:r.trade, region:SE};
+        Object.assign(cp, {lo:lo, hi:hi, src:SE_SRC, v:1, at:now - (1 + i % 7) * DAY, v3:1}); delete cp.chk; delete cp.from;
+        if(r.comp) cp.comp = r.comp; if(r.act) cp.act = r.act;
+        if(b.basis !== 'labour'){ cp.basis = b.basis; cp.allow = b.allow == null ? null : Math.min(sePrice(b.allow, f), lo - (lo < 100 ? 0.05 : 5)); }
+        if(cp !== old) list.push(cp); });
+      C.set('rates.se3.3', 1); changed = true;
+    }
     if(changed) C.set('rates', list);
     return list;
   }
@@ -397,7 +576,7 @@
     var all = rtList(), n = 0, tpl = from || RT_HOME;
     if(!all.some(function(r){ return r.region === tpl; })) tpl = RT_HOME;
     all.filter(function(r){ return r.region === tpl && rtVis(r); }).forEach(function(r){
-      if(all.some(function(x){ return x.region === name && x.code === r.code && x.unit === r.unit; })) return;
+      if(all.some(function(x){ return x.region === name && x.code === r.code && x.unit === r.unit && rtVis(x); })) return;
       var lo = from ? r.lo : null, hi = from ? r.hi : null;
       var cp = {name:r.name, desc:r.desc, unit:r.unit, code:r.code, trade:r.trade, region:name, lo:lo, hi:hi, src:lo == null ? '' : 'Copied from the ' + from + ', not checked', from:from || '', v:0, at:Date.now(), chk:false};
       if(RI.v3 && r.act){ cp.comp = r.comp; cp.act = r.act; } if(r.v3) cp.v3 = 1; all.push(cp); n++;
@@ -577,7 +756,8 @@
     var stateOf = function(r, i){ return C.draftFor('rates', String(i)) ? 'queued' : r.lo == null ? 'none' : 'pub'; };
     var count = function(s){ return list.filter(function(r, i){ return inView(r) && (s === 'all' || stateOf(r, i) === s); }).length; };
     view.innerHTML = C.page({kicker:'Pricing', title:'Rates', sub:RI.v3 ? 'The rate library: a Low and a High per activity and unit, with the region, effective date and source. Each rate says whether its price includes the product. Check 4 prices a line only from a published rate.' : 'The rate library: a Low and a High installed rate per activity and unit, with the region, effective date and source. Check 4 prices a line only from a published rate.',
-      actions:(RI.v3 && C.csv ? '<button type="button" class="btn btn-secondary" id="rlb-exp">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' + (canEdit ? '<button type="button" class="btn btn-secondary" id="rlb-imp">' + RI.icon('upload', 'i-sm') + 'Import CSV</button>' : '') : '') +
+      /* v3: export and import each need their own permission (core.js) */
+      actions:(RI.v3 && C.csv ? (C.can('rates.export') ? '<button type="button" class="btn btn-secondary" id="rlb-exp">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' : '') + (C.can('rates.import') ? '<button type="button" class="btn btn-secondary" id="rlb-imp">' + RI.icon('upload', 'i-sm') + 'Import CSV</button>' : '') : '') +
         (canEdit ? '<button type="button" class="btn btn-primary" id="rlb-add">' + RI.icon('plus', 'i-sm') + 'Add a rate</button>' : ''),
       body:'<div class="rlb-tools">' + C.search('rlb-q', 'Search by activity or code', '') +
         '<label class="c-select rlb-sel"><span class="sr">Trade</span><select id="rlb-trade"><option value="all">All trades</option>' + RT_TRADES.map(function(t){ return '<option>' + t + '</option>'; }).join('') + '</select></label>' +

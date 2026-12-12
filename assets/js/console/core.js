@@ -32,9 +32,21 @@
     ['audit.view', 'Read the audit log'],
     ['jobs.view', 'See background jobs that failed for good']
   ];
+  /* v3 (user, Dec 12): files in and out, and new room templates, each its own permission. An import or a new
+     template saves drafts, so it includes the edit (and the reading) of its area; an import also includes the export */
+  if(RI.v3) C.PERMS.push(
+    ['templates.add', 'Add new room templates, as drafts for Sam to publish'],
+    ['templates.export', 'Export room templates as a CSV file'],
+    ['templates.import', 'Import room templates from a CSV file, as drafts for Sam to publish'],
+    ['rates.export', 'Export rates as a CSV file'],
+    ['rates.import', 'Import rates from a CSV file, as drafts for Sam to publish'],
+    ['assemblies.export', 'Export assemblies as a CSV file'],
+    ['assemblies.import', 'Import assemblies from a CSV file: names, actions and rate links, as drafts for Sam to publish']);
   C.SUPER = ['publish', 'staff'];
   /* An edit permission includes reading the same area (3.3) */
   C.IMPLIES = {'rulebook.edit':['rulebook.view'], 'pricing.edit':['rulebook.view'], 'content.edit':['rulebook.view'], 'houses.grade':['houses.view']};
+  if(RI.v3) Object.assign(C.IMPLIES, {'templates.add':['rulebook.edit', 'rulebook.view'], 'templates.import':['templates.export', 'rulebook.edit', 'rulebook.view'],
+    'templates.export':['rulebook.view'], 'rates.import':['rates.export', 'pricing.edit', 'rulebook.view'], 'rates.export':['rulebook.view'], 'assemblies.export':['rulebook.view'], 'assemblies.import':['assemblies.export', 'rulebook.edit', 'rulebook.view']});
   /* The sample staff member Sam invited, and what "Preview as staff" shows */
   C.SAMPLE_STAFF = ['houses.view', 'houses.grade', 'rulebook.view', 'backtests.run', 'audit.view'];
   var OLD = {grade:'houses.grade', backtest:'backtests.run', 'drafts.reasoning':'rulebook.edit', 'drafts.pricing':'pricing.edit', 'drafts.texts':'content.edit', 'feedback.view':'contacts.export'};
@@ -57,6 +69,8 @@
       r = C.ROLES_BASE.map(function(x){ var o = JSON.parse(JSON.stringify(x)); o.perms = x.id === 'super' ? all.concat(['staff', 'publish']) : x.id === 'sub' ? all.concat(['staff']) : o.perms; return o; });
       C.set('roles', r);
     }
+    /* Super admin and Sub admin always hold every staff permission, the v3 ones too */
+    r.forEach(function(x){ if(x.id === 'super' || x.id === 'sub') C.PERMS.forEach(function(p){ if(x.perms.indexOf(p[0]) < 0) x.perms.push(p[0]); }); });
     return r;
   };
   C.role = function(id){ return C.roles().filter(function(r){ return r.id === id; })[0] || null; };
