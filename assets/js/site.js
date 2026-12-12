@@ -11,6 +11,9 @@
      address only, never in the browser ("Always main"): a bookmark, a new tab or a pasted link without v= is main.
      The old ?v2=1 link counts as ?v=2. Links and redirects inside the prototype carry the version (RI.keepV) ---------- */
   RI.ver = (function(){
+    /* A link with a second ? (user, Dec 12: /?dev=1/?v=3) reads as /?dev=1&v=3: tidied before anything reads it */
+    var raw = location.search.slice(1);
+    if(/\/?\?/.test(raw) && history.replaceState) history.replaceState(history.state, '', location.pathname + '?' + raw.split(/\/?\?|&/).filter(Boolean).join('&') + location.hash);
     var s = location.search, m = /[?&]v=([23])(?=&|$)/.exec(s);
     return m ? +m[1] : /[?&]v2=1(?=&|$)/.test(s) ? 2 : 1;
   })();
@@ -513,9 +516,18 @@
       var bar = doc.createElement('div'); bar.className = 'proto-bar';
       bar.innerHTML = '<div class="wrap"><span class="tag-proto">Prototype</span><span class="pb-long">A design prototype for review. Houses, prices and text are <b>sample data</b>.</span><span class="pb-short">Sample data only.</span>' +
         '<button type="button" data-open-demo>Demo access</button><button type="button" class="pb-pages" id="pb-pages" aria-haspopup="true" aria-expanded="false" aria-controls="pages-menu">Pages<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>' +
+        '<div class="pb-ver" role="group" aria-label="Prototype version"><span class="pb-vl">Version</span>' +
+          [[1, 'Main'], [2, 'v2'], [3, 'v3']].map(function(v){ return '<button type="button" data-ver="' + v[0] + '" aria-pressed="' + (RI.ver === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div>' +
         '<button type="button" class="pb-pages pb-fill" id="pb-fill" hidden>' + RI.icon('pencil','i-sm') + '<span>Fill sample data</span></button></div>';
       doc.body.insertBefore(bar, doc.body.firstChild);
       pagesMenu(bar);
+      /* Version picker (user, Dec 12): reloads the same screen in Main, v2 or v3; other settings in the address stay */
+      bar.querySelector('.pb-ver').addEventListener('click', function(e){
+        var b = e.target.closest('[data-ver]'); if(!b || +b.getAttribute('data-ver') === RI.ver) return;
+        var q = location.search.slice(1).split('&').filter(function(x){ return x && !/^v2?=/.test(x); }), n = +b.getAttribute('data-ver');
+        if(n > 1) q.push('v=' + n);
+        location.href = location.pathname + (q.length ? '?' + q.join('&') : '') + location.hash;
+      });
       bar.querySelector('#pb-fill').addEventListener('click', function(){ if(devFill && (!devFill.el || devFill.el.isConnected)) devFill.fn(); else fillBtn(); });
       fillBtn();
     }
