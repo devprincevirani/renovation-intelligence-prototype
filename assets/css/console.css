@@ -4593,8 +4593,16 @@ dialog.dlg.asm-pdlg{width:min(640px,calc(100vw - 32px))}
 .po-ln:first-child{border-top:0}
 .po-ln:hover,.po-ln:focus-within{background:var(--sunken)}
 .po-ln .err{grid-column:2 / -1;font-size:.76rem}
-.po-ln.drag{opacity:.5}
-.po-drag{display:grid;place-items:center;height:36px;color:var(--muted);cursor:grab;opacity:.45;transition:opacity var(--fast)}
+.po-lines.dragging{overflow:visible}   /* the lifted card may stand a little past the list's edges */
+.po-ln.drag{position:relative;z-index:2;background:var(--raised);border-top-color:transparent;border-radius:4px;scale:1.02;box-shadow:0 0 0 1px var(--border),0 14px 30px -12px rgba(0,0,0,.3),0 2px 6px rgba(0,0,0,.08);cursor:grabbing}   /* the held line is a small card lifted off the list: floating, so it may cast a shadow (DESIGN.md); user chose option B, Dec 12 */
+.po-ln.drag + .po-ln{border-top-color:transparent}
+.po-lines .po-ln.drag .po-drag{color:var(--deep-forest);opacity:1}
+.po-lines .po-ln.drag .po-li{border-color:transparent;background:transparent;box-shadow:none}
+.po-lines .po-ln.drag .po-bin{opacity:0}
+.po-slot{position:absolute;left:6px;right:6px;border:1.5px dashed color-mix(in srgb,var(--deep-forest) 45%,transparent);border-radius:4px;background:color-mix(in srgb,var(--deep-forest) 5%,transparent);pointer-events:none;transition:top 160ms cubic-bezier(.2,.7,.2,1)}   /* where the held line lands when let go */
+@media (prefers-reduced-motion:reduce){ .po-slot{transition:none} }
+.po-lines{position:relative}
+.po-drag{display:grid;place-items:center;height:36px;color:var(--muted);cursor:grab;touch-action:none;user-select:none;opacity:.45;transition:opacity var(--fast)}
 .po-ln:hover .po-drag,.po-ln:focus-within .po-drag{opacity:1}
 .po-lock .po-drag{cursor:default;opacity:1}
 .po-li{min-height:36px;padding-left:8px;border-color:transparent;background:transparent}

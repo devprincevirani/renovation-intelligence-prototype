@@ -50,7 +50,7 @@
     function last(test){ var a = (C.get('audit', []) || []).filter(test)[0]; return a ? '<small class="po-last">Changed ' + C.ago(a.at) + ' by ' + esc(a.by) + '</small>' : ''; }
     var byLabel = function(labels){ return function(x){ return x.action === 'Plan value changed' && labels.some(function(l){ return x.what.indexOf(l + ':') === 0; }); }; };
     /* One line of What is included: drag handle, the words, remove */
-    function line(k, v){ return '<li class="po-ln field" draggable="false"><span class="po-drag" data-drag title="Drag to change the order" aria-hidden="true">' + RI.icon('menu', 'i-sm') + '</span>' +
+    function line(k, v){ return '<li class="po-ln field"><span class="po-drag" data-drag title="Drag to change the order" aria-hidden="true">' + RI.icon('menu', 'i-sm') + '</span>' +
       '<input class="input po-li" data-line="' + k + '" value="' + esc(v) + '" maxlength="90" aria-label="A line on the ' + k + ' card. Alt and the arrow keys move it"><button type="button" class="po-bin" data-rmline aria-label="Remove this line" data-hint="Remove">' + RI.icon('trash', 'i-sm') + '</button><span class="err"></span></li>'; }
     function textPart(k){
       var t = sv.t[k];
@@ -148,12 +148,55 @@
         var i = PLANS.map(function(p){ return p[0]; }).indexOf(tab), j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? PLANS.length - 1 : null;
         if(j == null) return; e.preventDefault(); show(PLANS[(j + PLANS.length) % PLANS.length][0], true); });
       /* Lines: drag by the handle, or Alt and an arrow key in the line */
-      var dragLi = null;
-      form.addEventListener('mousedown', function(e){ var h = e.target.closest('[data-drag]'); if(h) h.closest('li').draggable = true; });
-      form.addEventListener('dragstart', function(e){ var li = e.target.closest && e.target.closest('.po-ln'); if(!li || li.classList.contains('po-lock')) return; dragLi = li; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', ''); }catch(x){} });
-      form.addEventListener('dragover', function(e){ if(!dragLi) return; var li = e.target.closest && e.target.closest('.po-ln'); if(!li || li === dragLi || li.parentNode !== dragLi.parentNode || li.classList.contains('po-lock')) return; e.preventDefault();
-        var r = li.getBoundingClientRect(); li.parentNode.insertBefore(dragLi, e.clientY < r.top + r.height / 2 ? li : li.nextSibling); });
-      form.addEventListener('dragend', function(){ if(!dragLi) return; dragLi.classList.remove('drag'); dragLi.draggable = false; dragLi = null; sync(); });
+      /* Lines: drag by the handle, or Alt and an arrow key in the line. The line moves only within its own list
+         (user, Dec 12): no floating copy; it takes the place the pointer points at, and above the first line or below
+         the last it stays first or last. Pointer events, so touch works the same */
+      /* Smooth (user, Dec 12: "it just blinks"): the held line follows the pointer, kept inside the list; the other lines
+         slide out of its way (each measured before and after the move, then eased into place); on release it slides
+         into its slot. Positions come from offsetTop, which ignores the slides in progress, so nothing jitters */
+      var dr = null, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, CURVE = '160ms cubic-bezier(.2,.7,.2,1)', EASE = 'transform ' + CURVE;
+      var movable = function(ul, but){ return Array.prototype.filter.call(ul.children, function(x){ return x !== but && !x.classList.contains('po-lock') && !x.classList.contains('po-slot'); }); };
+      /* The held line lifts out as a small card, and a dashed landing spot shows in the list where it will go when
+         let go (user chose option B, Dec 12; mockups/plans-tabs-lines/held-row) */
+      var spot = function(){ var s = dr.slot, li = dr.li; s.style.top = li.offsetTop + 'px'; s.style.height = li.offsetHeight + 'px'; };
+      form.addEventListener('pointerdown', function(e){
+        var h = e.target.closest('[data-drag]'); if(!h || e.button > 0) return;
+        var li = h.closest('.po-ln'); if(!li || li.classList.contains('po-lock')) return;
+        e.preventDefault();
+        dr = {li:li, ul:li.parentNode, h:h, id:e.pointerId, grab:e.clientY - li.getBoundingClientRect().top};
+        dr.slot = document.createElement('div'); dr.slot.className = 'po-slot'; dr.slot.setAttribute('aria-hidden', 'true');
+        dr.ul.appendChild(dr.slot); spot(); dr.ul.classList.add('dragging');
+        li.style.transition = calm ? 'none' : 'scale ' + CURVE + ', box-shadow ' + CURVE; li.classList.add('drag');
+        /* While a line is held, the page hears the move and the release, even outside the form (the line moved in
+           the list loses the pointer capture, and a release below the list would be missed) */
+        window.addEventListener('pointermove', move); window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
+      });
+      var move = function(e){
+        if(!dr || e.pointerId !== dr.id) return; e.preventDefault();
+        var li = dr.li, ul = dr.ul, ur = ul.getBoundingClientRect(), lock = ul.querySelector('.po-lock');
+        var minTop = lock ? lock.offsetTop + lock.offsetHeight : 0, maxTop = ul.clientHeight - li.offsetHeight;
+        var top = Math.max(minTop, Math.min(maxTop, e.clientY - ur.top - ul.clientTop - dr.grab)), mid = top + li.offsetHeight / 2;
+        /* Where it goes: before the first other line whose middle is below the held line's middle */
+        var rest = movable(ul, li), before = top <= minTop ? rest[0] || null : top >= maxTop ? null : rest.filter(function(x){ return mid < x.offsetTop + x.offsetHeight / 2; })[0] || null;   /* held at either end of the list: it goes first or last */
+        var last = rest[rest.length - 1], moved = before ? li.nextElementSibling !== before : !!last && !!(li.compareDocumentPosition(last) & 4);
+        if(moved){
+          var was = rest.map(function(x){ return x.offsetTop; });
+          ul.insertBefore(li, before || last.nextSibling); spot();
+          rest.forEach(function(x, i){ var d = was[i] - x.offsetTop; if(!d || calm) return;
+            x.style.transition = 'none'; x.style.transform = 'translateY(' + d + 'px)'; x.getBoundingClientRect();
+            x.style.transition = EASE; x.style.transform = ''; });
+        }
+        li.style.transform = 'translateY(' + (top - li.offsetTop) + 'px)';
+      };
+      var drop = function(){
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', drop); window.removeEventListener('pointercancel', drop);
+        if(!dr) return; var li = dr.li, ul = dr.ul, slot = dr.slot;
+        dr = null;
+        var done = function(){ li.classList.remove('drag'); ul.classList.remove('dragging'); slot.remove(); li.style.transition = ''; li.style.transform = ''; li.style.scale = ''; };
+        if(calm){ done(); } else { li.style.transition = EASE + ', scale ' + CURVE + ', box-shadow ' + CURVE; li.style.transform = ''; li.style.scale = '1'; setTimeout(done, 180); }
+        sync();
+      };
+
       form.addEventListener('keydown', function(e){
         if(!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || !e.target.matches('[data-line]')) return;
         var li = e.target.closest('li'), to = e.key === 'ArrowUp' ? li.previousElementSibling : li.nextElementSibling; if(!to || to.classList.contains('po-lock')) return;
