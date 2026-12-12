@@ -149,7 +149,10 @@
   /* Short names for the grid; the full sentence stays in the invite and permissions dialogs */
   var SHORT = {'houses.view':'See houses', 'houses.grade':'Grade decisions', 'rulebook.view':'Read the rulebook', 'rulebook.edit':'Edit rulebook drafts',
     'pricing.edit':'Edit products and rates', 'content.edit':'Edit guidance and documents', 'blog.edit':'Write and publish blog articles', 'accuracy.manage':'Label photos for accuracy', 'backtests.run':'Run back-tests',
-    'users.view':'See users and the waitlist', 'contacts.export':'Read feedback, export contacts', 'funnel.view':'See the funnel', 'audit.view':'Read the audit log', 'jobs.view':'See failed jobs'};
+    'users.view':'See users and the waitlist', 'contacts.export':'Read feedback, export contacts', 'funnel.view':'See the funnel', 'audit.view':'Read the audit log', 'jobs.view':'See failed jobs',
+    'templates.add':'Add room templates', 'templates.export':'Export room templates', 'templates.import':'Import room templates', 'rates.export':'Export rates', 'rates.import':'Import rates', 'assemblies.export':'Export assemblies', 'assemblies.import':'Import assemblies'};
+  /* Only the permissions this version has (a role saved in v3 can carry v3 ones; main leaves them out) */
+  var known = function(p){ return C.PERMS.some(function(q){ return q[0] === p; }); };
   var SAM_ONLY = ['Publish or discard a draft', 'Invite staff and set permissions', 'Invite contacts to the trial', 'Disable an account'];
   /* Demo access logins: a note on where the row comes from, not a state, so it is quiet and sits by the name */
   var DEMO_TAG = '<span class="lb lb-sample" title="A Demo access login for trying the prototype. It cannot be disabled.">Demo</span>';
@@ -412,7 +415,7 @@
       el.innerHTML = '<div class="rl-top"><p>A role is a name and what it can do. Each person has one role; change a role and everyone with it changes at once.' + (isSam ? '' : ' Only Sam creates and changes roles.') + '</p>' +
           (isSam ? '<button type="button" class="btn btn-primary btn-sm" id="rl-new">' + RI.icon('plus', 'i-sm') + 'Create a role</button>' : '') + '</div>' +
         '<div class="rl-grid">' + roles.map(function(r){
-          var adm = C.ADMIN_CAPS.filter(function(a){ return r.perms.indexOf(a[0]) > -1; }), caps = r.perms.filter(function(p){ return C.SUPER.indexOf(p) < 0; }), ppl = who(r);
+          var adm = C.ADMIN_CAPS.filter(function(a){ return r.perms.indexOf(a[0]) > -1; }), caps = r.perms.filter(function(p){ return C.SUPER.indexOf(p) < 0 && known(p); }), ppl = who(r);
           return '<article class="rl-c' + (r.fixed ? ' fixed' : '') + '"><div class="rl-h"><div><h3>' + RI.esc(r.name) + '</h3><p>' + RI.esc(r.about || '') + '</p></div>' +
               (r.fixed ? '<span class="rl-tag lock">' + RI.icon('lock', 'i-sm') + 'Fixed</span>' : r.built ? '<span class="rl-tag bi">Built in</span>' : '') + '</div>' +
             '<div class="rl-caps">' + adm.map(function(a){ return '<span class="adm">' + a[1] + '</span>'; }).join('') + (caps.length === C.PERMS.length ? '<span>Everything staff can do</span>' : caps.map(function(p){ return '<span>' + SHORT[p] + '</span>'; }).join('')) + '</div>' +
@@ -486,7 +489,17 @@
     ['Quality', 'shield', ['accuracy.manage', 'backtests.run']],
     ['People and records', 'user', ['users.view', 'contacts.export', 'funnel.view', 'audit.view', 'jobs.view']]
   ];
+  /* v3: new room templates and CSV files in and out, as their own group */
+  if(RI.v3) AREAS.splice(2, 0, ['Files and new templates', 'upload', ['templates.add', 'templates.export', 'templates.import', 'rates.export', 'rates.import', 'assemblies.export', 'assemblies.import']]);
   var DESC = {}; C.PERMS.forEach(function(p){ DESC[p[0]] = p[1]; });
+  /* A permission group opens and closes (user, Dec 12): the first two open, the rest closed with their count showing,
+     so the list stays short. The header is one button; its count says how many are ticked inside */
+  var gUid = 0;
+  function axGroup(a, open, rows, gnAttr){ var id = 'ax-gb-' + (++gUid);
+    return '<fieldset class="ax-g"><legend><button type="button" class="ax-gh" aria-expanded="' + !!open + '" aria-controls="' + id + '"><span class="ax-gi">' + RI.icon(a[1] || 'key', 'i-sm') + '</span><span class="ax-gt">' + a[0] + '</span><small class="ax-gn"' + (gnAttr || '') + '></small>' + RI.icon('chev', 'i-sm ax-gc') + '</button></legend>' +
+      '<div class="ax-gb" id="' + id + '"' + (open ? '' : ' hidden') + '>' + rows + '</div></fieldset>'; }
+  function axFold(d){ d.addEventListener('click', function(e){ var h = e.target.closest('.ax-gh'); if(!h) return; var on = h.getAttribute('aria-expanded') !== 'true';
+    h.setAttribute('aria-expanded', String(on)); d.querySelector('#' + h.getAttribute('aria-controls')).hidden = !on; }); }
   /* What a set of ticks really allows: the ticks plus the reading each edit includes */
   function full(sel){ var out = sel.slice(); sel.forEach(function(k){ (C.IMPLIES[k] || []).forEach(function(v){ if(out.indexOf(v) < 0) out.push(v); }); }); return out; }
   function includedBy(sel, code){ return Object.keys(C.IMPLIES).filter(function(k){ return sel.indexOf(k) > -1 && C.IMPLIES[k].indexOf(code) > -1; })[0]; }
@@ -498,7 +511,7 @@
   }
   /* What a role can do, as one short line */
   function capsLine(r){
-    var adm = C.ADMIN_CAPS.filter(function(a){ return r.perms.indexOf(a[0]) > -1; }).map(function(a){ return a[1]; }), caps = r.perms.filter(function(p){ return C.SUPER.indexOf(p) < 0; });
+    var adm = C.ADMIN_CAPS.filter(function(a){ return r.perms.indexOf(a[0]) > -1; }).map(function(a){ return a[1]; }), caps = r.perms.filter(function(p){ return C.SUPER.indexOf(p) < 0 && known(p); });
     return adm.concat(caps.length === C.PERMS.length ? ['everything staff can do'] : caps.map(function(p){ return SHORT[p]; })).join(', ').replace(/^./, function(c){ return c.toUpperCase(); });
   }
   /* Invite someone, or change a person's role: pick one role. Sam may give any role but Super admin; a sub admin only
@@ -534,10 +547,10 @@
     var pane = '<section class="ax-pane" id="ax-pane" aria-labelledby="ax-pane-t" hidden><div class="ax-ph"><button type="button" class="linkbtn ax-back" id="ax-back">' + RI.icon('chev', 'i-sm') + 'Back to roles</button>' +
       '<div class="ax-pth"><b id="ax-pane-t">' + (named ? 'Permissions for ' + RI.esc(first) : 'Their permissions') + '</b><small>Starts from <b id="ax-from"></b>. Changes here are for ' + (named ? RI.esc(first) : 'this person') + ' only.</small></div>' +
       '<div class="ax-pt"><em class="ax-cn" id="ax-adj-n"></em><button type="button" class="linkbtn small" id="ax-reset">Match the role again</button></div></div>' +
-      '<div class="ax-cols">' + codes.map(function(a){
-        return '<fieldset class="ax-g"><legend><span class="ax-gi">' + RI.icon(a[1], 'i-sm') + '</span><span class="ax-gt">' + a[0] + '</span><small class="ax-gn"></small></legend>' + a[2].map(function(code){
+      '<div class="ax-cols">' + codes.map(function(a, gi){
+        return axGroup(a, gi < 2, a[2].map(function(code){
           return '<label class="ax-r" data-code="' + code + '"><input type="checkbox" value="' + code + '"><span class="ax-t"><span class="ax-nm"><b>' + capName(code) + '</b><em class="ax-src"></em></span><small>' + RI.esc(capDesc(code) || '') + '</small></span></label>';
-        }).join('') + '</fieldset>';
+        }).join(''));
       }).join('') + '</div></section>';
     var danger = !x ? '' : x.status !== 'disabled' ?
       '<section class="ax-danger"><div><b>Disable this staff account</b><small>They can no longer log in, and every session ends at once. Their grades and drafts stay.</small></div><button type="button" class="btn btn-secondary btn-sm ax-dis" id="ax-dis">Disable</button></section>' :
@@ -545,7 +558,7 @@
     var d = C.dialog(invite ? 'Invite someone' : 'Change role',
       '<div class="ax-split"><div class="ax-scroll">' + head + '<p class="ax-lead">' + (invite ? 'Pick their role. They see only the screens it allows.' : 'Pick the role for ' + RI.esc(first) + '.') + ' What each role can do is set in Roles' + (me.sam ? '' : ', by Sam') + '.</p>' + cards + danger + '</div>' + pane + '</div>' +
       '<div class="ax-foot"><p class="ax-sum" id="ax-sum" aria-live="polite"></p><div class="ax-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" id="ax-save">' + (invite ? 'Send the invite' : 'Save') + '</button></div></div>');
-    d.classList.add('dlg-drawer');
+    d.classList.add('dlg-drawer'); axFold(d);
     function base(){ var r = C.role(cur); return r ? full(r.perms) : []; }
     function eff(){ var b = base(); return full(b.concat(add.filter(function(p){ return b.indexOf(p) < 0; })).filter(function(p){ return rem.indexOf(p) < 0; })); }
     function sync(){
@@ -634,10 +647,10 @@
     var isNew = !role, roles = C.roles(), sel = role ? role.perms.slice() : [];
     var people = staffList().filter(function(x){ return role && x.role === role.id; });
     var groups = AREAS.concat([['Admin', 'key', C.ADMIN_CAPS.map(function(a){ return a[0]; })]]).map(function(a, gi){
-      return '<fieldset class="ax-g"><legend><span class="ax-gi">' + RI.icon(a[1], 'i-sm') + '</span><span class="ax-gt">' + a[0] + '</span><small class="ax-gn" data-gn="' + gi + '"></small></legend>' + a[2].map(function(code){
+      return axGroup(a, gi < 2, a[2].map(function(code){
         var ad = C.ADMIN_CAPS.filter(function(x){ return x[0] === code; })[0];
         return '<label class="ax-r" data-code="' + code + '"><input type="checkbox" value="' + code + '"><span class="ax-t"><b>' + (ad ? ad[1] : SHORT[code]) + '</b><small>' + (ad ? ad[2] : DESC[code]) + '</small><span class="ax-meta"><em class="ax-inc"></em></span></span></label>';
-      }).join('') + '</fieldset>';
+      }).join(''), ' data-gn="' + gi + '"');
     }).join('');
     var d = C.dialog(isNew ? 'Create a role' : 'Edit role: ' + RI.esc(role.name),
       '<div class="ax-scroll"><div class="rl-f"><div class="field"><label for="rl-name">Role name</label><input class="input" id="rl-name" value="' + RI.esc(role ? role.name : '') + '" placeholder="For example: Pricing editor" autocomplete="off"><span class="err"></span></div>' +
@@ -646,7 +659,7 @@
         (!isNew ? '<p class="rl-who-n">' + RI.icon('user', 'i-sm') + (people.length ? people.length + (people.length === 1 ? ' person has' : ' people have') + ' this role (' + people.map(function(x){ return RI.esc(x.name || x.email) + (adjusted(x) ? ', with changes of their own' : ''); }).join('; ') + '). Saving changes what they can do right away; changes of their own stay.' : 'Nobody has this role yet.') + '</p>' : '') +
         (!isNew && !role.built && !people.length ? '<section class="ax-danger"><div><b>Delete this role</b><small>Nobody has it, so nothing else changes.</small></div><button type="button" class="btn btn-secondary btn-sm" id="rl-del">Delete</button></section>' : '') + '</div>' +
       '<div class="ax-foot"><p class="ax-sum" id="ax-sum" aria-live="polite"></p><div class="ax-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" id="ax-save">' + (isNew ? 'Create the role' : 'Save the role') + '</button></div></div>');
-    d.classList.add('dlg-drawer');
+    d.classList.add('dlg-drawer'); axFold(d);
     var label = function(c){ var ad = C.ADMIN_CAPS.filter(function(x){ return x[0] === c; })[0]; return ad ? ad[1] : SHORT[c]; };
     function now(){ return full(sel); }
     function sync(){

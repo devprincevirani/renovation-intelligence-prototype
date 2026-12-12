@@ -11,7 +11,7 @@
   var RI = window.RI, C = RI.Con, doc = document, DAY = 86400000, now = Date.now(), esc = RI.esc;
   if(!RI.v3 || !C.asmShared) return;
   var S = C.asmShared, UNIT = S.UNIT, TN = {E:'Essential', S:'Standard', P:'Premium'}, PL = ['E', 'S', 'P'];
-  var SHORT = {'sq ft':'SF', 'linear ft':'LF', each:'EA'};
+  var SHORT = {'sq ft':'SF', 'linear ft':'LF', each:'EA', set:'Sets'};   /* set: door hardware (Dec 12) */
   var WT = {}; Object.keys(C.WORK || {}).forEach(function(k){ if(k !== 'SY') WT[k] = C.WORK[k]; });
   var cat = function(k){ return (C.CATALOG || {})[k] || ['', k || '', '', 'EA']; };
   var compName = function(k){ return cat(k)[1]; };
@@ -125,6 +125,67 @@
       desc:'Switches, outlets and cover plates.', prods:{E:P('Standard device and plate', 6, 'each'), S:P('Decora device and plate', 9, 'each'), P:P('Screwless plate, USB outlet', 28, 'each')}, allowed:['repair', 'replace'],
       cells:{replace:{rate:'R-EL-DEV-EA', prod:true, extras:[], inc:['Swap device and plate'], exc:['New circuits']}}, plans:[]}
   ];
+  /* Eight more (user, Dec 12: "can you add a few assemblies yourself"): items that now have a rate for every action and
+     products in each plan. Published, each action linked to its Midwest rate; added once to a saved library (fix.more8) */
+  var MORE8 = [
+    {code:'A-BA-TOI-EA', name:'Toilet', comp:'ba05', kind:'toilet', qty:'1 per toilet', waste:0, owner:'Plumbing', v:1, ago:1, rooms:['Primary bathroom', 'Secondary bathroom', 'Half bathroom'],
+      desc:'Floor-mounted toilet, bowl and tank.', prods:{E:P('Round-front, 1.6 gpf', 140, 'each'), S:P('Comfort height elongated, 1.28 gpf', 290, 'each'), P:P('One-piece skirted, soft close', 560, 'each')}, allowed:['clean', 'repair', 'replace', 'inspect'],
+      cells:{clean:{rate:'R-TOI-CLN-EA', prod:false, extras:[], inc:['Descale bowl and tank', 'New seat bolts'], exc:['Replacing parts']},
+        repair:{rate:'R-TOI-RPR-EA', prod:false, extras:[X('Fill valve and flapper', '', 'in')], inc:['Fix the running or leaking part', 'Test for leaks'], exc:['Cracked bowl or tank (replace)']},
+        replace:{rate:'R-TOI-RPL-EA', prod:true, extras:[X('Wax ring and bolts', '', 'in'), X('Supply line', '', 'in'), X('New flange', 'Only if the old one is broken', 'cond')], inc:['Remove and dispose of the old toilet', 'Set, seal and test the new one'], exc:['Floor repair under the toilet']},
+        inspect:{rate:'R-TOI-INS-EA', prod:false, extras:[], inc:['One visit and a short note'], exc:[]}},
+      src:'Proposed from the bathroom rates, to confirm',
+      plans:[R('Works, looks fine', 0, ['retain', 'Keep'], ['retain', 'Keep'], ['replace', 'Replace to match the new bath']), R('Running or leaking', 1, ['repair', 'Repair'], ['repair', 'Repair, or replace if old'], ['replace', 'Replace']),
+        R('Cracked', 1, ['replace', 'Replace'], ['replace', 'Replace'], ['replace', 'Replace'])]},
+    {code:'A-BA-VAN-EA', name:'Bathroom vanity', comp:'ba01', kind:'vanity', qty:'1 per vanity', waste:0, owner:'Bathroom', v:1, ago:1, rooms:['Primary bathroom', 'Secondary bathroom', 'Half bathroom'],
+      desc:'Vanity cabinet with its top, sink and faucet.', prods:{E:P('24 in vanity, chrome faucet', 285, 'each'), S:P('24 in shaker vanity, single-handle faucet', 430, 'each'), P:P('30 in floating vanity, matte faucet', 890, 'each')}, allowed:['refinish', 'repair', 'replace'],
+      cells:{refinish:{rate:'R-VAN-RFN-EA', prod:false, extras:[X('New pulls', '', 'cond')], inc:['Sand, prime and paint the cabinet'], exc:['The top and sink']},
+        repair:{rate:'R-VAN-RPR-EA', prod:false, extras:[], inc:['Fix doors, drawers and hinges'], exc:['Water-damaged boxes (replace)']},
+        replace:{rate:'R-PL-VAN-EA', prod:true, extras:[X('Drain and supply lines', '', 'in')], inc:['Remove the old vanity', 'Set, level and connect the new one'], exc:['Wall repair behind the vanity', 'The mirror']}},
+      src:'Proposed from the bathroom rates, to confirm',
+      plans:[R('Sound, dated', 0, ['retain', 'Keep'], ['refinish', 'Refinish, new pulls'], ['replace', 'Replace']), R('Water damage', 1, ['replace', 'Replace'], ['replace', 'Replace'], ['replace', 'Replace'])]},
+    {code:'A-BA-TUB-EA', name:'Bathtub', comp:'ba06', kind:'tub', qty:'1 per tub', waste:0, owner:'Bathroom', v:1, ago:1, rooms:['Primary bathroom', 'Secondary bathroom'],
+      desc:'Bathtub, with its surround when replaced.', prods:{E:P('Acrylic tub, one-piece surround', 340, 'each'), S:P('Acrylic tub, subway tile surround', 560, 'each'), P:P('Freestanding tub, porcelain slab walls', 2100, 'each')}, allowed:['resurface', 'repair', 'replace'],
+      cells:{resurface:{rate:'R-TB-RSF-EA', prod:false, extras:[], inc:['Clean, etch and reglaze the tub'], exc:['Chips deeper than the glaze']},
+        repair:{rate:'R-TB-RPR-EA', prod:false, extras:[], inc:['Fix chips and the drain'], exc:['Cracks through the tub']},
+        replace:{rate:'R-TB-RPL-EA', prod:true, extras:[X('Drain and overflow', '', 'in'), X('Cement board', 'For a tiled surround', 'cond')], inc:['Remove the old tub', 'Set, level and connect the new one'], exc:['Plumbing moves', 'Floor repair']}},
+      src:'Proposed from the bathroom rates, to confirm',
+      plans:[R('Worn finish', 0, ['retain', 'Keep'], ['resurface', 'Reglaze'], ['replace', 'Replace']), R('Cracked or leaking', 1, ['replace', 'Replace'], ['replace', 'Replace'], ['replace', 'Replace'])]},
+    {code:'A-EX-ENT-EA', name:'Front entry door', comp:'entry', kind:'door', qty:'1 per door', waste:0, owner:'Exterior', v:1, ago:1, rooms:['Front exterior'],
+      desc:'The front door, prehung in its frame.', prods:{E:P('Steel flush door, prehung', 260, 'each'), S:P('Fiberglass six-panel, prehung', 640, 'each'), P:P('Fiberglass, two sidelights', 1850, 'each')}, allowed:['refinish', 'repair', 'replace'],
+      cells:{refinish:{rate:'R-ENT-RFN-EA', prod:false, extras:[], inc:['Sand, prime and paint both sides'], exc:['New hardware']},
+        repair:{rate:'R-ENT-RPR-EA', prod:false, extras:[X('Weatherstripping', '', 'in')], inc:['Fix the latch, hinges and seal'], exc:['Rotten frame (replace)']},
+        replace:{rate:'R-CP-EXD-EA', prod:true, extras:[X('Lockset', 'Kept if it works', 'cond')], inc:['Remove the old door and frame', 'Set, shim, seal and trim the new one'], exc:['Painting (Painting owns it)', 'Masonry around the frame']}},
+      src:'Proposed from the exterior rates, to confirm',
+      plans:[R('Sound, faded', 0, ['retain', 'Keep'], ['refinish', 'Refinish'], ['replace', 'Replace']), R('Drafty or sticking', 1, ['repair', 'Repair'], ['repair', 'Repair'], ['replace', 'Replace'])]},
+    {code:'A-EX-WIN-EA', name:'Windows', comp:'win', kind:'window', qty:'1 per window', waste:0, owner:'Exterior', v:1, ago:1, rooms:['Front exterior', 'Rear exterior', 'Side exterior'],
+      desc:'Window units, sash and frame.', prods:{E:P('Vinyl double-hung, builder grade', 280, 'each'), S:P('Vinyl double-hung, low-E', 420, 'each'), P:P('Fiberglass double-hung, low-E', 780, 'each')}, allowed:['clean', 'repair', 'replace'],
+      cells:{clean:{rate:'R-WIN-CLN-EA', prod:false, extras:[], inc:['Clean glass, tracks and screens'], exc:[]},
+        repair:{rate:'R-WIN-RPR-EA', prod:false, extras:[X('Glazing and caulk', '', 'in')], inc:['Free the sash, fix the lock, reseal'], exc:['Fogged glass (replace the unit)']},
+        replace:{rate:'R-WIN-RPL-EA', prod:true, extras:[X('Flashing tape', '', 'in')], inc:['Remove the old unit', 'Fit, insulate and seal the new one'], exc:['Interior trim (Doors and trim)', 'Rotten framing']}},
+      src:'Proposed from the exterior rates, to confirm',
+      plans:[R('Sound', 0, ['retain', 'Keep'], ['retain', 'Keep'], ['replace', 'Replace for efficiency']), R('Fogged or failing', 1, ['repair', 'Repair'], ['replace', 'Replace'], ['replace', 'Replace'])]},
+    {code:'A-EL-FAN-EA', name:'Ceiling fan', comp:'cfan', kind:'fan', qty:'1 per fan', waste:0, owner:'Electrical', v:1, ago:1, rooms:['Living room', 'Family room', 'Bedroom'],
+      desc:'Ceiling fan with or without a light.', prods:{E:P('42 in ceiling fan, white', 90, 'each'), S:P('52 in ceiling fan with LED light', 180, 'each'), P:P('52 in smart ceiling fan, remote', 340, 'each')}, allowed:['clean', 'repair', 'replace', 'add'],
+      cells:{clean:{rate:'R-FAN-CLN-EA', prod:false, extras:[], inc:['Clean blades and housing'], exc:[]},
+        repair:{rate:'R-FAN-RPR-EA', prod:false, extras:[], inc:['Balance, fix the switch or capacitor'], exc:['A burnt motor (replace)']},
+        replace:{rate:'R-FAN-RPL-EA', prod:true, extras:[], inc:['Take down the old fan', 'Hang, wire and balance the new one'], exc:['A new ceiling box']},
+        add:{rate:'R-FAN-ADD-EA', prod:true, extras:[X('Fan-rated ceiling box', '', 'in'), X('New circuit', 'Only if there is no light there', 'cond')], inc:['Install where there was none'], exc:['Ceiling patch and paint']}},
+      src:'Proposed from the electrical rates, to confirm', plans:[]},
+    {code:'A-EL-REC-EA', name:'Recessed lights', comp:'recess', kind:'recessed', qty:'1 per light', waste:0, owner:'Electrical', v:1, ago:1, rooms:['Kitchen', 'Living room', 'Family room', 'Hallway'],
+      desc:'Recessed LED ceiling lights.', prods:{E:P('4 in LED recessed', 32, 'each'), S:P('6 in LED recessed, color select', 45, 'each'), P:P('4 in LED recessed, dimmer', 48, 'each')}, allowed:['replace', 'add'],
+      cells:{replace:{rate:'R-REC-RPL-EA', prod:true, extras:[], inc:['Swap the old can for an LED one'], exc:['Dimmer switch']},
+        add:{rate:'R-REC-ADD-EA', prod:true, extras:[X('Wire and connectors', '', 'in')], inc:['Cut in, wire and fit a new light'], exc:['Ceiling patch and paint', 'New circuit']}},
+      src:'Proposed from the electrical rates, to confirm', plans:[]},
+    {code:'A-TR-CRN-LF', name:'Crown moulding', comp:'tr08', kind:'crown', qty:'1.0 × room perimeter', waste:10, owner:'Doors and trim', v:1, ago:1, rooms:['Living room', 'Dining room', 'Family room'],
+      desc:'Crown moulding where the wall meets the ceiling.', prods:{E:P('Primed MDF crown, 3.5 in', 1.8, 'linear ft'), S:P('Primed pine crown, 4.5 in', 3.2, 'linear ft'), P:P('Poplar crown, 5.25 in', 5.4, 'linear ft')}, allowed:['refinish', 'repair', 'replace', 'add'],
+      cells:{refinish:{rate:'R-CRN-RFN-LF', prod:false, extras:[], inc:['Fill, caulk and paint'], exc:[]},
+        repair:{rate:'R-CRN-RPR-LF', prod:false, extras:[], inc:['Fix loose or cracked runs'], exc:[]},
+        replace:{rate:'R-CRN-RPL-LF', prod:true, extras:[X('Nails and caulk', '', 'in')], inc:['Remove, cut, fit and caulk'], exc:['Painting (Painting owns it)']},
+        add:{rate:'R-CRN-ADD-LF', prod:true, extras:[X('Nails and caulk', '', 'in')], inc:['Cut, fit and caulk where there was none'], exc:['Painting (Painting owns it)']}},
+      src:'Proposed from the trim rates, to confirm', plans:[]}
+  ];
+  var seedThing = function(s){ var t = C.copy(s); t.draft = !!s.draft; t.v = s.draft ? 0 : s.v; t.at = now - s.ago * DAY; t.by = 'Sam'; delete t.ago; return t; };
   function store(){
     var st = C.get('asmlib', null);
     if(!st || !st.things){ st = {things:SEED.map(function(s){ var t = C.copy(s); t.draft = !!s.draft; t.v = s.draft ? 0 : s.v; t.at = now - s.ago * DAY; t.by = 'Sam'; delete t.ago; return t; }), fix:{cabRate:1}}; C.set('asmlib', st); }
@@ -132,6 +193,7 @@
        sample. Link the cabinet installation rate from Rates, only where the cell is still empty, so no choice is overwritten */
     st.fix = st.fix || {};
     if(!st.fix.cabRate){ var kc = st.things.filter(function(t){ return t.code === 'A-CB-CAB-LF'; })[0]; if(kc && kc.cells && kc.cells.replace && !kc.cells.replace.rate) kc.cells.replace.rate = 'R-CB-INST-LF'; st.fix.cabRate = 1; C.set('asmlib', st); }
+    if(!st.fix.more8){ MORE8.forEach(function(s){ if(!byCode(st, s.code)) st.things.push(seedThing(s)); }); st.fix.more8 = 1; C.set('asmlib', st); }
     return st;
   }
   var save = function(st){ C.set('asmlib', st); };
@@ -272,7 +334,7 @@
       return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '"><span class="al-long">' + t[1] + '</span><span class="al-short">' + t[2] + '</span>' + (n != null ? '<span class="ut-n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>' + (tab !== 'plans' ? regPick('al-region') : '') + '</div>';
     view.innerHTML = C.page({kicker:'Rulebook', title:'Assemblies',
       sub:'Everything about assemblies in one place: the assemblies, the actions, the rates where they meet, and which action each plan takes. It reads Room templates, Rates and Products, so nothing is typed twice.',
-      actions:tab === 'things' ? '<button type="button" class="btn btn-secondary" id="al-csv">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' + (can() ? '<button type="button" class="btn btn-primary" id="al-add">' + RI.icon('plus', 'i-sm') + 'Add an assembly</button>' : '') : '',
+      actions:tab === 'things' ? (C.can('assemblies.export') ? '<button type="button" class="btn btn-secondary" id="al-csv">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' : '') + (C.can('assemblies.import') && C.csv ? '<button type="button" class="btn btn-secondary" id="al-imp">' + RI.icon('upload', 'i-sm') + 'Import CSV</button>' : '') + (can() ? '<button type="button" class="btn btn-primary" id="al-add">' + RI.icon('plus', 'i-sm') + 'Add an assembly</button>' : '') : '',
       body:bar + '<div id="al-body"></div>' + pendBar() + '<div class="c-mt">' + C.note('Sample assemblies. Sam\'s cost assembly registry replaces them.') + '</div>'});
     view.querySelector('.us-tabs').addEventListener('click', function(e){ var b = e.target.closest('[data-tab]'); if(b && b.getAttribute('aria-selected') !== 'true') location.hash = '#/assemblies?tab=' + b.getAttribute('data-tab') + regQ('&'); });
     var rp = view.querySelector('#al-region'); if(rp) rp.addEventListener('change', function(){ REG = regionOK(this.value); location.hash = '#/assemblies?tab=' + tab + regQ('&'); });
@@ -309,7 +371,90 @@
     body.querySelector('#al-trade').addEventListener('change', function(e){ f.trade = e.target.value; draw(); });
     body.querySelector('#al-s').addEventListener('click', function(e){ var b = e.target.closest('[data-s]'); if(b){ f.s = b.getAttribute('data-s'); draw(); } });
     var add = view.querySelector('#al-add'); if(add) add.addEventListener('click', addDialog);
-    view.querySelector('#al-csv').addEventListener('click', function(){ csv(st); });
+    var alCsv = view.querySelector('#al-csv'); if(alCsv) alCsv.addEventListener('click', function(){ csv(st); });   /* needs assemblies.export */
+    var alImp = view.querySelector('#al-imp'); if(alImp) alImp.addEventListener('click', function(){   /* needs assemblies.import */
+      if(Object.keys(PEND).length){ C.toast('Send or undo the unsaved changes first.'); return; }
+      C.csv.importDialog({title:'Import assemblies', read:asmRead, save:asmSave, count:asmCount, exportCsv:function(){ csv(store()); }, done:function(){ C.render(); },
+        help:'One row is one action of one assembly, as in the export. A row with a Code that is here can change the assembly\'s name, add an action it does not have yet, or link a rate (it must fit the item, unit and action). A row with no Code makes a new assembly in Set up: it needs an Assembly name and an Item. Trade, Unit, Low, High, Uses a product, the three plans and Status are not read: they come from the rates or are set on the assembly. Live assemblies get one draft each for Sam; assemblies in Set up are saved at once. <button type="button" class="linkbtn" data-cio-export>Export the assemblies</button> to start from the right columns.'});
+    });
+  }
+  /* ---------- Import CSV (v3, user Dec 12): the export's columns back in. Code finds the assembly; an empty Code makes a
+     new one in Set up (Assembly + Item). Per row: the name, an action to add, a rate to link. Nothing is taken away by a
+     file. Live assemblies: one draft each in the publish queue; Set up ones are saved at once (csvio.js draws the check) ---------- */
+  var actOf = function(v){ v = String(v || '').trim().toLowerCase(); return PRICED.filter(function(k){ var a = AK[k]; return k === v || a.n.toLowerCase() === v || (a.s || '').toLowerCase() === v || a.n.split(' / ')[0].toLowerCase() === v; })[0] || ''; };
+  function itemOf(v){ v = String(v || '').trim().toLowerCase(); if(!v) return {why:'No item. A new assembly needs one, as in Rulebook > Room templates.'};
+    var keys = Object.keys(C.CATALOG || {}).filter(function(k){ return C.CATALOG[k][2] !== 'SY' && C.CATALOG[k][3]; });
+    var hit = keys.filter(function(k){ return compName(k).toLowerCase() === v || compLabel(k).toLowerCase() === v || compShort(k).toLowerCase() === v || k === v; });
+    return hit.length === 1 ? {k:hit[0]} : hit.length ? {why:'Two items match ' + v + '. Write the full name, as in the export: ' + hit.map(compName).join(' or ') + '.'} : {why:v + ' is not an item. Items come from the catalog.'}; }
+  function asmRead(text){
+    var t = C.csv.table(text), st = store(), R = RT(), res = {total:t.total, changes:[], added:[], same:[], bad:[]};
+    if(t.total && (!t.has('Code') || !t.has('Action'))){ res.total = 0; res.bad.push([1, 'The file needs a Code and an Action column. Export the assemblies and change that file.', '']); return res; }
+    var named = {}, acts = {}, fresh = {};
+    t.rows.forEach(function(row, j){
+      var g = t.getter(row), n = j + 2, code = g('Code'), nm = g('Assembly'), av = g('Action'), rv = g('Rate'), label = (nm || code || 'Row ' + n) + (av ? ' × ' + av : ''), bad = function(why){ res.bad.push([n, why, label]); };
+      var k = actOf(av); if(!av) return bad('No action. Every row needs one, like Replace or Repair.'); if(!k) return bad(av + ' is not one of the actions: ' + PRICED.map(an).join(', ') + '.');
+      var t0 = code ? byCode(st, code) : null;
+      if(code && !t0) return bad(code + ' is not an assembly code here. Leave Code empty to make a new assembly.');
+      if(!t0){
+        /* A new assembly: rows with the same name belong to it */
+        if(!nm) return bad('No Code and no Assembly name. A new assembly needs a name.');
+        var key = nm.toLowerCase();
+        if(st.things.some(function(x){ return x.name.toLowerCase() === key; })) return bad('There is already an assembly called ' + nm + '. Write its Code to change it.');
+        var fz = fresh[key];
+        if(!fz){ var it = itemOf(g('Item')); if(!it.k) return bad(it.why); fz = fresh[key] = {name:nm, comp:it.k, acts:{}, first:n}; }
+        if(fz.acts[k]) return bad('Row ' + fz.acts[k].n + ' has the same assembly and action. Only that row is used.');
+        var probe = {comp:fz.comp, kind:''};
+        if(rv && !R[rv]) return bad(rv + ' is not a rate code. Leave Rate empty to link one that fits, or copy a code from Rates.');
+        if(rv && !fits(probe, k, rv, R)) return bad('The rate ' + rv + ' does not fit ' + compShort(fz.comp).toLowerCase() + ' × ' + an(k) + ' (its item, unit or action differ).');
+        fz.acts[k] = {n:n, rate:rv};
+        res.added.push({n:n, name:nm, meta:'New assembly · ' + compLabel(fz.comp), line:an(k) + (rv ? ', rate ' + rv : ', a fitting rate is linked if there is one'), _new:key, _k:k, _comp:fz.comp, _rate:rv});
+        return;
+      }
+      var w = working(t0), meta = esc(t0.code) + ' · ' + compLabel(t0.comp), diff = [], ops = {};
+      var dr = queued(t0), note = dr && !t0.draft ? 'Replaces the draft already in the queue for ' + RI.esc(t0.name) + '.' : '';
+      if(acts[t0.code + '|' + k]) return bad('Row ' + acts[t0.code + '|' + k] + ' has the same assembly and action. Only that row is used.'); acts[t0.code + '|' + k] = n;
+      if(nm && !named[t0.code]){ named[t0.code] = n; if(nm !== w.name){ diff.push(['Name', esc(w.name), esc(nm)]); ops.name = nm; } }
+      var hasA = w.allowed.indexOf(k) > -1, cur = (w.cells[k] || {}).rate || '';
+      if(rv && !R[rv]) return bad(rv + ' is not a rate code. Copy a code from Rates, or leave Rate empty.');
+      if(rv && rv !== cur && !fits(w, k, rv, R)) return bad('The rate ' + rv + ' does not fit ' + esc(w.name) + ' × ' + an(k) + ' (its item, unit or action differ).');
+      if(!hasA){ res.added.push({n:n, name:w.name, meta:meta, line:'Adds the action ' + an(k) + (rv ? ', with the rate ' + rv : ''), note:note, _code:t0.code, _ops:Object.assign(ops, {act:k, rate:rv})}); return; }
+      if(rv && rv !== cur){ diff.push(['Rate for ' + an(k), cur || 'none', rv]); ops.act = k; ops.rate = rv; }
+      if(!diff.length){ res.same.push({n:n, name:w.name, meta:meta}); return; }
+      res.changes.push({n:n, name:w.name, meta:meta, diff:diff, note:note, _code:t0.code, _ops:ops});
+    });
+    return res;
+  }
+  var asmCodes = function(res){ var o = {}; res.changes.concat(res.added).forEach(function(x){ o[x._code || ('new:' + x._new)] = 1; }); return Object.keys(o); };
+  function asmCount(res){ return asmCodes(res).length; }
+  function asmSave(res, file){
+    var st = store(), R = RT(), why = 'Imported from ' + (file || 'a CSV file'), n = 0, by = (C.me() || {}).name || 'Sam';
+    var apply = function(w, ops, said){
+      if(ops.name){ w.name = ops.name; said.push('Name: ' + ops.name); }
+      if(ops.act && w.allowed.indexOf(ops.act) < 0){ w.allowed = PRICED.filter(function(k){ return k === ops.act || w.allowed.indexOf(k) > -1; }); said.push('Adds ' + an(ops.act)); }
+      if(ops.act){ var a = ops.rate ? {code:ops.rate} : (w.cells[ops.act] && w.cells[ops.act].rate ? null : autoRate(w, ops.act, R));
+        if(a && a.code){ w.cells[ops.act] = Object.assign({extras:[], inc:[], exc:[]}, w.cells[ops.act] || {}, {rate:a.code}); said.push(an(ops.act) + ' rate ' + a.code); } }
+    };
+    /* Changes to assemblies that are here, one draft (or one save) for each */
+    var by_ = {}; res.changes.concat(res.added).forEach(function(x){ if(x._code) (by_[x._code] = by_[x._code] || []).push(x._ops); });
+    Object.keys(by_).forEach(function(code){
+      var t0 = byCode(st, code); if(!t0) return; var said = [];
+      if(t0.draft){ by_[code].forEach(function(o){ apply(t0, o, said); }); t0.at = Date.now(); save(st);
+        var qd = queued(t0); if(qd) C.addDraft({area:'asmlib', ref:code, isNew:true, title:'New assembly ' + t0.name, summary:sumOf(t0), after:C.copy(t0), why:qd.why}); n++; return; }
+      var qd2 = queued(t0), w = C.copy(qd2 && qd2.after ? qd2.after : t0); by_[code].forEach(function(o){ apply(w, o, said); });
+      C.addDraft({area:'asmlib', ref:code, title:'Change ' + w.name + ', v' + (t0.v + 1), summary:said.join('. ') + '.', after:w, why:why}); n++;
+    });
+    /* New assemblies, in Set up as Add an assembly makes them */
+    var fresh = {}; res.added.forEach(function(x){ if(x._new){ var f0 = fresh[x._new] = fresh[x._new] || {name:x.name, comp:x._comp, acts:[], rate:{}}; f0.acts.push(x._k); if(x._rate) f0.rate[x._k] = x._rate; } });
+    Object.keys(fresh).forEach(function(key){
+      var f = fresh[key], c = f.comp; if(!c) return;
+      var base = 'A-' + compWT(c) + '-' + f.name.replace(/[^A-Za-z]/g, '').slice(0, 4).toUpperCase() + '-' + compUnit(c), code = base, i = 2; while(byCode(st, code)) code = base + '-' + i++;
+      var t = {comp:c, kind:'', allowed:PRICED.filter(function(k){ return f.acts.indexOf(k) > -1; }), cells:{}, prods:{}}, cells = {};
+      t.allowed.forEach(function(k){ var rr = f.rate[k], a = rr ? {code:rr} : autoRate(t, k, R); if(a.code) cells[k] = {rate:a.code, extras:[], inc:[], exc:[]}; });
+      st.things.push({code:code, name:f.name, comp:c, kind:'', qty:compUnit(c) === 'EA' ? '1 per ' + cs(c) : '1.0 × ' + cs(c) + ' ' + (compUnit(c) === 'LF' ? 'length' : 'area'), waste:0, owner:WT[compWT(c)] || 'Other',
+        draft:true, v:0, at:Date.now(), by:by, rooms:compRooms(c), desc:'', prods:autoProds(t), allowed:t.allowed, cells:cells, plans:autoPlans(t), src:why});
+      C.log('Assembly made', f.name + ' (' + code + ')', why, 'asmlib'); n++;
+    });
+    save(st); return n;
   }
   function csv(st){
     var R = RT(), q = function(v){ v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };

@@ -303,9 +303,15 @@ fieldset{border:0;padding:0;margin:0;min-width:0}
 .check{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;font-size:.92rem;align-items:start;cursor:pointer}
 .check input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--deep-forest)}
 .pw-wrap{position:relative}
-.pw-wrap .input{padding-right:76px}
+.pw-wrap .input{padding-right:52px}
 .pw-wrap button{position:absolute;right:4px;top:4px;height:40px;padding:0 12px;background:none;border:0;font-size:.85rem;font-weight:600;color:var(--accent);cursor:pointer;border-radius:var(--r-md)}
 .pw-wrap button:hover{background:var(--sunken)}
+/* The eye: a 44 px square, the icon in the middle (user, Dec 12) */
+.pw-wrap button.pw-eye{display:grid;place-items:center;width:44px;height:auto;top:2px;bottom:2px;right:2px;padding:0;color:var(--muted)}
+.pw-wrap button.pw-eye:hover{color:var(--text)}
+.pw-wrap button.pw-eye[aria-pressed="true"]{color:var(--accent)}
+.pw-wrap button.pw-eye:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pw-wrap button.pw-eye .i{width:20px;height:20px}
 .meter{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:2px}
 .meter i{height:3px;background:#E8DFD3;border-radius:2px;transition:background var(--base)}
 .meter[data-s="1"] i:nth-child(1){background:var(--warn)}

@@ -203,8 +203,9 @@
     var ds = C.drafts(), old = ds.filter(function(d){ return d.area === 'templates' && d.status === 'queued' && !(d.after && d.after.items); });
     if(old.length){ old.forEach(function(d){ d.status = 'discarded'; d.doneAt = Date.now(); d.doneBy = 'Prototype update'; d.note = 'Saved in an older template format'; }); C.set('drafts', ds); }
     view.innerHTML = C.page({kicker:'Rulebook', title:'Room templates', sub:'The standard contents of each room type, so nobody types the obvious. The photos confirm what is really there.',
-      actions:RI.v3 && C.csv ? '<button type="button" class="btn btn-secondary" id="rt-exp">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' + (canEdit ? '<button type="button" class="btn btn-secondary" id="rt-imp">' + RI.icon('upload', 'i-sm') + 'Import CSV</button>' : '') +
-        (C.me().sam ? '<button type="button" class="btn btn-primary" id="rt-new">' + RI.icon('plus', 'i-sm') + 'New room template</button>' : '') : '',
+      /* v3: each button needs its own permission (core.js): export, import, add */
+      actions:RI.v3 && C.csv ? (C.can('templates.export') ? '<button type="button" class="btn btn-secondary" id="rt-exp">' + RI.icon('download', 'i-sm') + 'Export CSV</button>' : '') + (C.can('templates.import') ? '<button type="button" class="btn btn-secondary" id="rt-imp">' + RI.icon('upload', 'i-sm') + 'Import CSV</button>' : '') +
+        (C.can('templates.add') ? '<button type="button" class="btn btn-primary" id="rt-new">' + RI.icon('plus', 'i-sm') + 'New room template</button>' : '') : '',
       body:'<div class="c-split rt-split' + (stepIn ? ' in' : '') + '" id="rt-split"><aside class="c-list" aria-label="Room types">' + C.search('rt-q', 'Find a room type', '') + '<div id="rt-list"></div></aside><section class="c-detail" id="rt-detail" aria-live="polite"></section></div>'});
     function list(){
       var v = q.toLowerCase();
