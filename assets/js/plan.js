@@ -71,7 +71,7 @@
       opts = opts || {};
       host.innerHTML = '<div class="plan-draw">' + svg() + '</div>' +
         '<div class="plan-chips">' + OFFPLAN.filter(function(o){ return !!roomByKey(o[0]); }).map(function(o){ return '<button type="button" class="plan-chip" data-room="' + o[0] + '"><span class="sw"></span><span><b>' + o[1] + '</b><small>' + ((roomByKey(o[0]) || {}).sub || o[2]) + '</small></span></button>'; }).join('') + '</div>' +
-        '<div class="plan-legend"><span><i class="lg lg-1"></i><i class="lg lg-2"></i><i class="lg lg-3"></i>Less to more work</span><span><i class="lg lg-h"></i>Holds an unverified line</span></div>';
+        '<div class="plan-legend"><span><i class="lg lg-1"></i><i class="lg lg-2"></i><i class="lg lg-3"></i>Less to more work</span>' + (RI.src().rooms.some(function(r){ return r.items.some(RI.isHeld); }) ? '<span><i class="lg lg-h"></i>Holds an unverified line</span>' : '') + '</div>';
       var drawEl = host.querySelector('.plan-draw');
       function pick(k){ if(opts.onSelect) opts.onSelect(k); }
       host.addEventListener('click', function(e){ var g = e.target.closest('[data-room]'); if(g) pick(g.getAttribute('data-room')); });

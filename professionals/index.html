@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Jost:wght@400;500&display=swap">
-<link rel="stylesheet" href="../assets/css/styles.css?v=67">
-<script defer src="../assets/js/data.js?v=149"></script>
-<script defer src="../assets/js/site.js?v=192"></script>
+<link rel="stylesheet" href="../assets/css/styles.css?v=80">
+<script defer src="../assets/js/data.js?v=152"></script>
+<script defer src="../assets/js/site.js?v=193"></script>
 </head>
 <body>
 <div id="site-head"></div>
@@ -56,7 +56,7 @@
   </section>
 
   <!-- What Pro includes, with the price beside it -->
-  <section class="offer" aria-labelledby="h-inc">
+  <section class="offer" id="plan" aria-labelledby="h-inc">
     <div class="wrap pp-inc">
       <div class="stack" style="gap:20px">
         <div class="sec-head" style="margin:0"><p class="label">What Pro includes</p><h2 id="h-inc">The same detailed report, for every property</h2></div>
@@ -78,12 +78,27 @@
           <li><span>Credits reset</span><b>Every month</b></li>
         </ul>
         <a class="btn btn-primary btn-block" data-cta="pro" href="../waitlist/?type=agent">Join the waitlist as a professional</a>
-        <a class="textlink pr-more" href="../pricing/#credits">How credits work</a>
+        <a class="textlink pr-more" href="#credits">How credits work</a>
       </aside>
     </div>
   </section>
 
-  <section>
+  <!-- How Pro credits work: the property credit rules, one line each -->
+  <section class="pr-credits" id="credits" aria-labelledby="h-credits">
+    <div class="wrap">
+      <div class="sec-head"><p class="label">Pro credits</p><h2 id="h-credits">One property, one credit</h2></div>
+      <ul class="pr-rules">
+        <li><span class="ic"><i data-i="house"></i></span><b>All three packages</b><span>One property includes Essential, Standard and Premium.</span></li>
+        <li><span class="ic"><i data-i="share"></i></span><b>Download and share freely</b><span>Downloading or sharing a report never uses a credit.</span></li>
+        <li><span class="ic"><i data-i="refresh"></i></span><b data-offer="corr-h">One free correction</b><span data-offer="corr-t">One correction to the same property is free: add photos or fix a size and it runs again.</span></li>
+        <li><span class="ic"><i data-i="clock"></i></span><b>Resets every month</b><span>Your <span data-offer="credits">10</span> credits reset each billing cycle.</span></li>
+        <li><span class="ic"><i data-i="plus"></i></span><b><span data-offer="extra">$10</span> for each extra property</b><span>Bought when you need one. Never charged automatically.</span></li>
+        <li><span class="ic"><i data-i="minus"></i></span><b>No unlimited plan</b><span>Every property analysis is counted.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="offer">
     <div class="wrap closing closing-media">
       <div class="cl-main">
         <div class="stack" style="gap:12px"><h2>Present detailed planning reports to your clients.</h2><p class="lede">Reports are planning estimates, not contractor quotes.</p></div>

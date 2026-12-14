@@ -523,6 +523,11 @@
 
   /* Lines that cannot be priced: shown apart, never as zero */
   RI.isHeld = function(it){ return it.state === 'unverified' || it.state === 'measure'; };
+  /* Home page (client, Dec 14): the sample house shows fully priced, no Partial and nothing left out of the total.
+     Every item is priced from its own Low and High. The sample presentation and the app keep the unpriced items. */
+  if(document.documentElement.getAttribute('data-page') === 'home') RI.SAMPLE.rooms.forEach(function(r){
+    r.items.forEach(function(it){ if(RI.isHeld(it)){ delete it.state; delete it.fix; it.ev = 'observed'; } });
+  });
   /* The estimate being shown: the sample house, unless the app sets RI.CURRENT to a user's house */
   RI.src = function(){ return RI.CURRENT || RI.SAMPLE; };
   /* Turning off an item also turns off the items that depend on it */
@@ -669,4 +674,251 @@
            ['Are the short stair runs priced?','Yes. Each run is counted per tread and priced with the flooring choice for that goal.'],
            ['Is the lower level counted as basement?','Only the part below grade. Above-grade and below-grade areas are always kept apart.']]}
   };
+  /* ---------- Store links (affiliate commerce brief v1.0, Dec 12, 2026; ?v=3 only, the signed SOW defers it: DEF-07) ----------
+     Where homeowners can buy a product of their estimate. RI picks the product; a store link only says where to buy it,
+     and never changes a price, a package, the scope or a published estimate. A link points at a library product (pid) or,
+     for a sample-house product that is not in the library, at its name (pname). Sample data: store IDs say EXAMPLE.
+     The console keeps its copy in con.storelinks (storelinks.js); the app reads it through RI.storeData(). */
+  RI.STORE_SEED = function(){
+    var day = 864e5, ago = function(n){ return new Date(Date.now() - n * day).toISOString().slice(0, 10); };
+    return {v:1,
+      stores:[
+        {id:'amz', name:'Amazon', mark:'a', logo:'assets/img/stores/amazon.png', priceFrom:'api', api:{on:true, name:'Amazon Creators API', synced:new Date(Date.now() - 12 * 6e4).toISOString()}, network:'Amazon Associates', track:'ri-20', idLabel:'ASIN', priceDays:1, check:'Every day', count:true, oos:'show', orders:'totals',
+         rate:'Up to 4% on home improvement (the program\'s fee table)', words:'As an Amazon Associate, RI earns from qualifying purchases.', approved:ago(22), on:true,
+         note:'Prices, photos and product text follow the Associates rules. RI keeps only the link, the ASIN and the price and stock from the API.',
+         hist:[[ago(3), 'Price time set to 1 day', 'Sam'], [ago(22), 'Store added, program approved', 'Sam']]},
+        {id:'hd', name:'The Home Depot', mark:'HD', logo:'assets/img/stores/home-depot.png', network:'impact.com', track:'IR-EXAMPLE-1234', idLabel:'Store SKU', priceDays:7, check:'Every day', count:true, oos:'hide', orders:'each',
+         rate:'Set in the impact.com contract', words:'', approved:ago(20), on:true,
+         note:'Turning a store off hides all its links at once. Nothing is deleted.',
+         hist:[[ago(2), 'Partner ID added', 'Sam'], [ago(20), 'Store added through impact.com', 'Sam']]}],
+      links:[
+        {id:'L1', pid:'p1390', store:'amz', sid:'B0EXAMPLE1', model:'SC-2410', price:449, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{mount:'Single-hole', conn:'3/8 in compression'}, shown:612, clicks:38},
+        {id:'L2', pid:'p1390', store:'hd', sid:'1002-EXAMPLE', model:'SC-2418', price:429, checked:ago(0), stock:'in', elig:'yes', on:false, fit:{mount:'3-hole, 8 in widespread', conn:'3/8 in compression'}, shown:0, clicks:0},
+        {id:'L3', pname:'Undermount sink, chrome faucet', item:'Sink and faucet', store:'amz', sid:'B0EXAMPLE2', model:'SC-3010', price:529, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{base:'30 in sink base', conn:'3/8 in compression'}, shown:701, clicks:44},
+        {id:'L4', pname:'Undermount sink, chrome faucet', item:'Sink and faucet', store:'hd', sid:'1004-EXAMPLE', model:'SC-3010', price:549, checked:ago(9), stock:'in', elig:'yes', on:true, fit:{base:'30 in sink base', conn:'3/8 in compression'}, shown:488, clicks:21},
+        {id:'L5', pid:'p1106', store:'amz', sid:'B0EXAMPLE3', model:'SC-3020', price:779, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{base:'30 in sink base', conn:'3/8 in compression'}, shown:402, clicks:19},
+        {id:'L6', pname:'4 in LED recessed', item:'Ceiling light', store:'hd', sid:'1011-EXAMPLE', model:'SC-0400', price:29, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{mount:'Recessed can, 4 in'}, shown:310, clicks:12},
+        {id:'L7', pname:'4 in LED recessed', item:'Ceiling light', store:'amz', sid:'B0EXAMPLE4', model:'SC-0400', price:27, checked:ago(0), stock:'out', elig:'yes', on:true, fit:{mount:'Recessed can, 4 in'}, shown:280, clicks:4},
+        {id:'L8', pid:'p1311', store:'amz', sid:'B0EXAMPLE5', model:'SC-3302', price:229, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{base:'33 in sink base', conn:'3/8 in compression'}, shown:240, clicks:9},
+        {id:'L9', pid:'p1311', store:'hd', sid:'1005-EXAMPLE', model:'SC-3302', price:null, checked:ago(8), stock:'unknown', elig:'yes', on:true, broken:ago(1), fit:{base:'33 in sink base', conn:'3/8 in compression'}, shown:120, clicks:6},
+        {id:'L10', pid:'p1383', store:'amz', sid:'B0EXAMPLE6', model:'SC-1280-R', price:309, checked:ago(0), stock:'in', elig:'yes', on:false, fit:{rough:'12 in', bowl:'Elongated', flush:'1.28 gpf'}, shown:0, clicks:0},
+        {id:'L11', pid:'p1329', store:'hd', sid:'1012-EXAMPLE', model:'SC-0950', price:89, checked:ago(2), stock:'in', elig:'yes', on:false, offBy:'Sam', fit:{mount:'Standard ceiling box'}, shown:310, clicks:12},
+        {id:'L12', pid:'p1329', store:'amz', sid:'B0EXAMPLE8', model:'SC-0950', price:92, checked:ago(0), stock:'in', elig:'no', on:false, fit:{mount:'Standard ceiling box'}, shown:0, clicks:0},
+        {id:'L13', pid:'p1113', store:'hd', sid:'1013-EXAMPLE', model:'SC-0410', price:46, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{mount:'Recessed can, 4 in'}, shown:260, clicks:8},
+        {id:'L14', pid:'p1113', store:'amz', sid:'B0EXAMPLE11', model:'SC-0410', price:44, checked:ago(0), stock:'out', elig:'yes', on:true, fit:{mount:'Recessed can, 4 in'}, shown:190, clicks:3},
+        /* More sample links (user, Dec 14), so most job lines in Rooms show Where to buy. New: no clicks yet */
+        {id:'L15', pname:'Painted shaker, stock', item:'Cabinets', store:'hd', sid:'1020-EXAMPLE', price:189, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L16', pname:'Painted shaker, soft close', item:'Cabinets', store:'hd', sid:'1021-EXAMPLE', price:249, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L17', pname:'Satin nickel pull, 4 in', item:'Cabinets', store:'amz', sid:'B0EXAMPLE20', price:3.49, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L18', pname:'Satin nickel pull, 4 in', item:'Cabinets', store:'hd', sid:'1022-EXAMPLE', price:3.98, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L19', pname:'Satin brass pull, 5 in', item:'Cabinets', store:'amz', sid:'B0EXAMPLE21', price:4.99, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L20', pname:'Glazed tile, machine-made', item:'Backsplash', store:'hd', sid:'1023-EXAMPLE', price:4.98, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L21', pname:'Handmade-look glazed tile', item:'Backsplash', store:'hd', sid:'1024-EXAMPLE', price:9.98, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L22', pname:'3 by 6 in ceramic, white', item:'Backsplash', store:'hd', sid:'1025-EXAMPLE', price:2.48, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L23', pname:'3 by 6 in ceramic, white', item:'Backsplash', store:'amz', sid:'B0EXAMPLE22', price:3.19, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L24', pname:'3 by 6 in ceramic', item:'Backsplash', store:'hd', sid:'1026-EXAMPLE', price:2.98, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L25', pname:'12 by 24 in porcelain, matte', item:'Floor', store:'hd', sid:'1027-EXAMPLE', price:3.29, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L26', pname:'12 by 24 in porcelain', item:'Floor', store:'hd', sid:'1028-EXAMPLE', price:3.79, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L27', pname:'Oak-look LVP, 6 in plank', item:'Floor', store:'hd', sid:'1029-EXAMPLE', price:2.79, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L28', pname:'Oak-look LVP, 7 in plank', item:'Floor', store:'hd', sid:'1030-EXAMPLE', price:3.49, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L29', pname:'Engineered oak, 5 in', item:'Floor', store:'hd', sid:'1031-EXAMPLE', price:5.49, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L30', pname:'Waterproof LVP, foam underlay', item:'Floor', store:'hd', sid:'1032-EXAMPLE', price:3.19, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L31', pname:'Undermount sink, matte faucet', item:'Sink and faucet', store:'amz', sid:'B0EXAMPLE23', price:589, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L32', pname:'Undermount sink, matte faucet', item:'Sink and faucet', store:'hd', sid:'1033-EXAMPLE', price:569, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L33', pname:'Stainless sink, drop-in, pull-down faucet', item:'Sink and faucet', store:'hd', sid:'1034-EXAMPLE', price:239, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L34', pname:'Stainless sink, pull-down faucet', item:'Sink and faucet', store:'hd', sid:'1035-EXAMPLE', price:279, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L35', pname:'Stainless sink, pull-down faucet', item:'Sink and faucet', store:'amz', sid:'B0EXAMPLE24', price:299, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L36', pname:'4 in LED recessed, dimmer', item:'Ceiling light', store:'hd', sid:'1036-EXAMPLE', price:32, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L37', pname:'LED flush mount', item:'Ceiling light', store:'amz', sid:'B0EXAMPLE25', price:39, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L38', pname:'LED flush mount', item:'Ceiling light', store:'hd', sid:'1037-EXAMPLE', price:36, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L39', pname:'LED flush mount, basic', item:'Ceiling light', store:'hd', sid:'1038-EXAMPLE', price:19.97, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L40', pname:'Eggshell paint, contractor grade', item:'Wall paint', store:'hd', sid:'1039-EXAMPLE', price:28.98, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L41', pname:'Low-VOC eggshell', item:'Wall paint', store:'hd', sid:'1040-EXAMPLE', price:42.98, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L42', pname:'Low-VOC eggshell, standard ceilings', item:'Wall paint', store:'hd', sid:'1041-EXAMPLE', price:46.98, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L43', pname:'Low-VOC eggshell, flat ceilings', item:'Wall paint', store:'hd', sid:'1042-EXAMPLE', price:48.98, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L44', pname:'Hollow-core shaker slab', item:'Interior doors', store:'hd', sid:'1043-EXAMPLE', price:79, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L45', pname:'Solid-core flat slab', item:'Interior doors', store:'hd', sid:'1044-EXAMPLE', price:159, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L46', pname:'Solid-core shaker slab', item:'Interior doors', store:'hd', sid:'1045-EXAMPLE', price:189, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L47', pname:'LED fixtures, standard', item:'Light fixtures', store:'amz', sid:'B0EXAMPLE26', price:59, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L48', pname:'LED fixtures, standard', item:'Light fixtures', store:'hd', sid:'1046-EXAMPLE', price:54, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L49', pname:'Designer LED fixtures, dimmers', item:'Light fixtures', store:'amz', sid:'B0EXAMPLE27', price:129, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L50', pname:'1.28 gpf elongated', item:'Toilet', store:'hd', sid:'1047-EXAMPLE', price:199, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L51', pname:'Comfort height', item:'Toilet', store:'amz', sid:'B0EXAMPLE28', price:289, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L52', pname:'Comfort height', item:'Toilet', store:'hd', sid:'1048-EXAMPLE', price:279, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L53', pname:'Comfort height, soft close', item:'Toilet', store:'hd', sid:'1049-EXAMPLE', price:329, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L54', pname:'30 in vanity with top', item:'Vanity', store:'hd', sid:'1050-EXAMPLE', price:449, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L55', pname:'30 in furniture vanity, laminate top', item:'Vanity', store:'amz', sid:'B0EXAMPLE29', price:549, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L56', pname:'30 in furniture vanity, quartz top', item:'Vanity', store:'amz', sid:'B0EXAMPLE30', price:799, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L57', pname:'30 in furniture vanity, quartz top', item:'Vanity', store:'hd', sid:'1051-EXAMPLE', price:769, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L58', pname:'24 in vanity with top', item:'Vanity and faucet', store:'hd', sid:'1052-EXAMPLE', price:329, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L59', pname:'Primed MDF, 3.25 in', item:'Baseboard', store:'hd', sid:'1053-EXAMPLE', price:1.12, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L60', pname:'Primed MDF, 5.25 in', item:'Baseboard', store:'hd', sid:'1054-EXAMPLE', price:1.78, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L61', pname:'Primed pine, 5.25 in', item:'Baseboard', store:'hd', sid:'1055-EXAMPLE', price:2.48, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L62', pname:'Steel six-panel, prehung', item:'Front door', store:'hd', sid:'1056-EXAMPLE', price:289, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L63', pname:'Fiberglass, no sidelight', item:'Front door', store:'hd', sid:'1057-EXAMPLE', price:499, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L64', pname:'Fiberglass, one sidelight', item:'Front door', store:'hd', sid:'1058-EXAMPLE', price:899, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L65', pname:'Single-handle faucet, basic', item:'Sink and faucet', store:'hd', sid:'1070-EXAMPLE', price:59, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L66', pname:'Single-handle faucet, basic', item:'Sink and faucet', store:'amz', sid:'B0EXAMPLE70', price:64, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L67', pname:'Single-handle faucet', item:'Sink and faucet', store:'hd', sid:'1071-EXAMPLE', price:89, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L68', pname:'Sheet vinyl, basic', item:'Floor', store:'hd', sid:'1072-EXAMPLE', price:0.89, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L69', pname:'Sheet vinyl', item:'Floor', store:'hd', sid:'1073-EXAMPLE', price:1.29, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        /* Every product the presentation shows gets at least one link (user, Dec 14) */
+        {id:'L70', pname:'Laminate, standard edge', item:'Countertop', store:'hd', sid:'1080-EXAMPLE', price:18, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L71', pname:'Stone-look laminate, square edge', item:'Countertop', store:'hd', sid:'1081-EXAMPLE', price:28, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L72', pname:'Quartz, builder grade', item:'Countertop', store:'hd', sid:'1082-EXAMPLE', price:52, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L73', pname:'Quartz, eased edge', item:'Countertop', store:'hd', sid:'1083-EXAMPLE', price:68, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L74', pid:'p1324', item:'Floor', store:'hd', sid:'1084-EXAMPLE', price:7.8, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L75', pid:'p1324', item:'Floor', store:'amz', sid:'B0EXAMPLE80', price:8.27, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L76', pname:'Primed pine, 3.25 in', item:'Baseboard', store:'hd', sid:'1085-EXAMPLE', price:1.4, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L77', pname:'Hollow-core flat slab', item:'Interior doors', store:'hd', sid:'1086-EXAMPLE', price:70, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L78', pname:'LED flush mount and pendants', item:'Light fixtures', store:'hd', sid:'1087-EXAMPLE', price:140, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L79', pname:'LED flush mount and pendants', item:'Light fixtures', store:'amz', sid:'B0EXAMPLE81', price:148.4, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L80', pname:'Hollow bifold, flat panel', item:'Closet doors', store:'hd', sid:'1088-EXAMPLE', price:95, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L81', pname:'Shaker bifold', item:'Closet doors', store:'hd', sid:'1089-EXAMPLE', price:160, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L82', pname:'Solid-core flat panel', item:'Closet doors', store:'hd', sid:'1090-EXAMPLE', price:210, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L83', pname:'Solid-core shaker', item:'Closet doors', store:'hd', sid:'1091-EXAMPLE', price:290, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L84', pname:'Steel tub, 4 by 12 in tile', item:'Tub and surround', store:'hd', sid:'1092-EXAMPLE', price:360, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L85', pname:'Steel tub, 3 by 6 in tile', item:'Tub and surround', store:'hd', sid:'1093-EXAMPLE', price:480, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L86', pname:'Soaking tub, ceramic tile', item:'Tub and surround', store:'hd', sid:'1094-EXAMPLE', price:1100, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L87', pname:'Soaking tub, large-format tile', item:'Tub and surround', store:'hd', sid:'1095-EXAMPLE', price:1450, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L88', pname:'30 in vanity, cultured marble top', item:'Vanity', store:'hd', sid:'1096-EXAMPLE', price:390, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L89', pname:'30 in vanity, cultured marble top', item:'Vanity', store:'amz', sid:'B0EXAMPLE82', price:413.4, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L90', pname:'1.28 gpf round', item:'Toilet', store:'hd', sid:'1097-EXAMPLE', price:190, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L91', pname:'1.28 gpf round', item:'Toilet', store:'amz', sid:'B0EXAMPLE83', price:201.4, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L92', pname:'24 in vanity, cultured marble top', item:'Vanity and faucet', store:'hd', sid:'1098-EXAMPLE', price:290, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L93', pname:'24 in vanity, cultured marble top', item:'Vanity and faucet', store:'amz', sid:'B0EXAMPLE84', price:307.4, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L94', pname:'24 in wall-hung vanity, laminate', item:'Vanity and faucet', store:'hd', sid:'1099-EXAMPLE', price:560, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L95', pname:'24 in wall-hung vanity, laminate', item:'Vanity and faucet', store:'amz', sid:'B0EXAMPLE85', price:593.6, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L96', pname:'24 in wall-hung vanity', item:'Vanity and faucet', store:'hd', sid:'10100-EXAMPLE', price:760, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L97', pname:'24 in wall-hung vanity', item:'Vanity and faucet', store:'amz', sid:'B0EXAMPLE86', price:805.6, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L98', pname:'Waterproof LVP, 6 in', item:'Floor', store:'hd', sid:'10101-EXAMPLE', price:2.4, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L99', pname:'Waterproof LVP, 6 in', item:'Floor', store:'amz', sid:'B0EXAMPLE87', price:2.54, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L100', pname:'Waterproof LVP', item:'Floor', store:'hd', sid:'10102-EXAMPLE', price:3.2, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L101', pname:'Waterproof LVP', item:'Floor', store:'amz', sid:'B0EXAMPLE88', price:3.39, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L102', pname:'Waterproof LVP, acoustic underlay', item:'Floor', store:'hd', sid:'10103-EXAMPLE', price:4.6, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L103', pname:'Waterproof LVP, acoustic underlay', item:'Floor', store:'amz', sid:'B0EXAMPLE89', price:4.88, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L104', pid:'p1394', item:'Walls', store:'hd', sid:'10104-EXAMPLE', price:13, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L105', pname:'1/2 in drywall, eggshell paint', item:'Walls', store:'hd', sid:'10105-EXAMPLE', price:16, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L106', pname:'Insulated drywall, flat paint', item:'Walls', store:'hd', sid:'10106-EXAMPLE', price:20, checked:ago(2), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L107', pname:'Insulated drywall, eggshell paint', item:'Walls', store:'hd', sid:'10107-EXAMPLE', price:24, checked:ago(3), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1},
+        {id:'L108', pname:'Steel six-panel, slab', item:'Front door', store:'hd', sid:'10108-EXAMPLE', price:300, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{}, shown:0, clicks:0, more:1}],
+      match:[
+        {id:'M1', store:'hd', title:'Single-handle pull-down kitchen faucet with drop-in stainless sink', sid:'1006-EXAMPLE', model:'SC-3302', price:239, from:'store-links-dec.csv'},
+        {id:'M2', store:'amz', title:'Elongated comfort-height toilet, 1.28 gpf, right-hand lever', sid:'B0EXAMPLE9', model:'SC-1281', price:315, from:'store-links-dec.csv'},
+        {id:'M3', store:'amz', title:'Matte black wall-mount pot filler faucet', sid:'B0EXAMPLE10', model:'SC-7710', price:189, from:'store-links-dec.csv'}],
+      /* Product specs (proposed library fields: needs Sam) and what each job needs, for the fit check */
+      specs:{
+        p1390:{model:'SC-2410', mount:'Single-hole', conn:'3/8 in compression', width:'24 in', finish:'Chrome'},
+        'Undermount sink, chrome faucet':{model:'SC-3010', base:'30 in sink base', conn:'3/8 in compression', faucet:'Pull-down', finish:'Chrome'},
+        p1106:{model:'SC-3020', base:'30 in sink base', conn:'3/8 in compression', faucet:'Pull-down', finish:'Matte black'},
+        '4 in LED recessed':{model:'SC-0400', mount:'Recessed can, 4 in', dim:'Not dimmable', rating:'IC rated'},
+        p1113:{model:'SC-0410', mount:'Recessed can, 4 in', dim:'Dimmable', rating:'IC rated'},
+        p1311:{model:'SC-3302', base:'33 in sink base', conn:'3/8 in compression', size:'33 x 22 in'},
+        p1383:{model:'SC-1280', rough:'12 in', bowl:'Elongated', flush:'1.28 gpf', height:'17 in'},
+        p1329:{model:'SC-0950', mount:'Standard ceiling box', size:'13 in round', volt:'120 V'}},
+      needs:{
+        'Vanity and faucet':{job:'Replace vanity and faucet', code:'A-BA-VAN-EA', list:[['mount', 'Faucet mounting', ['Single-hole', '4 in centerset']], ['conn', 'Water connection', ['3/8 in compression']]]},
+        'Sink and faucet':{job:'Replace kitchen sink and faucet', code:'A-KI-SNK-EA', list:[['base', 'Sink base', ['30 in sink base', '33 in sink base', '36 in sink base']], ['conn', 'Water connection', ['3/8 in compression']]]},
+        'Toilet':{job:'Replace toilet', code:'A-BA-TOI-EA', list:[['rough', 'Rough-in', ['12 in']], ['bowl', 'Bowl', ['Elongated', 'Round']], ['flush', 'Flush', ['1.28 gpf', '1.1 gpf', '1.0 gpf']]]},
+        'Ceiling light':{job:'Replace ceiling light', code:'A-EL-LIT-EA', list:[['mount', 'Mounting', ['Standard ceiling box', 'Recessed can, 4 in']]]}},
+      disc:{text:'We may earn a commission when you buy through these links. It never changes your estimate, and you never have to buy through them.', atEnd:true, leave:true, cookie:true,
+        hist:[[ago(1), 'Wording changed: added "you never have to buy through them"', 'Sam'], [ago(4), 'Disclosure first saved', 'Sam']]},
+      report:{last:{amz:ago(1), hd:ago(2)}, comm:{amz:{orders:27, pending:142.3, approved:388.1, rejected:12.4, paid:296}, hd:{orders:9, pending:44, approved:96.5, rejected:0, paid:120}},
+        payouts:[{date:ago(12), store:'amz', got:296, due:296}, {date:ago(14), store:'hd', got:107.6, due:120}]},
+      campaigns:[['ri-pres-change', 'Change product panel'], ['ri-pres-products', 'Products tab'], ['ri-pres-rooms', 'Job line in Rooms']]};
+  };
+  RI.storeData = function(){ var d = RI.store && RI.store.get('con.storelinks', null); if(!(d && d.v)) return RI.STORE_SEED();
+    /* sample links added Dec 14 (more:1): add the ones this browser does not have yet, once */
+    if(d.more1214 !== 3){ var have = {}; d.links.forEach(function(l){ have[l.id] = 1; }); RI.STORE_SEED().links.forEach(function(l){ if(l.more && !have[l.id]) d.links.push(l); }); d.more1214 = 3; RI.store.set('con.storelinks', d); }
+    /* dummy API (prototype only): a connected store's prices refresh once an hour, as a real sync would */
+    var ch = false; d.stores.forEach(function(st){ if(RI.storeApiSync(d, st, false)) ch = true;
+      if(RI.storeApiOnly(st) && st.note && st.note.indexOf('the price you enter') > -1){ st.note = st.note.replace('the price you enter', 'the price and stock from the API'); ch = true; } }); if(ch) RI.store.set('con.storelinks', d); return d; };
+  /* Store logo (Dec 14): a file path from the site root, or an uploaded picture (data URL). A store saved before logos
+     existed takes the sample logo for its ID; logo '' means removed, so the letters show */
+  RI.storeLogo = function(st){ if(!st) return ''; var l = st.logo;
+    if(l === undefined){ var sd = RI.STORE_SEED().stores.filter(function(x){ return x.id === st.id; })[0]; l = sd ? sd.logo : ''; }
+    if(!l) return ''; return /^(data:|https?:|\/)/.test(l) ? l : (document.documentElement.getAttribute('data-root') || '') + l; };
+  RI.storeMark = function(st, sm){ var src = RI.storeLogo(st);
+    return '<span class="sl-mark' + (sm ? ' sm' : '') + (src ? ' has-logo' : '') + '" aria-hidden="true">' + (src ? '<img src="' + RI.esc(src) + '" alt="">' : RI.esc(st ? st.mark : '?')) + '</span>'; };
+  RI.storeById = function(d, id){ return d.stores.filter(function(s){ return s.id === id; })[0] || null; };
+  /* The product a link (or a line's product) stands for: library product by id, or a sample-house product by name */
+  RI.storeKey = function(l){ return l.pid || l.pname; };
+  RI.storeProduct = function(key){
+    var lib = RI.libraryProducts(), p = lib.filter(function(x){ return x.id === key; })[0];
+    return p ? {key:p.id, id:p.id, name:p.name, item:p.item, tier:p.tier, price:p.price, per:p.per, img:p.img, lib:true} : null;
+  };
+  RI.storeKeyForName = function(name){
+    var lib = RI.libraryProducts().filter(function(x){ return x.name === name; })[0];
+    return lib ? lib.id : name;
+  };
+  /* Fit check: every need of the job against the store page; then the model against the product */
+  RI.storeFit = function(d, l, item){
+    var sp = d.specs[RI.storeKey(l)] || {}, nd = d.needs[item] || null, fails = [], rows = [];
+    if(nd) nd.list.forEach(function(n){ var v = (l.fit || {})[n[0]] || '', ok = !v || n[2].some(function(a){ return a.toLowerCase() === v.toLowerCase(); });
+      rows.push({key:n[0], label:n[1], need:n[2].join(' or '), product:sp[n[0]] || '', store:v, ok:ok, empty:!v}); if(!ok) fails.push(n[1]); });
+    var modelOk = !l.model || !sp.model || String(l.model).toUpperCase() === String(sp.model).toUpperCase();
+    return {rows:rows, fails:fails, modelOk:modelOk, productModel:sp.model || '', job:nd ? nd.job : '', code:nd ? nd.code : ''};
+  };
+  /* A link's state, in the order a problem wins: store off, does not fit, not eligible, link broken, model to check, off,
+     then live (an old price only hides the price) */
+  /* Price and stock from the store's API only (Dec 14, brief §3 and §9): Amazon allows only prices and stock that come
+     from its own API. It is not connected yet, so nothing is typed, no price shows and stock is not known. A store saved
+     before this existed counts as API-only when it is Amazon */
+  RI.storeApiOnly = function(st){ return !!st && (st.priceFrom ? st.priceFrom === 'api' : st.id === 'amz'); };
+  /* DUMMY API CONNECTION (Dec 14, prototype only, so the demo can show prices that come from Amazon's API). No real call
+     is made: a sync stamps the time on the store's links and gives a new link a made-up price from its ASIN */
+  RI.storeApi = function(st){ if(!RI.storeApiOnly(st)) return null; if(st.api !== undefined) return st.api;
+    var sd = RI.STORE_SEED().stores.filter(function(x){ return x.id === st.id; })[0]; return sd && sd.api ? sd.api : null; };
+  RI.storeApiLive = function(st){ var a = RI.storeApi(st); return !!(a && a.on); };
+  RI.storeApiPrice = function(sid){ var h = 0; String(sid || '').split('').forEach(function(c){ h = (h * 31 + c.charCodeAt(0)) % 100000; }); return 39 + (h % 460); };
+  RI.storeApiSync = function(d, st, force){
+    if(!RI.storeApiLive(st)) return 0; var api = st.api = st.api || JSON.parse(JSON.stringify(RI.storeApi(st)));
+    if(!force && api.synced && Date.now() - Date.parse(api.synced) < 36e5) return 0;
+    var now = new Date().toISOString(), n = 0;
+    d.links.forEach(function(l){ if(l.store !== st.id || !l.sid) return; if(l.price == null) l.price = RI.storeApiPrice(l.sid); if(!l.stock || l.stock === 'unknown') l.stock = 'in'; l.checked = now; n++; });
+    api.synced = now; api.count = n; return n || 1; };
+  /* The approved affiliate link staff paste (brief §3, §10): it must carry the store's tracking ID and open the same product */
+  RI.storeAffCheck = function(link, st, sid){
+    link = String(link || '').trim(); if(!link) return {ok:false, empty:true, msg:'Paste the approved link from ' + (st ? st.network : 'the network') + '.'};
+    if(!/^https?:\/\/[^\s]+$/i.test(link)) return {ok:false, msg:'Paste the whole link. It starts with https://'};
+    var dec = link; try { dec = decodeURIComponent(link); } catch(e){}
+    var low = dec.toLowerCase(), tr = String(st && st.track || '').toLowerCase(), word = st && st.id === 'amz' ? 'tag' : 'partner ID';
+    if(st && st.id === 'amz' && !/amazon\.|amzn\.to/i.test(dec)) return {ok:false, msg:'This is not an Amazon link.'};
+    if(st && st.id === 'hd' && !/homedepot\.|\.sjv\.io/i.test(dec)) return {ok:false, msg:'This is not a Home Depot or impact.com link.'};
+    if(tr && (st.id === 'amz' ? low.indexOf('tag=' + tr) < 0 : low.indexOf(tr) < 0)) return {ok:false, msg:'This link does not carry RI\'s ' + word + ' ' + st.track + '. A sale through it would not count for RI. Copy the link again while signed in to RI\'s account.'};
+    if(sid && !/amzn\.to/i.test(dec) && low.indexOf(String(sid).toLowerCase()) < 0) return {ok:false, msg:'This link opens a different product: it does not have ' + (st ? st.idLabel : 'the store ID') + ' ' + sid + '.'};
+    return {ok:true, msg:'Carries RI\'s ' + word + ' ' + (st ? st.track : '') + (sid ? ' and opens ' + (st ? st.idLabel : 'store ID') + ' ' + sid + ', the same product as above.' : '.')};
+  };
+  RI.storeState = function(d, l, item){
+    var st = RI.storeById(d, l.store), f = RI.storeFit(d, l, item), age = l.checked ? Math.floor((Date.now() - Date.parse(l.checked)) / 864e5) : 99;
+    var api = RI.storeApiOnly(st) && !RI.storeApiLive(st), stale = st && !api && l.price != null && age >= st.priceDays;
+    var s = !st || !st.on ? 'storeoff' : f.fails.length ? 'nofit' : l.elig === 'no' ? 'inelig' : l.broken ? 'broken' : (!f.modelOk && !l.confirmed) ? 'match' : !l.on ? 'off' : stale ? 'stale' : 'live';
+    return {s:s, age:age, stale:!!stale, fit:f, store:st, out:!api && l.stock === 'out', api:api};
+  };
+  RI.storeAgeText = function(age){ return age <= 0 ? 'checked today' : age === 1 ? 'checked yesterday' : 'checked ' + age + ' days ago'; };
+  /* What a homeowner may see for a product: live links of stores that are on; out of stock follows the store's rule;
+     a price older than the store's limit is not shown */
+  RI.storeOffers = function(name, item){
+    var d = RI.storeData(), key = RI.storeKeyForName(name), out = [];
+    d.links.forEach(function(l){ if(RI.storeKey(l) !== key && l.pname !== name) return; var x = RI.storeState(d, l, item || l.item || (RI.storeProduct(key) || {}).item);
+      if(x.s !== 'live' && x.s !== 'stale') return;
+      if(x.out && x.store.oos === 'hide') return;
+      out.push({link:l, store:x.store, price:x.api || x.stale || l.price == null ? null : l.price, age:x.age, ageText:RI.storeAgeText(x.age), out:x.out, fit:x.fit}); });
+    return {offers:out, key:key, specs:d.specs[key] || null, need:d.needs[item] || null, disc:d.disc, words:d.stores.filter(function(s){ return s.on && s.words && out.some(function(o){ return o.store.id === s.id; }); }).map(function(s){ return s.words; })};
+  };
+  /* The link a homeowner opens: the product page with the store's tracking ID and the campaign (place) it was clicked */
+  RI.storeUrl = function(l, st, camp){
+    /* the pasted approved link, plus the place it was clicked (Amazon ascsubtag, impact.com subId1). Never who clicked */
+    if(l.aff){ var k = st.id === 'amz' ? 'ascsubtag' : st.id === 'hd' ? 'subId1' : '';
+      return k && camp && l.aff.indexOf(k + '=') < 0 ? l.aff + (l.aff.indexOf('?') < 0 ? '?' : '&') + k + '=' + encodeURIComponent(camp) : l.aff; }
+    if(st.id === 'amz') return 'https://www.amazon.com/dp/' + l.sid + '?tag=' + encodeURIComponent(st.track) + (camp ? '&ascsubtag=' + camp : '');
+    if(st.id === 'hd') return 'https://homedepot.sjv.io/c/' + encodeURIComponent(st.track) + '?u=' + encodeURIComponent('https://www.homedepot.com/p/' + l.sid) + (camp ? '&subId1=' + camp : '');
+    return l.url || '#';
+  };
+  /* A click records the product, the store, its ID, the place and the time. Never a name, an email, an address or the house */
+  RI.storeClick = function(l, camp){
+    if(!RI.store) return; var c = RI.store.get('con.storeclicks', []) || [];
+    c.push({link:l.id, key:RI.storeKey(l), store:l.store, sid:l.sid, camp:camp || '', at:Date.now()}); RI.store.set('con.storeclicks', c.slice(-500));
+  };
+
 })();

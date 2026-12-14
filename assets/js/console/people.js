@@ -151,7 +151,8 @@
     'pricing.edit':'Edit products and rates', 'content.edit':'Edit guidance and documents', 'blog.edit':'Write and publish blog articles', 'accuracy.manage':'Label photos for accuracy', 'backtests.run':'Run back-tests',
     'users.view':'See users and the waitlist', 'contacts.export':'Read feedback, export contacts', 'funnel.view':'See the funnel', 'audit.view':'Read the audit log', 'jobs.view':'See failed jobs',
     'templates.add':'Add room templates', 'templates.export':'Export room templates', 'templates.import':'Import room templates', 'rates.export':'Export rates', 'rates.import':'Import rates', 'assemblies.export':'Export assemblies', 'assemblies.import':'Import assemblies',
-    'products.export':'Export products', 'products.import':'Import products'};
+    'products.export':'Export products', 'products.import':'Import products',
+    'storelinks.view':'See store links', 'storelinks.edit':'Change store links', 'storelinks.money':'See commissions'};
   /* Only the permissions this version has (a role saved in v3 can carry v3 ones; main leaves them out) */
   var known = function(p){ return C.PERMS.some(function(q){ return q[0] === p; }); };
   var SAM_ONLY = ['Publish or discard a draft', 'Invite staff and set permissions', 'Invite contacts to the trial', 'Disable an account'];
@@ -494,6 +495,8 @@
   /* Files in and out: products in every version (Dec 12); in v3 also new room templates, rates and assemblies */
   AREAS.splice(2, 0, RI.v3 ? ['Files and new templates', 'upload', ['products.export', 'products.import', 'templates.add', 'templates.export', 'templates.import', 'rates.export', 'rates.import', 'assemblies.export', 'assemblies.import']]
     : ['Files', 'upload', ['products.export', 'products.import']]);
+  /* v3: Shopping, the store links (affiliate commerce, Dec 12) */
+  if(RI.v3) AREAS.splice(3, 0, ['Shopping', 'tag', ['storelinks.view', 'storelinks.edit', 'storelinks.money']]);
   var DESC = {}; C.PERMS.forEach(function(p){ DESC[p[0]] = p[1]; });
   /* A permission group opens and closes (user, Dec 12): the first two open, the rest closed with their count showing,
      so the list stays short. The header is one button; its count says how many are ticked inside */
