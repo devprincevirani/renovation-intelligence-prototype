@@ -116,9 +116,53 @@
     /* What this buys (Sam, meeting of Nov 2026): the room's range broken into the things it pays for, each with
        its product, the kind of work and its own range, biggest first. Kept parts fold away; held lines stay out of the sum. */
     var end = h.end === 'hi' ? 'hi' : 'lo'; /* Low or High: the end of each line shown, with its own product */
+    /* ---------- Store links (?v=3, affiliate commerce brief, Dec 12): where to buy the product a line already has.
+       Only where a product is chosen; a store price is for the product alone and never changes the estimate ---------- */
+    var SL = !!(RI.v3 && RI.storeOffers);
+    var EXT = '<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5L11 13"/><path d="M17 14v4.5a1 1 0 01-1 1H5.5a1 1 0 01-1-1V8a1 1 0 011-1H10"/></svg>';
+    var BAG = '<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14l-1.2 11a1.5 1.5 0 01-1.5 1.3H7.7a1.5 1.5 0 01-1.5-1.3z"/><path d="M9 7.5V6a3 3 0 016 0v1.5"/></svg>';
+    var STO = '<svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5L5.5 4.5h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0 2.7 2.7 0 005.3 0"/><path d="M5.5 11.5v8h13v-8"/></svg>';
+    function slMark(st, sm){ return RI.storeMark(st, sm); }
+    function slOffers(name, it){ return SL && name ? RI.storeOffers(name, RI.ITEM_LIBRARY[it.id]) : {offers:[]}; }
+    function slA(o, camp, inner, cls){ return '<a class="' + cls + '" href="' + RI.esc(RI.storeUrl(o.link, o.store, camp)) + '" target="_blank" rel="noopener sponsored" data-sl="' + o.link.id + '" data-camp="' + camp + '" data-store="' + RI.esc(o.store.name) + '">' + inner + '</a>'; }
+    function slDisc(so){ return RI.esc(so.disc.text) + (so.words.length ? ' ' + so.words.map(RI.esc).join(' ') : ''); }
+    function buyBlock(name, it){
+      var so = slOffers(name, it); if(!so.offers.length) return '';
+      var sp = so.specs || {}, nd = so.need, fit = nd ? nd.list.map(function(n){ return sp[n[0]]; }).filter(Boolean).join(', ') : '';
+      return '<div class="sw-buy" aria-label="Where to buy this product"><p class="sw-buy-h"><b>Where to buy this product</b>' + (nd ? '<span class="sl-fit">' + RI.icon('check', 'i-sm') + 'Fits this job' + (fit ? ': ' + RI.esc(fit) : '') + '</span>' : '') + '</p>' +
+        (so.specs ? '<p class="sw-specs">' + Object.keys(sp).filter(function(k){ return k !== 'model'; }).map(function(k){ return '<span>' + RI.esc(sp[k]) + '</span>'; }).join('') + '</p>' : '') +
+        '<div class="sw-buy-r">' + so.offers.map(function(o){
+          if(o.out) return '<span class="sw-store out">' + slMark(o.store) + '<span><b>' + RI.esc(o.store.name) + '</b><small>Out of stock</small></span></span>';
+          return slA(o, 'ri-pres-change', slMark(o.store) + '<span><b>Buy at ' + RI.esc(o.store.name) + '</b><small>' + (o.price != null ? RI.money(o.price) + ' · ' + o.ageText + ' · In stock' : RI.storeApiOnly(o.store) ? 'See the price on ' + RI.esc(o.store.name) : 'Price not shown: ' + o.ageText) + '</small></span>' + EXT, 'sw-store'); }).join('') + '</div>' +
+        '<p class="sw-note">The store price is for the product alone. Your estimate above includes the work.</p>' +
+        '<p class="sw-note">' + STO + 'You buy from the store. Checkout, shipping, returns and warranty are with the store, not RI.</p>' +
+        '<p class="sw-disc">' + RI.icon('info', 'i-sm') + '<span>' + slDisc(so) + '</span></p></div>';
+    }
+    /* a store link opens in a new tab; the click records the product, the store, the place and the time (never the person
+       or the house). The first time, a short note says the homeowner is leaving RI (Disclosure setting) */
+    function slClick(e){
+      var a = e.target.closest('a[data-sl]'); if(!a) return;
+      var d = RI.storeData(), l = d.links.filter(function(x){ return x.id === a.getAttribute('data-sl'); })[0]; if(!l) return;
+      RI.storeClick(l, a.getAttribute('data-camp'));
+      var seen = false; try { seen = sessionStorage.getItem('ri.store.leave') === '1'; } catch(err){}
+      if(!d.disc.leave || seen) return;
+      e.preventDefault(); var url = a.href, nm = a.getAttribute('data-store');
+      var dl = A.dialog('You are going to ' + RI.esc(nm), '<p>' + RI.esc(nm) + ' may use cookies to record that you came from RI. RI does not share your name, email or address.</p>' +
+        '<div class="cta-row" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" data-dlg-close>Stay here</button><a class="btn btn-primary" href="' + RI.esc(url) + '" target="_blank" rel="noopener sponsored" id="sl-go">Continue to ' + RI.esc(nm) + '</a></div>');
+      dl.querySelector('#sl-go').addEventListener('click', function(){ try { sessionStorage.setItem('ri.store.leave', '1'); } catch(err){} dl.close(); });
+    }
+    if(SL) view.addEventListener('click', slClick);
+    function cardBuy(name, it){
+      var so = slOffers(name, it); if(!so.offers.length) return '';
+      return '<div class="pc-buy">' + so.offers.map(function(o){
+        if(o.out) return '<span class="pc-out">' + slMark(o.store, 1) + RI.esc(o.store.name) + ' · Out of stock</span>';
+        return slA(o, 'ri-pres-products', slMark(o.store, 1) + '<span>' + RI.esc(o.store.name) + (o.price != null ? ' · ' + RI.money(o.price) : '') + '<small>' + (o.price != null ? o.ageText : RI.storeApiOnly(o.store) ? 'see the price there' : 'price not shown') + '</small></span>' + EXT, ''); }).join('') + '</div>';
+    }
     function buyLine(it){
       var so = RI.swapOptions(it, h.pk);
-      return RI.RoomCard.buyRow(it, h.pk, end, {sw:true, off:!!h.off[it.id], img:RI.RoomCard.endImg(it, h.pk, end) || productImg(it), swap:so.same.length + so.other.length > 1, swapN:so.same.length + so.other.length - 1});
+      var pe = SL ? RI.productEnd(it, h.pk, end) : null, bo = pe ? slOffers(pe.name, it).offers.filter(function(o){ return !o.out; }) : [];
+      var buy = bo.length ? '<button type="button" class="wb-buy" data-swap="' + it.id + '">' + BAG + '<span>Where to buy: ' + bo.map(function(o){ return RI.esc(o.store.name) + (o.price != null ? ' ' + RI.money(o.price) : ''); }).join(' · ') + '</span></button>' : '';
+      return RI.RoomCard.buyRow(it, h.pk, end, {sw:true, off:!!h.off[it.id], img:RI.RoomCard.endImg(it, h.pk, end) || productImg(it), swap:so.same.length + so.other.length > 1, swapN:so.same.length + so.other.length - 1, buy:buy});
     }
     /* ---------- Change product (Dec 10, 2026; user: option A) ----------
        A side panel (a sheet from the bottom on a phone): this package's products first, then the other packages' ones
@@ -134,14 +178,16 @@
       var tag = function(p){ return p.pk !== h.pk ? '<span class="sw-tag other">From ' + PN[p.pk] + '</span>' : p.key === h.pk + '|' + end ? '<span class="sw-tag def">In your plan</span>' : '<span class="sw-tag">' + PN[p.pk] + '</span>'; };
       var opt = function(p){ var w = priceWith(it, p), on = p.key === cur;
         return '<label class="sw-o"><input type="radio" name="sw-p" value="' + p.key + '"' + (on ? ' checked' : '') + '><span class="sw-th">' + (p.img ? '<img src="' + p.img + '" alt="" decoding="async">' : RI.icon('camera', 'i-lg')) + '</span>' +
-          '<span class="sw-tx"><b>' + RI.esc(p.name) + '</b><span>' + per(p) + '</span>' + tag(p) + '</span><span class="sw-pr"><b>' + RI.money(w.v) + '</b>' + (on ? '<span class="sw-d now">Now</span>' : diff(w.d)) + '</span></label>'; };
+          '<span class="sw-tx"><b>' + RI.esc(p.name) + '</b><span>' + per(p) + '</span>' + tag(p) + (SL && !on && slOffers(p.name, it).offers.length ? '<span class="sw-sold">' + BAG + 'Sold at ' + slOffers(p.name, it).offers.length + (slOffers(p.name, it).offers.length === 1 ? ' store' : ' stores') + '</span>' : '') + '</span><span class="sw-pr"><b>' + RI.money(w.v) + '</b>' + (on ? '<span class="sw-d now">Now</span>' : diff(w.d)) + '</span></label>' + (on ? buyBlock(p.name, it) : ''); };
       var blocked = so.blocked.length ? '<p class="sw-block">' + RI.icon('info', 'i-sm') + '<span>' + so.blocked.map(function(k){ return PN[k]; }).join(' and ') + ' ' + (so.blocked.length > 1 ? 'do' : 'does') + ' a different job here (' + RI.esc(String((it.pk[so.blocked[0]] || [])[0] || '').toLowerCase()) + '), not just another product. Switch the package to see it.</span></p>' : '';
       var d = A.dialog('Change ' + RI.esc(RI.RoomCard.partName(it).toLowerCase()),
         '<div class="sw-pan"><p class="sw-lead">Prices are for this ' + RI.esc((room ? room.name : 'room').toLowerCase()) + ', installed, at the ' + (end === 'hi' ? 'high' : 'low') + ' end. The work stays the same; only the product changes.</p>' +
+          (SL ? (function(){ var all = so.same.concat(so.other), c0 = all.filter(function(p){ return p.key === cur; })[0], ex = all.filter(function(p){ return p.key !== cur && p.price > (c0 ? c0.price : 0); })[0];
+            return c0 ? '<p class="sw-math">' + RI.icon('info', 'i-sm') + '<span><b>Counted once.</b> Your plan already counts its product (' + RI.money(c0.total) + '). Another product replaces it, so only the difference is added' + (ex ? ': ' + RI.esc(ex.name) + ' is ' + RI.money(ex.total) + ' instead of ' + RI.money(c0.total) + ', so <b>+' + RI.money(ex.total - c0.total) + '</b>' : '') + '.</span></p>' : ''; })() : '') +
           '<h3 class="sw-h">In your ' + PN[h.pk] + ' plan</h3><div class="sw-list">' + so.same.map(opt).join('') + '</div>' +
           (so.other.length ? '<h3 class="sw-h">From the other plans</h3><div class="sw-list">' + so.other.map(opt).join('') + '</div>' : '') + blocked + '</div>' +
           '<div class="sw-foot"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" id="sw-use">Use this product</button></div>');
-      d.classList.add('sw-dlg');
+      d.classList.add('sw-dlg'); if(SL) d.addEventListener('click', slClick);
       d.querySelector('#sw-use').addEventListener('click', function(){ var v = (d.querySelector('input[name="sw-p"]:checked') || {}).value; d.close(); if(v && v !== cur) applyPick(it.id, v); });
     }
     /* key 'pk|end', or null for the plan's own product */
@@ -316,10 +362,13 @@
       var cards = [];
       est.rooms.forEach(function(r){ r.items.forEach(function(it){ if(RI.isHeld(it)) return; var a = it.pk[h.pk]; if(!a || !a[3]) return; cards.push([r, it, a]); }); });
       var tier = RI.PACKAGES.filter(function(x){ return x.key === h.pk; })[0].name;
-      pv.innerHTML = '<p class="small muted tab-intro">The products in the ' + tier + ' goal. In the product each one comes from Sam\'s product library, with its own photo. <span class="state state-sample">Representative photos</span></p><div class="prods">' + cards.map(function(c){
+      var anyBuy = SL && cards.some(function(c){ return slOffers(RI.pickOf(c[1], h.pk) ? RI.productEnd(c[1], h.pk, 'lo').name : c[2][3], c[1]).offers.length; }), sd = SL ? RI.storeData() : null;
+      pv.innerHTML = '<p class="small muted tab-intro">The products in the ' + tier + ' goal. In the product each one comes from Sam\'s product library, with its own photo. <span class="state state-sample">Representative photos</span></p>' +
+        (anyBuy ? '<p class="pc-disc">' + BAG + '<span><b>Some products have store links.</b> Store prices are for the product alone; your estimate includes the work. You buy from the store: checkout, shipping, returns and warranty are with the store, not RI. ' + RI.esc(sd.disc.text) + ' ' + sd.stores.filter(function(x){ return x.on && x.words; }).map(function(x){ return RI.esc(x.words); }).join(' ') + '</span></p>' : '') +
+        '<div class="prods">' + cards.map(function(c){
         var img = productImg(c[1]), off = !!h.off[c[1].id];
         return '<article class="prod-card' + (off ? ' off' : '') + '"><div class="pc-img">' + (img ? '<img src="' + img + '" alt="" loading="lazy">' : '<span class="pc-ph">' + RI.icon('dot','i-lg') + '<span>' + RI.esc(c[1].trade) + '</span></span>') + '<span class="pc-tier">' + tier + '</span></div>' +
-          '<div class="pc-b"><b>' + RI.esc(RI.pickOf(c[1], h.pk) ? RI.productEnd(c[1], h.pk, 'lo').name : c[2][3]) + '</b><span class="xsmall muted">' + c[0].name + ' · ' + RI.esc(c[1].name) + (RI.pickOf(c[1], h.pk) ? ' · your pick' : '') + '</span><span class="range-txt small">' + RI.range(RI.lineVals(c[1], h.pk)[0], RI.lineVals(c[1], h.pk)[1]) + '</span>' + (off ? '<span class="state state-partial">Turned off</span>' : '') + '</div></article>';
+          '<div class="pc-b"><b>' + RI.esc(RI.pickOf(c[1], h.pk) ? RI.productEnd(c[1], h.pk, 'lo').name : c[2][3]) + '</b><span class="xsmall muted">' + c[0].name + ' · ' + RI.esc(c[1].name) + (RI.pickOf(c[1], h.pk) ? ' · your pick' : '') + '</span><span class="range-txt small">' + RI.range(RI.lineVals(c[1], h.pk)[0], RI.lineVals(c[1], h.pk)[1]) + '</span>' + (off ? '<span class="state state-partial">Turned off</span>' : '') + cardBuy(RI.pickOf(c[1], h.pk) ? RI.productEnd(c[1], h.pk, 'lo').name : c[2][3], c[1]) + '</div></article>';
       }).join('') + '</div>';
     }
     /* Potential extra costs: conditional work and hidden-condition risks, apart from the base total */

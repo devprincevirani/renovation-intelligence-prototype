@@ -606,6 +606,10 @@
       ['Shared view', [['Shared estimate', 'app/#/go/open/share', 'Read only, as the person it was sent to sees it', 'eye', 'homeowner'], ['Share link not valid', 's/?t=nope', 'What a dead share link shows', 'share']]]
     ]}
   ];
+  /* v3 (Dec 12): Shopping > Store links, after Pricing, like the console menu */
+  if(RI.v3) PM.forEach(function(g){ if(g.key !== 'console') return; var i = g.sections.map(function(x){ return x[0]; }).indexOf('Pricing');
+    g.sections.splice(i + 1, 0, ['Shopping', [['Store links', 'admin/#/store-links', 'Where homeowners can buy each product: links, status, fit check', 'tag'], ['To match', 'admin/#/store-links/match', 'Store products from an import with no library product', 'tag'],
+      ['Stores', 'admin/#/store-links/stores', 'Amazon and The Home Depot: tracking IDs and program rules', 'tag'], ['Clicks and sales', 'admin/#/store-links/sales', 'Clicks, commissions and payouts', 'trend'], ['Disclosure', 'admin/#/store-links/disclosure', 'What homeowners read next to store links', 'info']]]); });
   var ROLE_NAME = {homeowner:'Homeowner', builder:'Builder', admin:'Admin'};
   /* A screen that only exists in one site state (x[5]) switches to it first, like a role, and says so on its card */
   var MODE_NAME = {prelaunch:'Before launch', launched:'After launch'};

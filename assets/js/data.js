@@ -669,4 +669,153 @@
            ['Are the short stair runs priced?','Yes. Each run is counted per tread and priced with the flooring choice for that goal.'],
            ['Is the lower level counted as basement?','Only the part below grade. Above-grade and below-grade areas are always kept apart.']]}
   };
+  /* ---------- Store links (affiliate commerce brief v1.0, Dec 12, 2026; ?v=3 only, the signed SOW defers it: DEF-07) ----------
+     Where homeowners can buy a product of their estimate. RI picks the product; a store link only says where to buy it,
+     and never changes a price, a package, the scope or a published estimate. A link points at a library product (pid) or,
+     for a sample-house product that is not in the library, at its name (pname). Sample data: store IDs say EXAMPLE.
+     The console keeps its copy in con.storelinks (storelinks.js); the app reads it through RI.storeData(). */
+  RI.STORE_SEED = function(){
+    var day = 864e5, ago = function(n){ return new Date(Date.now() - n * day).toISOString().slice(0, 10); };
+    return {v:1,
+      stores:[
+        {id:'amz', name:'Amazon', mark:'a', logo:'assets/img/stores/amazon.png', priceFrom:'api', api:{on:true, name:'Amazon Creators API', synced:new Date(Date.now() - 12 * 6e4).toISOString()}, network:'Amazon Associates', track:'ri-20', idLabel:'ASIN', priceDays:1, check:'Every day', count:true, oos:'show', orders:'totals',
+         rate:'Up to 4% on home improvement (the program\'s fee table)', words:'As an Amazon Associate, RI earns from qualifying purchases.', approved:ago(22), on:true,
+         note:'Prices, photos and product text follow the Associates rules. RI keeps only the link, the ASIN and the price and stock from the API.',
+         hist:[[ago(3), 'Price time set to 1 day', 'Sam'], [ago(22), 'Store added, program approved', 'Sam']]},
+        {id:'hd', name:'The Home Depot', mark:'HD', logo:'assets/img/stores/home-depot.png', network:'impact.com', track:'IR-EXAMPLE-1234', idLabel:'Store SKU', priceDays:7, check:'Every day', count:true, oos:'hide', orders:'each',
+         rate:'Set in the impact.com contract', words:'', approved:ago(20), on:true,
+         note:'Turning a store off hides all its links at once. Nothing is deleted.',
+         hist:[[ago(2), 'Partner ID added', 'Sam'], [ago(20), 'Store added through impact.com', 'Sam']]}],
+      links:[
+        {id:'L1', pid:'p1390', store:'amz', sid:'B0EXAMPLE1', model:'SC-2410', price:449, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{mount:'Single-hole', conn:'3/8 in compression'}, shown:612, clicks:38},
+        {id:'L2', pid:'p1390', store:'hd', sid:'1002-EXAMPLE', model:'SC-2418', price:429, checked:ago(0), stock:'in', elig:'yes', on:false, fit:{mount:'3-hole, 8 in widespread', conn:'3/8 in compression'}, shown:0, clicks:0},
+        {id:'L3', pname:'Undermount sink, chrome faucet', item:'Sink and faucet', store:'amz', sid:'B0EXAMPLE2', model:'SC-3010', price:529, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{base:'30 in sink base', conn:'3/8 in compression'}, shown:701, clicks:44},
+        {id:'L4', pname:'Undermount sink, chrome faucet', item:'Sink and faucet', store:'hd', sid:'1004-EXAMPLE', model:'SC-3010', price:549, checked:ago(9), stock:'in', elig:'yes', on:true, fit:{base:'30 in sink base', conn:'3/8 in compression'}, shown:488, clicks:21},
+        {id:'L5', pid:'p1106', store:'amz', sid:'B0EXAMPLE3', model:'SC-3020', price:779, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{base:'30 in sink base', conn:'3/8 in compression'}, shown:402, clicks:19},
+        {id:'L6', pname:'4 in LED recessed', item:'Ceiling light', store:'hd', sid:'1011-EXAMPLE', model:'SC-0400', price:29, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{mount:'Recessed can, 4 in'}, shown:310, clicks:12},
+        {id:'L7', pname:'4 in LED recessed', item:'Ceiling light', store:'amz', sid:'B0EXAMPLE4', model:'SC-0400', price:27, checked:ago(0), stock:'out', elig:'yes', on:true, fit:{mount:'Recessed can, 4 in'}, shown:280, clicks:4},
+        {id:'L8', pid:'p1311', store:'amz', sid:'B0EXAMPLE5', model:'SC-3302', price:229, checked:ago(0), stock:'in', elig:'yes', on:true, fit:{base:'33 in sink base', conn:'3/8 in compression'}, shown:240, clicks:9},
+        {id:'L9', pid:'p1311', store:'hd', sid:'1005-EXAMPLE', model:'SC-3302', price:null, checked:ago(8), stock:'unknown', elig:'yes', on:true, broken:ago(1), fit:{base:'33 in sink base', conn:'3/8 in compression'}, shown:120, clicks:6},
+        {id:'L10', pid:'p1383', store:'amz', sid:'B0EXAMPLE6', model:'SC-1280-R', price:309, checked:ago(0), stock:'in', elig:'yes', on:false, fit:{rough:'12 in', bowl:'Elongated', flush:'1.28 gpf'}, shown:0, clicks:0},
+        {id:'L11', pid:'p1329', store:'hd', sid:'1012-EXAMPLE', model:'SC-0950', price:89, checked:ago(2), stock:'in', elig:'yes', on:false, offBy:'Sam', fit:{mount:'Standard ceiling box'}, shown:310, clicks:12},
+        {id:'L12', pid:'p1329', store:'amz', sid:'B0EXAMPLE8', model:'SC-0950', price:92, checked:ago(0), stock:'in', elig:'no', on:false, fit:{mount:'Standard ceiling box'}, shown:0, clicks:0},
+        {id:'L13', pid:'p1113', store:'hd', sid:'1013-EXAMPLE', model:'SC-0410', price:46, checked:ago(1), stock:'in', elig:'yes', on:true, fit:{mount:'Recessed can, 4 in'}, shown:260, clicks:8},
+        {id:'L14', pid:'p1113', store:'amz', sid:'B0EXAMPLE11', model:'SC-0410', price:44, checked:ago(0), stock:'out', elig:'yes', on:true, fit:{mount:'Recessed can, 4 in'}, shown:190, clicks:3}],
+      match:[
+        {id:'M1', store:'hd', title:'Single-handle pull-down kitchen faucet with drop-in stainless sink', sid:'1006-EXAMPLE', model:'SC-3302', price:239, from:'store-links-dec.csv'},
+        {id:'M2', store:'amz', title:'Elongated comfort-height toilet, 1.28 gpf, right-hand lever', sid:'B0EXAMPLE9', model:'SC-1281', price:315, from:'store-links-dec.csv'},
+        {id:'M3', store:'amz', title:'Matte black wall-mount pot filler faucet', sid:'B0EXAMPLE10', model:'SC-7710', price:189, from:'store-links-dec.csv'}],
+      /* Product specs (proposed library fields: needs Sam) and what each job needs, for the fit check */
+      specs:{
+        p1390:{model:'SC-2410', mount:'Single-hole', conn:'3/8 in compression', width:'24 in', finish:'Chrome'},
+        'Undermount sink, chrome faucet':{model:'SC-3010', base:'30 in sink base', conn:'3/8 in compression', faucet:'Pull-down', finish:'Chrome'},
+        p1106:{model:'SC-3020', base:'30 in sink base', conn:'3/8 in compression', faucet:'Pull-down', finish:'Matte black'},
+        '4 in LED recessed':{model:'SC-0400', mount:'Recessed can, 4 in', dim:'Not dimmable', rating:'IC rated'},
+        p1113:{model:'SC-0410', mount:'Recessed can, 4 in', dim:'Dimmable', rating:'IC rated'},
+        p1311:{model:'SC-3302', base:'33 in sink base', conn:'3/8 in compression', size:'33 x 22 in'},
+        p1383:{model:'SC-1280', rough:'12 in', bowl:'Elongated', flush:'1.28 gpf', height:'17 in'},
+        p1329:{model:'SC-0950', mount:'Standard ceiling box', size:'13 in round', volt:'120 V'}},
+      needs:{
+        'Vanity and faucet':{job:'Replace vanity and faucet', code:'A-BA-VAN-EA', list:[['mount', 'Faucet mounting', ['Single-hole', '4 in centerset']], ['conn', 'Water connection', ['3/8 in compression']]]},
+        'Sink and faucet':{job:'Replace kitchen sink and faucet', code:'A-KI-SNK-EA', list:[['base', 'Sink base', ['30 in sink base', '33 in sink base', '36 in sink base']], ['conn', 'Water connection', ['3/8 in compression']]]},
+        'Toilet':{job:'Replace toilet', code:'A-BA-TOI-EA', list:[['rough', 'Rough-in', ['12 in']], ['bowl', 'Bowl', ['Elongated', 'Round']], ['flush', 'Flush', ['1.28 gpf', '1.1 gpf', '1.0 gpf']]]},
+        'Ceiling light':{job:'Replace ceiling light', code:'A-EL-LIT-EA', list:[['mount', 'Mounting', ['Standard ceiling box', 'Recessed can, 4 in']]]}},
+      disc:{text:'We may earn a commission when you buy through these links. It never changes your estimate, and you never have to buy through them.', atEnd:true, leave:true, cookie:true,
+        hist:[[ago(1), 'Wording changed: added "you never have to buy through them"', 'Sam'], [ago(4), 'Disclosure first saved', 'Sam']]},
+      report:{last:{amz:ago(1), hd:ago(2)}, comm:{amz:{orders:27, pending:142.3, approved:388.1, rejected:12.4, paid:296}, hd:{orders:9, pending:44, approved:96.5, rejected:0, paid:120}},
+        payouts:[{date:ago(12), store:'amz', got:296, due:296}, {date:ago(14), store:'hd', got:107.6, due:120}]},
+      campaigns:[['ri-pres-change', 'Change product panel'], ['ri-pres-products', 'Products tab'], ['ri-pres-rooms', 'Job line in Rooms']]};
+  };
+  RI.storeData = function(){ var d = RI.store && RI.store.get('con.storelinks', null); if(!(d && d.v)) return RI.STORE_SEED();
+    /* dummy API (prototype only): a connected store's prices refresh once an hour, as a real sync would */
+    var ch = false; d.stores.forEach(function(st){ if(RI.storeApiSync(d, st, false)) ch = true;
+      if(RI.storeApiOnly(st) && st.note && st.note.indexOf('the price you enter') > -1){ st.note = st.note.replace('the price you enter', 'the price and stock from the API'); ch = true; } }); if(ch) RI.store.set('con.storelinks', d); return d; };
+  /* Store logo (Dec 14): a file path from the site root, or an uploaded picture (data URL). A store saved before logos
+     existed takes the sample logo for its ID; logo '' means removed, so the letters show */
+  RI.storeLogo = function(st){ if(!st) return ''; var l = st.logo;
+    if(l === undefined){ var sd = RI.STORE_SEED().stores.filter(function(x){ return x.id === st.id; })[0]; l = sd ? sd.logo : ''; }
+    if(!l) return ''; return /^(data:|https?:|\/)/.test(l) ? l : (document.documentElement.getAttribute('data-root') || '') + l; };
+  RI.storeMark = function(st, sm){ var src = RI.storeLogo(st);
+    return '<span class="sl-mark' + (sm ? ' sm' : '') + (src ? ' has-logo' : '') + '" aria-hidden="true">' + (src ? '<img src="' + RI.esc(src) + '" alt="">' : RI.esc(st ? st.mark : '?')) + '</span>'; };
+  RI.storeById = function(d, id){ return d.stores.filter(function(s){ return s.id === id; })[0] || null; };
+  /* The product a link (or a line's product) stands for: library product by id, or a sample-house product by name */
+  RI.storeKey = function(l){ return l.pid || l.pname; };
+  RI.storeProduct = function(key){
+    var lib = RI.libraryProducts(), p = lib.filter(function(x){ return x.id === key; })[0];
+    return p ? {key:p.id, id:p.id, name:p.name, item:p.item, tier:p.tier, price:p.price, per:p.per, img:p.img, lib:true} : null;
+  };
+  RI.storeKeyForName = function(name){
+    var lib = RI.libraryProducts().filter(function(x){ return x.name === name; })[0];
+    return lib ? lib.id : name;
+  };
+  /* Fit check: every need of the job against the store page; then the model against the product */
+  RI.storeFit = function(d, l, item){
+    var sp = d.specs[RI.storeKey(l)] || {}, nd = d.needs[item] || null, fails = [], rows = [];
+    if(nd) nd.list.forEach(function(n){ var v = (l.fit || {})[n[0]] || '', ok = !v || n[2].some(function(a){ return a.toLowerCase() === v.toLowerCase(); });
+      rows.push({key:n[0], label:n[1], need:n[2].join(' or '), product:sp[n[0]] || '', store:v, ok:ok, empty:!v}); if(!ok) fails.push(n[1]); });
+    var modelOk = !l.model || !sp.model || String(l.model).toUpperCase() === String(sp.model).toUpperCase();
+    return {rows:rows, fails:fails, modelOk:modelOk, productModel:sp.model || '', job:nd ? nd.job : '', code:nd ? nd.code : ''};
+  };
+  /* A link's state, in the order a problem wins: store off, does not fit, not eligible, link broken, model to check, off,
+     then live (an old price only hides the price) */
+  /* Price and stock from the store's API only (Dec 14, brief §3 and §9): Amazon allows only prices and stock that come
+     from its own API. It is not connected yet, so nothing is typed, no price shows and stock is not known. A store saved
+     before this existed counts as API-only when it is Amazon */
+  RI.storeApiOnly = function(st){ return !!st && (st.priceFrom ? st.priceFrom === 'api' : st.id === 'amz'); };
+  /* DUMMY API CONNECTION (Dec 14, prototype only, so the demo can show prices that come from Amazon's API). No real call
+     is made: a sync stamps the time on the store's links and gives a new link a made-up price from its ASIN */
+  RI.storeApi = function(st){ if(!RI.storeApiOnly(st)) return null; if(st.api !== undefined) return st.api;
+    var sd = RI.STORE_SEED().stores.filter(function(x){ return x.id === st.id; })[0]; return sd && sd.api ? sd.api : null; };
+  RI.storeApiLive = function(st){ var a = RI.storeApi(st); return !!(a && a.on); };
+  RI.storeApiPrice = function(sid){ var h = 0; String(sid || '').split('').forEach(function(c){ h = (h * 31 + c.charCodeAt(0)) % 100000; }); return 39 + (h % 460); };
+  RI.storeApiSync = function(d, st, force){
+    if(!RI.storeApiLive(st)) return 0; var api = st.api = st.api || JSON.parse(JSON.stringify(RI.storeApi(st)));
+    if(!force && api.synced && Date.now() - Date.parse(api.synced) < 36e5) return 0;
+    var now = new Date().toISOString(), n = 0;
+    d.links.forEach(function(l){ if(l.store !== st.id || !l.sid) return; if(l.price == null) l.price = RI.storeApiPrice(l.sid); if(!l.stock || l.stock === 'unknown') l.stock = 'in'; l.checked = now; n++; });
+    api.synced = now; api.count = n; return n || 1; };
+  /* The approved affiliate link staff paste (brief §3, §10): it must carry the store's tracking ID and open the same product */
+  RI.storeAffCheck = function(link, st, sid){
+    link = String(link || '').trim(); if(!link) return {ok:false, empty:true, msg:'Paste the approved link from ' + (st ? st.network : 'the network') + '.'};
+    if(!/^https?:\/\/[^\s]+$/i.test(link)) return {ok:false, msg:'Paste the whole link. It starts with https://'};
+    var dec = link; try { dec = decodeURIComponent(link); } catch(e){}
+    var low = dec.toLowerCase(), tr = String(st && st.track || '').toLowerCase(), word = st && st.id === 'amz' ? 'tag' : 'partner ID';
+    if(st && st.id === 'amz' && !/amazon\.|amzn\.to/i.test(dec)) return {ok:false, msg:'This is not an Amazon link.'};
+    if(st && st.id === 'hd' && !/homedepot\.|\.sjv\.io/i.test(dec)) return {ok:false, msg:'This is not a Home Depot or impact.com link.'};
+    if(tr && (st.id === 'amz' ? low.indexOf('tag=' + tr) < 0 : low.indexOf(tr) < 0)) return {ok:false, msg:'This link does not carry RI\'s ' + word + ' ' + st.track + '. A sale through it would not count for RI. Copy the link again while signed in to RI\'s account.'};
+    if(sid && !/amzn\.to/i.test(dec) && low.indexOf(String(sid).toLowerCase()) < 0) return {ok:false, msg:'This link opens a different product: it does not have ' + (st ? st.idLabel : 'the store ID') + ' ' + sid + '.'};
+    return {ok:true, msg:'Carries RI\'s ' + word + ' ' + (st ? st.track : '') + (sid ? ' and opens ' + (st ? st.idLabel : 'store ID') + ' ' + sid + ', the same product as above.' : '.')};
+  };
+  RI.storeState = function(d, l, item){
+    var st = RI.storeById(d, l.store), f = RI.storeFit(d, l, item), age = l.checked ? Math.floor((Date.now() - Date.parse(l.checked)) / 864e5) : 99;
+    var api = RI.storeApiOnly(st) && !RI.storeApiLive(st), stale = st && !api && l.price != null && age >= st.priceDays;
+    var s = !st || !st.on ? 'storeoff' : f.fails.length ? 'nofit' : l.elig === 'no' ? 'inelig' : l.broken ? 'broken' : (!f.modelOk && !l.confirmed) ? 'match' : !l.on ? 'off' : stale ? 'stale' : 'live';
+    return {s:s, age:age, stale:!!stale, fit:f, store:st, out:!api && l.stock === 'out', api:api};
+  };
+  RI.storeAgeText = function(age){ return age <= 0 ? 'checked today' : age === 1 ? 'checked yesterday' : 'checked ' + age + ' days ago'; };
+  /* What a homeowner may see for a product: live links of stores that are on; out of stock follows the store's rule;
+     a price older than the store's limit is not shown */
+  RI.storeOffers = function(name, item){
+    var d = RI.storeData(), key = RI.storeKeyForName(name), out = [];
+    d.links.forEach(function(l){ if(RI.storeKey(l) !== key) return; var x = RI.storeState(d, l, item || l.item || (RI.storeProduct(key) || {}).item);
+      if(x.s !== 'live' && x.s !== 'stale') return;
+      if(x.out && x.store.oos === 'hide') return;
+      out.push({link:l, store:x.store, price:x.api || x.stale || l.price == null ? null : l.price, age:x.age, ageText:RI.storeAgeText(x.age), out:x.out, fit:x.fit}); });
+    return {offers:out, key:key, specs:d.specs[key] || null, need:d.needs[item] || null, disc:d.disc, words:d.stores.filter(function(s){ return s.on && s.words && out.some(function(o){ return o.store.id === s.id; }); }).map(function(s){ return s.words; })};
+  };
+  /* The link a homeowner opens: the product page with the store's tracking ID and the campaign (place) it was clicked */
+  RI.storeUrl = function(l, st, camp){
+    /* the pasted approved link, plus the place it was clicked (Amazon ascsubtag, impact.com subId1). Never who clicked */
+    if(l.aff){ var k = st.id === 'amz' ? 'ascsubtag' : st.id === 'hd' ? 'subId1' : '';
+      return k && camp && l.aff.indexOf(k + '=') < 0 ? l.aff + (l.aff.indexOf('?') < 0 ? '?' : '&') + k + '=' + encodeURIComponent(camp) : l.aff; }
+    if(st.id === 'amz') return 'https://www.amazon.com/dp/' + l.sid + '?tag=' + encodeURIComponent(st.track) + (camp ? '&ascsubtag=' + camp : '');
+    if(st.id === 'hd') return 'https://homedepot.sjv.io/c/' + encodeURIComponent(st.track) + '?u=' + encodeURIComponent('https://www.homedepot.com/p/' + l.sid) + (camp ? '&subId1=' + camp : '');
+    return l.url || '#';
+  };
+  /* A click records the product, the store, its ID, the place and the time. Never a name, an email, an address or the house */
+  RI.storeClick = function(l, camp){
+    if(!RI.store) return; var c = RI.store.get('con.storeclicks', []) || [];
+    c.push({link:l.id, key:RI.storeKey(l), store:l.store, sid:l.sid, camp:camp || '', at:Date.now()}); RI.store.set('con.storeclicks', c.slice(-500));
+  };
+
 })();

@@ -44,13 +44,17 @@
     ['rates.export', 'Export rates as a CSV file'],
     ['rates.import', 'Import rates from a CSV file, as drafts for Sam to publish'],
     ['assemblies.export', 'Export assemblies as a CSV file'],
-    ['assemblies.import', 'Import assemblies from a CSV file: names, actions and rate links, as drafts for Sam to publish']);
+    ['assemblies.import', 'Import assemblies from a CSV file: names, actions and rate links, as drafts for Sam to publish'],
+    /* Store links (affiliate commerce brief, Dec 12): read, change (saved straight away: a link never changes a price), and the money */
+    ['storelinks.view', 'See store links, stores, clicks and the disclosure'],
+    ['storelinks.edit', 'Add, change, import and turn on or off store links and stores; change the disclosure'],
+    ['storelinks.money', 'See commissions, payouts and commission rates']);
   C.SUPER = ['publish', 'staff'];
   /* An edit permission includes reading the same area (3.3) */
   C.IMPLIES = {'rulebook.edit':['rulebook.view'], 'pricing.edit':['rulebook.view'], 'content.edit':['rulebook.view'], 'houses.grade':['houses.view'],
     'products.import':['products.export', 'pricing.edit', 'rulebook.view'], 'products.export':['rulebook.view']};
   if(RI.v3) Object.assign(C.IMPLIES, {'templates.add':['rulebook.edit', 'rulebook.view'], 'templates.import':['templates.export', 'rulebook.edit', 'rulebook.view'],
-    'templates.export':['rulebook.view'], 'rates.import':['rates.export', 'pricing.edit', 'rulebook.view'], 'rates.export':['rulebook.view'], 'assemblies.export':['rulebook.view'], 'assemblies.import':['assemblies.export', 'rulebook.edit', 'rulebook.view']});
+    'templates.export':['rulebook.view'], 'rates.import':['rates.export', 'pricing.edit', 'rulebook.view'], 'rates.export':['rulebook.view'], 'assemblies.export':['rulebook.view'], 'assemblies.import':['assemblies.export', 'rulebook.edit', 'rulebook.view'], 'storelinks.edit':['storelinks.view'], 'storelinks.money':['storelinks.view']});
   /* The sample staff member Sam invited, and what "Preview as staff" shows */
   C.SAMPLE_STAFF = ['houses.view', 'houses.grade', 'rulebook.view', 'backtests.run', 'audit.view'];
   var OLD = {grade:'houses.grade', backtest:'backtests.run', 'drafts.reasoning':'rulebook.edit', 'drafts.pricing':'pricing.edit', 'drafts.texts':'content.edit', 'feedback.view':'contacts.export'};
@@ -341,6 +345,8 @@
   ];
   /* v2 (RI.v2, site.js): Rulebook > Assemblies, after Rules and families */
   if(RI.v2) C.SCREENS.forEach(function(g){ if(g[0] === 'Rulebook') g[1].splice(3, 0, ['assemblies', 'Assemblies', '#/assemblies', 'hammer', 'rulebook.view']); });
+  /* v3 (user, Dec 12): Shopping > Store links, its own group right after Pricing: where to buy, never what it costs */
+  if(RI.v3) C.SCREENS.splice(C.SCREENS.map(function(g){ return g[0]; }).indexOf('Pricing') + 1, 0, ['Shopping', [['storelinks', 'Store links', '#/store-links', 'bag', 'storelinks.view']]]);
   function shell(active, bare){
     var side = doc.getElementById('con-side'), top = doc.getElementById('con-top'), m = C.me();
     var q = C.queued().filter(C.mine).length, seeQ = C.can(['rulebook.edit', 'pricing.edit', 'content.edit']);
@@ -353,7 +359,7 @@
         var items = g[1].filter(function(it){ return C.can(it[4]); }); if(!items.length) return '';
         return '<div class="cs-g">' + (g[0] ? '<p class="cs-gt">' + g[0] + '</p>' : '') + items.map(function(it){
           var on = it[0] === active; if(on){ groupOf = g[0]; nameOf = it[1]; listOf = it[2]; }
-          return '<a href="' + it[2] + '"' + (on ? ' aria-current="page"' : '') + '>' + RI.icon(it[3],'i-sm') + '<span>' + it[1] + '</span>' + (it[0] === 'publish' && q ? '<em class="cs-badge">' + q + '</em>' : '') + '</a>';
+          return '<a href="' + it[2] + '"' + (on ? ' aria-current="page"' : '') + '>' + RI.icon(it[3],'i-sm') + '<span>' + it[1] + '</span>' + (it[0] === 'publish' && q ? '<em class="cs-badge">' + q + '</em>' : '') + (it[0] === 'storelinks' && C.storeNeed && C.storeNeed() ? '<em class="cs-badge">' + C.storeNeed() + '</em>' : '') + '</a>';
         }).join('') + '</div>';
       }).join('') + '</nav>' +
       '<div class="cs-me"><button type="button" class="cs-me-btn" id="cs-me" aria-haspopup="true" aria-expanded="false">' + C.av(m.name, m.sam ? 'sam' : '') + '<span><b>' + RI.esc(m.name) + '</b><small>' + m.role + (m.preview ? ', preview' : '') + '</small></span>' + RI.icon('chev','i-sm') + '</button>' +
