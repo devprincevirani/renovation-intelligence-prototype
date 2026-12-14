@@ -335,12 +335,18 @@
       var sd = RI.storeData(), sp = sd.specs[p.id] || null, ls = sd.links.filter(function(l){ return l.pid === p.id; });
       var LBL = {model:'Model', mount:'Mounting', conn:'Water connection', width:'Width', finish:'Finish', base:'Sink base', faucet:'Faucet', dim:'Dimming', rating:'Rating', size:'Size', rough:'Rough-in', bowl:'Bowl', flush:'Flush', height:'Seat height', volt:'Voltage'};
       var spec = '<section><h3 class="pl-h3">Specifications <span class="sl-sam">Needs Sam: new fields</span></h3>' + (sp ? '<dl class="pl-dl">' + Object.keys(sp).map(function(k){ return '<div><dt>' + (LBL[k] || k) + '</dt><dd>' + esc(sp[k]) + '</dd></div>'; }).join('') + '</dl>' : '<p class="pl-note">No specifications yet. The fit check uses them when a store link is added.</p>') + '</section>';
+      return spec + '<section><h3 class="pl-h3">Where to buy <span class="bt-cnt">' + ls.length + '</span></h3>' + wtbBody(p) + '</section>';
+    }
+    /* Where to buy: the product's store links with their status, and Add store link. In the Edit form (Dec 14) each link
+       also has Edit; a store link saves straight away (no draft) and never changes the product's price */
+    function wtbBody(p, inForm){
+      var sd = RI.storeData(), ls = sd.links.filter(function(l){ return l.pid === p.id; });
       var rows = ls.map(function(l){ var x = RI.storeState(sd, l, p.item), st = x.store, lab = {live:'Live', stale:'Price too old', broken:'Link not working', match:'Check the match', nofit:'Does not fit', inelig:'Not eligible', storeoff:'Store off', off:'Off'}[x.s], cls = {live:'ok', stale:'warn', broken:'bad', match:'warn', nofit:'bad'}[x.s] || 'off';
-        return '<div class="sl-wr">' + RI.storeMark(st) + '<span class="sl-wt"><b>' + esc(st ? st.name : l.store) + '</b><small>' + (x.api ? 'Price from ' + esc(st.name) + ' · API not connected' : (l.price != null && x.s === 'live' ? '$' + l.price + ' · ' : '') + RI.storeAgeText(x.age)) + '</small></span><span class="sl-st ' + cls + '">' + lab + '</span></div>'; }).join('');
+        return '<div class="sl-wr">' + RI.storeMark(st) + '<span class="sl-wt"><b>' + esc(st ? st.name : l.store) + '</b><small>' + (x.api ? 'Price from ' + esc(st.name) + ' · API not connected' : (l.price != null && x.s === 'live' ? '$' + l.price + ' · ' : '') + RI.storeAgeText(x.age)) + '</small></span><span class="sl-st ' + cls + '">' + lab + '</span>' + (inForm && C.can('storelinks.edit') ? '<button type="button" class="btn btn-secondary btn-sm" data-sl-edit="' + l.id + '">' + I('pencil') + 'Edit</button>' : '') + '</div>'; }).join('');
       var canSl = C.can('storelinks.edit');
-      return spec + '<section><h3 class="pl-h3">Where to buy <span class="bt-cnt">' + ls.length + '</span></h3>' + (ls.length ? '<div class="sl-wtb">' + rows + '</div>' : '<p class="pl-note">No store link yet. Homeowners see this product without a Buy button.</p>') +
+      return (ls.length ? '<div class="sl-wtb' + (inForm ? ' sl-wtb-f' : '') + '">' + rows + '</div>' : '<p class="pl-note">No store link yet. Homeowners see this product without a Buy button.</p>') +
         '<div class="sl-wtbf">' + (canSl ? '<button type="button" class="btn btn-secondary btn-sm" data-sl-add>' + I('plus') + 'Add store link</button>' : '') + (C.can('storelinks.view') ? '<a class="linkbtn" href="#/store-links">Manage in Store links</a>' : '') + '</div>' +
-        '<p class="pl-note">Store links never change this price.</p></section>';
+        '<p class="pl-note">' + (inForm ? 'Saved straight away, not with this draft. ' : '') + 'Store links never change this price.</p>';
     }
 
     /* The form for a new product or an edit (Dec 10, 2026: compact, one screen on a computer).
@@ -395,8 +401,14 @@
             '<div class="field">' + lb('pl-pd', 'Price date', hint('Price date', 'The day this price was checked. Staff only; homeowners never see it.')) + '<input class="input" id="pl-pd" type="date" value="' + esc(a.pdate || '') + '"><span class="err"></span></div></div>' +
             '<div class="pl-2 fo-2"><div class="field">' + lb('pl-src', 'Source') + '<input class="input" id="pl-src" list="pf-srcs" value="' + esc(a.src || '') + '" autocomplete="off"><datalist id="pf-srcs">' + SOURCES.map(function(x){ return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></div>' +
             '<div class="field">' + lb('pl-ln', 'Supplier page <span class="opt">(optional)</span>') + '<input class="input" id="pl-ln" type="url" value="' + esc(a.link || '') + '" placeholder="https://" autocomplete="off"></div></div></section>' +
+          (RI.v3 && RI.storeData ? '<section class="fo-sec" id="pf-wtb">' + head('Where to buy', hint('Where to buy', 'The stores that sell this exact product. Homeowners see a Buy button for each live link. A store link never changes the price.')) +
+            (isNew ? '<p class="pl-note">Save the draft first, then add store links here or in Store links.</p>' : '<div id="pf-wtbb">' + wtbBody(a, true) + '</div>') + '</section>' : '') +
         '</form><div class="ax-foot pf-foot"><p class="pf-fn">' + I('info') + '<span>Saves a draft. Only Sam publishes.</span></p><div class="ax-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" form="pl-form" class="btn btn-primary">' + (isNew ? 'Save the draft' : 'Save changes as draft') + '</button></div></div>');
       d.classList.add('dlg-drawer', 'fo-dlg'); RI.fillIcons(d);
+      if(!isNew && C.storeLinkDrawer) d.addEventListener('click', function(ev){
+        var redraw = function(){ var bx = d.querySelector('#pf-wtbb'); if(bx){ bx.innerHTML = wtbBody(a, true); RI.fillIcons(bx); } };
+        var ad = ev.target.closest('#pf-wtb [data-sl-add]'); if(ad){ C.storeLinkDrawer({key:a.id, done:redraw}); return; }
+        var ed = ev.target.closest('#pf-wtb [data-sl-edit]'); if(ed) C.storeLinkDrawer({id:ed.getAttribute('data-sl-edit'), done:redraw}); });
       var sel = d.querySelector('#pl-item');
       function preview(){}
       /* An error clears as soon as its field is changed */

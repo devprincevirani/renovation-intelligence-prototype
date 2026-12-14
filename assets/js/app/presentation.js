@@ -126,14 +126,14 @@
     function slOffers(name, it){ return SL && name ? RI.storeOffers(name, RI.ITEM_LIBRARY[it.id]) : {offers:[]}; }
     function slA(o, camp, inner, cls){ return '<a class="' + cls + '" href="' + RI.esc(RI.storeUrl(o.link, o.store, camp)) + '" target="_blank" rel="noopener sponsored" data-sl="' + o.link.id + '" data-camp="' + camp + '" data-store="' + RI.esc(o.store.name) + '">' + inner + '</a>'; }
     function slDisc(so){ return RI.esc(so.disc.text) + (so.words.length ? ' ' + so.words.map(RI.esc).join(' ') : ''); }
-    function buyBlock(name, it){
+    function buyBlock(name, it, camp){ camp = camp || 'ri-pres-change';
       var so = slOffers(name, it); if(!so.offers.length) return '';
       var sp = so.specs || {}, nd = so.need, fit = nd ? nd.list.map(function(n){ return sp[n[0]]; }).filter(Boolean).join(', ') : '';
       return '<div class="sw-buy" aria-label="Where to buy this product"><p class="sw-buy-h"><b>Where to buy this product</b>' + (nd ? '<span class="sl-fit">' + RI.icon('check', 'i-sm') + 'Fits this job' + (fit ? ': ' + RI.esc(fit) : '') + '</span>' : '') + '</p>' +
         (so.specs ? '<p class="sw-specs">' + Object.keys(sp).filter(function(k){ return k !== 'model'; }).map(function(k){ return '<span>' + RI.esc(sp[k]) + '</span>'; }).join('') + '</p>' : '') +
         '<div class="sw-buy-r">' + so.offers.map(function(o){
           if(o.out) return '<span class="sw-store out">' + slMark(o.store) + '<span><b>' + RI.esc(o.store.name) + '</b><small>Out of stock</small></span></span>';
-          return slA(o, 'ri-pres-change', slMark(o.store) + '<span><b>Buy at ' + RI.esc(o.store.name) + '</b><small>' + (o.price != null ? RI.money(o.price) + ' · ' + o.ageText + ' · In stock' : RI.storeApiOnly(o.store) ? 'See the price on ' + RI.esc(o.store.name) : 'Price not shown: ' + o.ageText) + '</small></span>' + EXT, 'sw-store'); }).join('') + '</div>' +
+          return slA(o, camp, slMark(o.store) + '<span><b>Buy at ' + RI.esc(o.store.name) + '</b><small>' + (o.price != null ? RI.money(o.price) + ' · ' + o.ageText + ' · In stock' : RI.storeApiOnly(o.store) ? 'See the price on ' + RI.esc(o.store.name) : 'Price not shown: ' + o.ageText) + '</small></span>' + EXT, 'sw-store'); }).join('') + '</div>' +
         '<p class="sw-note">The store price is for the product alone. Your estimate above includes the work.</p>' +
         '<p class="sw-note">' + STO + 'You buy from the store. Checkout, shipping, returns and warranty are with the store, not RI.</p>' +
         '<p class="sw-disc">' + RI.icon('info', 'i-sm') + '<span>' + slDisc(so) + '</span></p></div>';
@@ -161,7 +161,9 @@
     function buyLine(it){
       var so = RI.swapOptions(it, h.pk);
       var pe = SL ? RI.productEnd(it, h.pk, end) : null, bo = pe ? slOffers(pe.name, it).offers.filter(function(o){ return !o.out; }) : [];
-      var buy = bo.length ? '<button type="button" class="wb-buy" data-swap="' + it.id + '">' + BAG + '<span>Where to buy: ' + bo.map(function(o){ return RI.esc(o.store.name) + (o.price != null ? ' ' + RI.money(o.price) : ''); }).join(' · ') + '</span></button>' : '';
+      /* Rooms (user, Dec 14: option C as a panel): "Where to buy · N stores" beside "N more"; it opens the Where to buy panel, clicks count as the Rooms campaign */
+      /* "Buy" and the store logos (user, Dec 14), so it is easy to notice; it opens the Where to buy panel */
+      var buy = bo.length ? '<button type="button" class="wb-buy" data-wtb="' + it.id + '" aria-label="Buy ' + RI.esc(pe.name) + ' at ' + bo.map(function(o){ return RI.esc(o.store.name); }).join(' or ') + '">' + BAG + '<span>Buy</span><span class="wb-logos" aria-hidden="true">' + bo.map(function(o){ return slMark(o.store, 1); }).join('') + '</span></button>' : '';
       return RI.RoomCard.buyRow(it, h.pk, end, {sw:true, off:!!h.off[it.id], img:RI.RoomCard.endImg(it, h.pk, end) || productImg(it), swap:so.same.length + so.other.length > 1, swapN:so.same.length + so.other.length - 1, buy:buy});
     }
     /* ---------- Change product (Dec 10, 2026; user: option A) ----------
@@ -189,6 +191,15 @@
           '<div class="sw-foot"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="button" class="btn btn-primary" id="sw-use">Use this product</button></div>');
       d.classList.add('sw-dlg'); if(SL) d.addEventListener('click', slClick);
       d.querySelector('#sw-use').addEventListener('click', function(){ var v = (d.querySelector('input[name="sw-p"]:checked') || {}).value; d.close(); if(v && v !== cur) applyPick(it.id, v); });
+    }
+    /* Where to buy (Rooms): the stores for this line's product, in a panel like Change product. Product only; the estimate keeps the work */
+    function wtbPanel(it){
+      var pe = RI.productEnd(it, h.pk, end); if(!pe) return; var so = RI.swapOptions(it, h.pk), more = so.same.length + so.other.length - 1;
+      var d = A.dialog('Where to buy', '<div class="sw-pan"><div class="wtb-prod"><span class="sw-th">' + (RI.RoomCard.endImg(it, h.pk, end) || productImg(it) ? '<img src="' + (RI.RoomCard.endImg(it, h.pk, end) || productImg(it)) + '" alt="" decoding="async">' : RI.icon('camera', 'i-lg')) + '</span><span><b>' + RI.esc(pe.name) + '</b><small>' + RI.esc(RI.RoomCard.partName(it)) + ' · product only, without the work</small></span></div>' +
+        buyBlock(pe.name, it, 'ri-pres-rooms') + '</div>' +
+        '<div class="sw-foot">' + (more > 0 ? '<button type="button" class="btn btn-secondary" id="wtb-more">' + RI.icon('refresh', 'i-sm') + 'See ' + more + ' other ' + (more === 1 ? 'product' : 'products') + '</button>' : '') + '<button type="button" class="btn btn-primary" data-dlg-close>Done</button></div>');
+      d.classList.add('sw-dlg', 'wtb-dlg'); if(SL) d.addEventListener('click', slClick);
+      var mb = d.querySelector('#wtb-more'); if(mb) mb.addEventListener('click', function(){ d.close(); swapPanel(it); });
     }
     /* key 'pk|end', or null for the plan's own product */
     function applyPick(id, key){
@@ -445,6 +456,7 @@
       var tc = e.target.closest('[data-tv-close]'); if(tc){ var dg = tc.closest('details'), sm = dg.querySelector('summary'); dg.open = false; if(sm.getBoundingClientRect().top < 80) sm.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); sm.focus({preventScroll:true}); return; }
       var sh = e.target.closest('[data-shot],[data-shot-step]'); if(sh){ showShot(sh.hasAttribute('data-shot') ? +sh.getAttribute('data-shot') : (shot[selRoom] || 0) + +sh.getAttribute('data-shot-step'), false, sh.classList.contains('rc-next') ? '.rc-next' : sh.classList.contains('rc-prev') ? '.rc-prev' : null); return; }
       var ph = e.target.closest('[data-ph]'); if(ph){ var kk = ph.getAttribute('data-ph').split('|'), pp = (h.photos[kk[0]] || []).filter(function(x){ return x.state === 'done'; })[+kk[1]]; if(pp) A.dialog(RI.esc(est.rooms.filter(function(r){ return r.key === kk[0]; })[0].name), '<img class="plan-view" src="' + pp.src + '" alt="' + RI.esc(pp.name) + '">', {wide:true}); return; }
+      var wt = e.target.closest('[data-wtb]'); if(wt){ var wit = itemById(wt.getAttribute('data-wtb')); if(wit) wtbPanel(wit); return; }
       var sw = e.target.closest('[data-swap]'); if(sw){ var sit = itemById(sw.getAttribute('data-swap')); if(sit) swapPanel(sit); return; }
       var up = e.target.closest('[data-unpick]'); if(up){ applyPick(up.getAttribute('data-unpick'), null); return; }
       var pick = e.target.closest('[data-pick]'); if(pick){ if(pick.getAttribute('data-pick') !== selRoom){ selRoom = pick.getAttribute('data-pick'); drawCard('room'); } return; }

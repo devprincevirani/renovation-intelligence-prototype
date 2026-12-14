@@ -215,13 +215,13 @@
     var pk0 = o.locked ? null : RI.pickOf(it, pk), PN = {E:'Essential', S:'Standard', P:'Premium'};
     var swap = o.swap && !o.locked ? '<div class="wb-pk">' + (pk0 ? '<span class="wb-mine">Your pick' + (pk0.pk !== pk ? ', from ' + PN[pk0.pk] : '') + '</span>' : '') +
       '<button type="button" class="wb-swap" data-swap="' + it.id + '" aria-label="Change ' + RI.esc(partName(it).toLowerCase()) + ': ' + (o.swapN || 0) + ' more ' + ((o.swapN || 0) === 1 ? 'product' : 'products') + ' to choose from">' + RI.icon('refresh', 'i-sm') + (o.swapN || 0) + ' more</button>' +
-      (pk0 ? '<button type="button" class="wb-unpick" data-unpick="' + it.id + '">Undo</button>' : '') + '</div>' : '';
+      (pk0 ? '<button type="button" class="wb-unpick" data-unpick="' + it.id + '">Undo</button>' : '') + (o.buy || '') + '</div>' : '';   /* Where to buy sits beside "N more" (Dec 14) */
     var how = o.locked ? '' : '<details class="wb-how"><summary><span class="wb-how-l">How this price is made</span><span class="wb-how-s">Price breakdown</span></summary>' + btCard(it, end, a, p, val, prod, o.img) + '</details>';
     var inc = o.sw ? '<label class="switch sw wb-inc"><input type="checkbox" data-id="' + it.id + '"' + (o.off ? '' : ' checked') + '><span class="track"></span><span class="sr">Include ' + RI.esc(partName(it)) + '</span></label>' : '';
     return '<li class="wb-line wb-c' + (o.off ? ' off' : '') + '"' + (o.sw ? ' data-item="' + it.id + '"' : '') + '>' +
       '<span class="wb-th">' + (o.img ? '<img src="' + o.img + '" alt="" decoding="async">' : RI.icon('dot', 'i-lg')) + '</span>' +
       '<div class="wb-main"><div class="wb-top"><b>' + RI.esc(partName(it)) + '</b>' + (o.locked || '<span class="wb-endv' + (how ? ' has-bt' : '') + '">' + RI.money(val) + '</span>') + '</div>' +
-        '<div class="wb-nx">' + changeHtml(it, pk, p) + '</div>' + swap + (o.buy || '') + (how || inc ? '<div class="wb-row' + (inc ? ' has-inc' : '') + '">' + how + inc + '</div>' : '') + '</div></li>';
+        '<div class="wb-nx">' + changeHtml(it, pk, p) + '</div>' + swap + (swap ? '' : (o.buy || '')) + (how || inc ? '<div class="wb-row' + (inc ? ' has-inc' : '') + '">' + how + inc + '</div>' : '') + '</div></li>';
   }
   /* The list's head names the end it shows, with Partial when a line is not priced yet */
   function buysHead(end, show, held){

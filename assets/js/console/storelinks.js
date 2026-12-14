@@ -73,7 +73,7 @@
     RI.fillIcons(view);
     bind(view, tab);
   }
-  function rerender(){ var v = doc.getElementById('view'); if(v) render(v, (location.hash.split('/')[2] || 'links')); }
+  function rerender(){ var v = doc.getElementById('view'); if(v && /^#\/store-links/.test(location.hash)) render(v, (location.hash.split('/')[2] || 'links')); }   /* not on Products, where the drawer also opens */
 
   /* ---------- Links ---------- */
   /* ---------- Health: four tiles (Dec 14, option M from mockups/store-links/health-more) ---------- */

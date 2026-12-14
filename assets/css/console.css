@@ -5762,6 +5762,7 @@ button.al-chip:focus-visible{outline:2px solid var(--deep-forest);outline-offset
 .sl-sq{margin:0;padding:10px 12px;border-left:3px solid var(--bronze);border-radius:0 4px 4px 0;background:#FBF8F3;font-size:.88rem}.sl-sq small{display:block;margin-top:2px;font-size:.76rem;color:var(--muted)}
 .sl-sq.none{border-left-color:var(--border);background:var(--sunken);color:var(--muted)}
 .sl-slast{margin-left:auto;font-size:.76rem;color:var(--muted)}.sl-slast a{color:inherit}
+.sl-wtb-f .sl-wr{grid-template-columns:auto minmax(0,1fr) auto auto}
 /* Add / Edit store drawer (option A): three groups, tap buttons, picture cards, switches */
 .sl-sdb{display:grid;gap:0;align-content:start}
 .sl-grp{display:grid;gap:14px;padding:16px 0;border-top:1px solid var(--border-soft)}.sl-grp:first-child{border-top:0;padding-top:4px}
