@@ -85,7 +85,7 @@
     metaLive = null;
     var at = STEPS.findIndex(function(s){ return s[0] === step; });
     var reach = Math.max(at, STEPS.findIndex(function(s){ return s[0] === (h.step || 'house'); }));
-    view.innerHTML = '<div class="wiz' + (at === LAST ? ' wiz-wide' : '') + '">' +
+    view.innerHTML = '<div class="wiz' + (at === LAST ? ' wiz-wide' : '') + (step === 'house' ? ' wiz-house' : '') + '">' +
       /* The step bar: each step names itself and says, in a few words, where this house stands on it */
       '<div class="wiz-top"><nav class="wz" aria-label="Intake steps"><ol>' + STEPS.map(function(s, i){
         var state = i < at ? 'done' : i === at ? 'cur' : (i <= reach ? 'open' : 'todo');
@@ -179,58 +179,131 @@
     return b + '<path class="ground" d="M2 23.5h52"/></svg>';
   }
 
-  /* ---------- Step 1: the house ---------- */
+  /* ---------- Step 1: the house, in two parts (Sam, Dec 8 C5; user, Dec 12): Outside, then Inside. Each part fits one screen
+     beside a drawing of the house that follows every answer; More details opens in a side panel so the page never grows ---------- */
+  var housePart = 1;
+  function storyMini(n){
+    var fh = {1:9, 2:7, 3:5.5, 4:4.5}[n], top = 25 - n * fh, out = '<svg class="hp-sic" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">';
+    out += '<path d="M4 ' + top + 'L14 ' + (top - 6) + 'L24 ' + top + '"/><rect x="7" y="' + top + '" width="14" height="' + (n * fh) + '"/>';
+    for(var i = 1; i < n; i++) out += '<path d="M7 ' + (top + i * fh) + 'h14"/>';
+    return out + '<path d="M2 25h24"/></svg>';
+  }
+  /* Rooms per floor for the drawing (top floor first): kitchen, living and half baths downstairs; bedrooms and full baths upstairs */
+  function houseFloors(f){
+    var S = +f.stories || 1, g = S - 1, fl = [], i;
+    for(i = 0; i < S; i++) fl.push([]);
+    fl[g].push(['Kitchen','']); fl[g].push(['Living','']);
+    for(i = 0; i < (+f.halfBaths || 0); i++) fl[g].push(['½ bath','half']);
+    var up = []; for(i = 0; i < (+f.beds || 0); i++) up.push(['Bed','bed']); for(i = 0; i < (+f.baths || 0); i++) up.push(['Bath','bath']);
+    up.forEach(function(r, k){ fl[S === 1 ? g : (k % (S - 1))].push(r); });
+    return fl;
+  }
+  /* The drawing: a front view on Outside (windows, door, the size as a dimension line), a cut through the house on Inside (rooms) */
+  function houseArt(svg, f, part, seen){
+    var G = 200, S = +f.stories || 1, fh = S === 1 ? 66 : S === 2 ? 52 : S === 3 ? 40 : 32, x0 = 78, x1 = 322, w = x1 - x0, top = G - S * fh, peak = top - 34, bh = 38, bs = f.basement || 'finished', o = '', fresh = {};
+    function T(x, y, t, c){ return '<text class="' + (c || 'd-txt') + '" x="' + x + '" y="' + y + '">' + t + '</text>'; }
+    o += '<line class="d-ground" x1="' + (x0 - 44) + '" y1="' + G + '" x2="' + (x1 + 44) + '" y2="' + G + '"/>';
+    for(var hx = x0 - 40; hx < x1 + 44; hx += 12){ if(hx > x0 - 4 && hx < x1 + 4 && bs !== 'none') continue; o += '<line class="d-hatch" x1="' + hx + '" y1="' + (G + 1) + '" x2="' + (hx - 7) + '" y2="' + (G + 8) + '"/>'; }
+    if(bs !== 'none'){
+      if(bs === 'finished') o += '<rect class="d-fill" x="' + x0 + '" y="' + G + '" width="' + w + '" height="' + bh + '"/>';
+      if(bs === 'partly') o += '<rect class="d-fill" x="' + x0 + '" y="' + G + '" width="' + (w / 2) + '" height="' + bh + '"/>';
+      o += '<rect class="' + (bs === 'unfinished' ? 'd-dash' : 'd-line') + '" x="' + x0 + '" y="' + G + '" width="' + w + '" height="' + bh + '"/>';
+      if(part === 2) o += T(200, G + bh / 2 + 1, {finished:'Finished basement', partly:'Partly finished basement', unfinished:'Unfinished basement'}[bs]);
+    } else { o += '<rect class="d-line" x="' + (x0 - 4) + '" y="' + G + '" width="' + (w + 8) + '" height="6"/>'; if(part === 2) o += T(200, G + 20, 'No basement, slab or crawl space', 'd-sm'); }
+    o += '<rect class="d-wall" x="' + x0 + '" y="' + top + '" width="' + w + '" height="' + (S * fh) + '"/>';
+    o += '<polyline class="d-line" points="' + (x0 - 16) + ',' + top + ' 200,' + peak + ' ' + (x1 + 16) + ',' + top + '"/>';
+    var ry = function(x){ return (peak + ((x - 200) / (x1 + 16 - 200)) * (top - peak)).toFixed(1); };
+    o += '<polyline class="d-line" points="262,' + ry(262) + ' 262,' + (peak + 4) + ' 276,' + (peak + 4) + ' 276,' + ry(276) + '"/>';
+    for(var i = 1; i < S; i++) o += '<line class="d-thin" x1="' + x0 + '" y1="' + (top + i * fh) + '" x2="' + x1 + '" y2="' + (top + i * fh) + '"/>';
+    if(part === 1){
+      for(var fl = 0; fl < S; fl++){ var fy = top + fl * fh, wh = Math.min(22, fh - 18), wy = fy + (fh - wh) / 2 - 2, ground = fl === S - 1;
+        [0.18, 0.42, 0.78].forEach(function(p, j){ var cx = x0 + w * p;
+          if(ground && j === 1){ var dh = Math.min(34, fh - 8); o += '<rect class="d-wall" x="' + (cx - 9) + '" y="' + (fy + fh - dh) + '" width="18" height="' + dh + '"/>'; return; }
+          o += '<rect class="d-win" x="' + (cx - 14) + '" y="' + wy + '" width="28" height="' + wh + '"/><line class="d-thin" x1="' + cx + '" y1="' + wy + '" x2="' + cx + '" y2="' + (wy + wh) + '"/>'; }); }
+      var dy = bs === 'none' ? G + 24 : G + bh + 16, lab = +f.sqft ? (+f.sqft).toLocaleString('en-US') + ' sq ft' : 'Size?';
+      o += '<g class="d-dim"><line x1="' + x0 + '" y1="' + dy + '" x2="' + x1 + '" y2="' + dy + '"/><line x1="' + x0 + '" y1="' + (dy - 5) + '" x2="' + x0 + '" y2="' + (dy + 5) + '"/><line x1="' + x1 + '" y1="' + (dy - 5) + '" x2="' + x1 + '" y2="' + (dy + 5) + '"/><rect x="152" y="' + (dy - 8) + '" width="96" height="16"/>' + T(200, dy + 4, lab, '') + '</g>';
+      var yr = +f.year; if(yr >= 1800 && yr <= new Date().getFullYear()) o += '<g class="d-dim"><rect x="' + (x0 - 6) + '" y="' + (peak - 4) + '" width="74" height="16"/>' + T(x0 + 31, peak + 8, 'Built ' + yr, '') + '</g>';
+    } else {
+      houseFloors(f).forEach(function(rooms, fi){ var fy = top + fi * fh, cw = w / Math.max(rooms.length, 1);
+        if(!rooms.length){ o += T(200, fy + fh / 2, 'Open space', 'd-sm'); return; }
+        rooms.forEach(function(r, ri){ var cx = x0 + ri * cw, key = fi + ':' + ri + ':' + r[0], lab = r[0]; fresh[key] = 1;
+          if(ri > 0) o += '<line class="d-thin" x1="' + cx + '" y1="' + fy + '" x2="' + cx + '" y2="' + (fy + fh) + '"/>';
+          if(cw < 40) lab = {'Kitchen':'Kit.', 'Living':'Liv.', '½ bath':'½'}[lab] || lab; if(cw < 26) lab = lab.charAt(0);
+          o += '<g' + (seen && !seen[key] ? ' class="d-new"' : '') + '><rect class="d-cell ' + r[1] + '" x="' + (cx + 2) + '" y="' + (fy + 2) + '" width="' + (cw - 4) + '" height="' + (fh - 4) + '"/>' + T(cx + cw / 2, fy + fh / 2, lab) + '</g>'; }); });
+    }
+    svg.innerHTML = o;
+    try { var bb = svg.getBBox(); if(bb.width) svg.setAttribute('viewBox', [bb.x - 10, bb.y - 8, bb.width + 20, bb.height + 16].map(function(n){ return n.toFixed(1); }).join(' ')); } catch(e){}
+    return fresh;
+  }
   function stepHouse(main, h){
     var f = h.facts, a = h.addr; f.more = f.more || {}; var m = f.more;
     if(!f.propertyType) f.propertyType = 'single-family';
     if(!f.stories) f.stories = 1;
+    if(f.beds == null) f.beds = 3; if(!f.baths) f.baths = 1; if(f.halfBaths == null) f.halfBaths = 0;
     var floors = ['Carpet','Hardwood','Vinyl','Tile','Laminate'];
-    var bs = f.basement || 'finished';
-    main.innerHTML = '<header class="wiz-head"><p class="label">Screen 1 of 2</p><h1>Tell us about the home</h1><p class="muted">Start with the address. Only address, year and size are required.</p></header>' +
-      '<form class="hs-form" id="f" novalidate>' +
-      /* 1 Address */
-      card('addr', 1, 'Address', 'Where the house is. One house per address.', true,
-        '<div class="hs-addr">' +
-          '<div class="field a-street addr-f"><label for="street">Street address</label><div class="in-ic">' + RI.icon('pin','i-sm') + '<input class="input" id="street" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-list" placeholder="Start typing, for example 6820 Kendal" value="' + RI.esc(a.street || '') + '"></div><ul class="addr-list" id="addr-list" role="listbox" hidden></ul><span class="err"></span></div>' +
-          '<div class="field a-unit"><label for="unit">Unit <span class="opt">(optional)</span></label><input class="input" id="unit" autocomplete="address-line2" value="' + RI.esc(a.unit || '') + '"></div>' +
-          '<div class="field a-city"><label for="city">City</label><input class="input" id="city" list="cities" autocomplete="address-level2" value="' + RI.esc(a.city || '') + '"><datalist id="cities">' + Object.keys(RI.AREAS).map(function(k){ return '<option value="' + RI.AREAS[k].name + '">'; }).join('') + '</datalist><span class="err"></span></div>' +
-          '<div class="field a-state"><label for="state">State</label><input class="input" id="state" maxlength="2" autocomplete="address-level1" value="' + RI.esc(a.state) + '"><span class="err"></span></div>' +
-          '<div class="field a-zip"><label for="zip">ZIP</label><input class="input" id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="' + RI.esc(a.zip || '') + '"><span class="err"></span></div>' +
-        '</div><div id="dup"></div><div id="rgn-note" aria-live="polite"></div>' +
-        '<div class="ptype"><label class="pt-on"><input type="radio" name="ptype" value="single-family" checked>' + RI.icon('house','i-sm') + '<span><b>Single-family detached</b><span class="xsmall muted">The only property type in this version</span></span></label>' +
-        '<span class="pt-later">' + RI.icon('lock','i-sm') + 'Condos, townhouses and multi-family come later</span></div>') +
-      /* 2 Size and age */
-      card('size', 2, 'Size and age', 'These two set the scale of every quantity.', true,
-        '<div class="hs-2">' +
-          '<div class="field"><label for="year">Year built</label><input class="input" id="year" inputmode="numeric" maxlength="4" value="' + (f.year || '') + '" placeholder="1986"><span class="help" id="year-age">Tells us which materials to expect</span><span class="err"></span></div>' +
-          '<div class="field"><label for="sqft">Finished area</label><div class="in-suf"><input class="input" id="sqft" inputmode="numeric" value="' + (f.sqft || '') + '" placeholder="1,686"><span>sq ft</span></div><span class="help">Above ground, without the basement</span><span class="err"></span></div>' +
+    var bs = f.basement || 'finished'; f.basement = bs;
+    function tab(n, t){ return '<button type="button" class="hp-tab" id="hp-t' + n + '" role="tab" aria-controls="hp-p' + n + '" data-part="' + n + '"><span class="hp-num" aria-hidden="true"><b>' + n + '</b>' + RI.icon('check','i-sm') + '</span><span class="hp-tt"><b>' + t + '</b><small id="hp-sum' + n + '"></small></span></button>'; }
+    function row(id, label, sub, icon, val, min, max){
+      return '<div class="hp-cnt"><span class="hp-ric" aria-hidden="true">' + icon + '</span><span class="hp-cl" id="' + id + '-l"><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><div class="stepper-n" role="group" aria-labelledby="' + id + '-l"><button type="button" data-dec="' + id + '" aria-label="Fewer ' + label.toLowerCase() + '">' + RI.icon('minus','i-sm') + '</button><output id="' + id + '" data-min="' + min + '" data-max="' + max + '" aria-live="polite">' + val + '</output><button type="button" data-inc="' + id + '" aria-label="More ' + label.toLowerCase() + '"><span aria-hidden="true">+</span></button></div></div>';
+    }
+    main.innerHTML = '<header class="wiz-head"><p class="label">Screen 1 of 2</p><h1>Tell us about the home</h1><p class="muted">Two short parts. Watch the house take shape.</p></header>' +
+      '<form class="hp" id="f" novalidate>' +
+      '<div class="hp-tabs" role="tablist" aria-label="Parts of this screen">' + tab(1, 'Outside') + tab(2, 'Inside') + '</div>' +
+      '<div class="hp-body">' +
+        '<div class="hp-art" aria-hidden="true"><p class="hp-tag" id="hp-tag"></p><svg class="hp-svg" id="hp-svg" viewBox="0 0 400 290" preserveAspectRatio="xMidYMid meet"></svg><p class="hp-cap" id="hp-cap"></p></div>' +
+        '<div class="hp-form">' +
+        /* Part 1: Outside */
+        '<div class="hp-pane" id="hp-p1" role="tabpanel" aria-labelledby="hp-t1">' +
+          '<div class="hp-addr"><div class="field"><label for="street">Street address</label><div class="in-ic">' + RI.icon('pin','i-sm') + '<input class="input" id="street" aria-describedby="street-err" autocomplete="address-line1" placeholder="For example 6820 Kendal St" value="' + RI.esc(a.street || '') + '"></div><span class="err" id="street-err"></span></div>' +
+            '<div class="field"><label for="unit">Unit <small>Optional</small></label><input class="input" id="unit" autocomplete="address-line2" value="' + RI.esc(a.unit || '') + '"></div></div>' +
+          '<div class="hp-csz" id="hp-csz">' +
+            '<div class="field"><label for="city">City</label><input class="input" id="city" aria-describedby="city-err" autocomplete="address-level2" value="' + RI.esc(a.city || '') + '"><span class="err" id="city-err"></span></div>' +
+            '<div class="field"><label for="state">State</label><input class="input" id="state" aria-describedby="state-err" maxlength="2" autocomplete="address-level1" value="' + RI.esc(a.state || '') + '"><span class="err" id="state-err"></span></div>' +
+            '<div class="field"><label for="zip">ZIP</label><input class="input" id="zip" aria-describedby="zip-err" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="' + RI.esc(a.zip || '') + '"><span class="err" id="zip-err"></span></div>' +
+          '</div><div id="dup"></div><div id="rgn-note" aria-live="polite"></div>' +
+          '<div class="hs-2"><div class="field"><label for="year">Year built <small>A guess is fine</small></label><input class="input" id="year" aria-describedby="year-err" inputmode="numeric" maxlength="4" value="' + (f.year || '') + '" placeholder="1986"><span class="err" id="year-err"></span></div>' +
+            '<div class="field"><label for="sqft">Finished area <small>Above ground</small></label><div class="in-suf"><input class="input" id="sqft" aria-describedby="sqft-err" inputmode="numeric" value="' + (f.sqft || '') + '" placeholder="1,686"><span>sq ft</span></div><span class="err" id="sqft-err"></span></div></div>' +
+          '<div class="field"><span class="flabel" id="st-l">Stories above ground</span><div class="hp-stories" role="radiogroup" aria-labelledby="st-l">' + [1,2,3,4].map(function(n){ return '<label><input type="radio" name="stories" value="' + n + '"' + (+f.stories === n ? ' checked' : '') + ' aria-label="' + n + (n === 1 ? ' story' : ' stories') + '"><span>' + storyMini(n) + '<b>' + n + '</b></span></label>'; }).join('') + '</div></div>' +
         '</div>' +
-        '<div class="field"><span class="flabel" id="st-l">Stories above ground</span><div class="story-pick" role="radiogroup" aria-labelledby="st-l">' + [1,2,3,4].map(function(n){ return '<label><input type="radio" name="stories" value="' + n + '"' + (+f.stories === n ? ' checked' : '') + '><span>' + storyIcon(n) + '<b>' + n + '</b><i>' + (n === 1 ? 'story' : 'stories') + '</i></span></label>'; }).join('') + '</div><span class="help">For stairs, wall heights and the outside of the house</span></div>') +
-      /* 3 Rooms */
-      card('rooms', 3, 'Bedrooms and baths', 'Each one gets its own card on the next screen.', false,
-        '<div class="cnt-grid">' + counter('beds', 'Bedrooms', IC.bed, f.beds != null ? f.beds : 3, 0, 15) + counter('baths', 'Full baths', IC.bath, f.baths || 1, 1, 8) + counter('halfBaths', 'Half baths', IC.half, f.halfBaths || 0, 0, 6) + '</div>' +
-        '<div class="rooms-prev"><p class="xsmall muted">' + RI.icon('camera','i-sm') + '<span>Rooms we will ask photos for</span></p><ul id="rooms-prev" aria-live="polite"></ul></div>') +
-      /* 4 Basement */
-      card('bsmt', 4, 'Basement', 'Whether you have one, and how much of it is finished.', false,
-        '<div class="bs-pick" role="radiogroup" aria-label="Basement">' + [['none','None','Slab or crawl space'],['unfinished','Unfinished','Bare walls and floor'],['partly','Partly finished','Some rooms finished'],['finished','Finished','Living space']].map(function(o){ return '<label><input type="radio" name="bsmt" value="' + o[0] + '"' + (bs === o[0] ? ' checked' : '') + '><span>' + bsIcon(o[0]) + '<b>' + o[1] + '</b><i>' + o[2] + '</i></span></label>'; }).join('') + '</div>' +
-        '<div class="hs-2" id="bsmt-sizes"' + (bs === 'none' ? ' hidden' : '') + '>' +
-          '<div class="field" id="bsqft-f"' + (bs === 'finished' || bs === 'partly' ? '' : ' hidden') + '><label for="bsqft">Finished basement <span class="opt">(optional)</span></label><div class="in-suf"><input class="input" id="bsqft" inputmode="numeric" value="' + (f.basementSqft || '') + '" placeholder="300"><span>sq ft</span></div><span class="help">Only the part you use as living space</span></div>' +
-          '<div class="field"><label for="btot">Total basement <span class="opt">(optional)</span></label><div class="in-suf"><input class="input" id="btot" inputmode="numeric" value="' + (f.basementTotal || '') + '" placeholder="1,400"><span>sq ft</span></div><span class="help">The whole basement, finished and unfinished</span></div>' +
-        '</div>') +
-      '<details class="more-f"' + (Object.keys(m).some(function(k){ return m[k] && m[k].length !== 0 && m[k] !== 'none' && m[k] !== 'sq ft' && k !== 'link' && k !== 'remarks'; }) ? ' open' : '') + '><summary><span><b>More details</b><span class="xsmall muted">All optional.</span></span><span class="chev" aria-hidden="true"></span></summary><div class="more-in">' +
-        '<div class="grid-3"><div class="field"><label for="m-lot">Lot size</label><input class="input" id="m-lot" inputmode="decimal" value="' + RI.esc(m.lot || '') + '"></div><div class="field"><label for="m-lotu">Unit</label><select class="select" id="m-lotu">' + ['sq ft','acres'].map(function(u){ return '<option' + (m.lotUnit === u ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div>' + stepper('fire', 'Fireplaces', m.fireplaces || 0, 0, 6) + '</div>' +
-        '<div class="field"><span class="flabel">Garage</span>' + seg('garage', [['none','None'],['attached','Attached'],['detached','Detached']], m.garage || 'none') + '</div>' +
-        '<div class="field" id="gs-f"' + (!m.garage || m.garage === 'none' ? ' hidden' : '') + '>' + stepper('gspaces', 'Garage spaces', m.garageSpaces || 2, 1, 4) + '</div>' +
-        '<fieldset class="field"><legend class="flabel">Flooring types</legend><div class="chk-chips">' + floors.map(function(x){ return '<label><input type="checkbox" name="floor" value="' + x + '"' + ((m.floors || []).indexOf(x) > -1 ? ' checked' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div></fieldset>' +
-        '<div class="grid-3"><div class="field"><label for="m-heat">Heating</label><select class="select" id="m-heat"><option value="">Not known</option>' + ['Forced air, gas','Boiler','Heat pump','Electric baseboard','Other'].map(function(x){ return '<option' + (m.heat === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
-          '<div class="field"><label for="m-heaty">Heating year</label><input class="input" id="m-heaty" inputmode="numeric" maxlength="4" value="' + RI.esc(m.heatYear || '') + '"><span class="help">A guess is fine</span><span class="err"></span></div>' +
-          '<div class="field"><label for="m-cool">Cooling</label><select class="select" id="m-cool"><option value="">Not known</option>' + ['Central air','Window units','None'].map(function(x){ return '<option' + (m.cool === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div>' +
-        '<div class="grid-3"><div class="field"><label for="m-wh">Water heater year</label><input class="input" id="m-wh" inputmode="numeric" maxlength="4" value="' + RI.esc(m.whYear || '') + '"><span class="help">Often on a sticker on the tank</span><span class="err"></span></div><div class="field span-2"><label for="m-ext">Exterior, roof, foundation</label><input class="input" id="m-ext" placeholder="Brick, asphalt shingle roof, poured basement" value="' + RI.esc(m.exterior || '') + '"></div></div>' +
-        '<div class="field"><label for="m-upd">Known updates</label><textarea class="input" id="m-upd" rows="2" placeholder="Kitchen 2015, roof 2018">' + RI.esc(m.updates || '') + '</textarea><span class="help">With the year, if you know it.</span></div>' +
-        '<p class="xsmall muted">Heating, cooling and the water heater get guidance only, never a price.</p>' +
-      '</div></details>' +
+        /* Part 2: Inside */
+        '<div class="hp-pane off" id="hp-p2" role="tabpanel" aria-labelledby="hp-t2" inert>' +
+          '<div class="hp-cnts">' + row('beds', 'Bedrooms', '', IC.bed, f.beds, 0, 15) + row('baths', 'Full baths', 'Tub or shower', IC.bath, f.baths, 1, 8) + row('halfBaths', 'Half baths', 'Toilet and sink', IC.half, f.halfBaths, 0, 6) + '</div>' +
+          '<div class="field"><span class="flabel" id="bs-l">Basement</span><div class="hp-bs" role="radiogroup" aria-labelledby="bs-l">' + [['none','None'],['unfinished','Unfinished'],['partly','Partly finished'],['finished','Finished']].map(function(o){ return '<label><input type="radio" name="bsmt" value="' + o[0] + '"' + (bs === o[0] ? ' checked' : '') + '><span>' + bsIcon(o[0]) + '<b>' + o[1] + '</b></span></label>'; }).join('') + '</div></div>' +
+          '<button type="button" class="hp-more" id="hp-more" aria-haspopup="dialog"><span><b>More details</b><small>Optional. Basement size, lot, garage, heating, updates</small></span>' + RI.icon('chev','i-sm') + '</button>' +
+        '</div>' +
+        '</div></div>' +
+      /* More details: a side panel (a sheet on a phone). All optional */
+      '<div class="hp-scrim" id="hp-scrim" hidden></div><div class="hp-drawer" id="hp-drawer" role="dialog" aria-modal="true" aria-labelledby="hp-dr-h" hidden>' +
+        '<header><div><h2 id="hp-dr-h">More details</h2><p class="small muted">All optional. Skip anything you do not know.</p></div><button type="button" class="hp-x" id="hp-x" aria-label="Close">' + RI.icon('x') + '</button></header>' +
+        '<div class="hp-db">' +
+          '<div class="hs-2" id="bsmt-sizes"' + (bs === 'none' ? ' hidden' : '') + '>' +
+            '<div class="field" id="bsqft-f"' + (bs === 'finished' || bs === 'partly' ? '' : ' hidden') + '><label for="bsqft">Finished basement</label><div class="in-suf"><input class="input" id="bsqft" inputmode="numeric" value="' + (f.basementSqft || '') + '" placeholder="300"><span>sq ft</span></div><span class="help">Only the part you use as living space</span></div>' +
+            '<div class="field"><label for="btot">Total basement</label><div class="in-suf"><input class="input" id="btot" inputmode="numeric" value="' + (f.basementTotal || '') + '" placeholder="1,400"><span>sq ft</span></div><span class="help">Finished and unfinished</span></div>' +
+          '</div>' +
+          '<div class="grid-3"><div class="field"><label for="m-lot">Lot size</label><input class="input" id="m-lot" inputmode="decimal" value="' + RI.esc(m.lot || '') + '"></div><div class="field"><label for="m-lotu">Unit</label><select class="select" id="m-lotu">' + ['sq ft','acres'].map(function(u){ return '<option' + (m.lotUnit === u ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div>' + stepper('fire', 'Fireplaces', m.fireplaces || 0, 0, 6) + '</div>' +
+          '<div class="field"><span class="flabel">Garage</span>' + seg('garage', [['none','None'],['attached','Attached'],['detached','Detached']], m.garage || 'none') + '</div>' +
+          '<div class="field" id="gs-f"' + (!m.garage || m.garage === 'none' ? ' hidden' : '') + '>' + stepper('gspaces', 'Garage spaces', m.garageSpaces || 2, 1, 4) + '</div>' +
+          '<fieldset class="field"><legend class="flabel">Flooring types</legend><div class="chk-chips">' + floors.map(function(x){ return '<label><input type="checkbox" name="floor" value="' + x + '"' + ((m.floors || []).indexOf(x) > -1 ? ' checked' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div></fieldset>' +
+          '<div class="hs-2"><div class="field"><label for="m-heat">Heating</label><select class="select" id="m-heat"><option value="">Not known</option>' + ['Forced air, gas','Boiler','Heat pump','Electric baseboard','Other'].map(function(x){ return '<option' + (m.heat === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
+            '<div class="field"><label for="m-heaty">Heating year</label><input class="input" id="m-heaty" inputmode="numeric" maxlength="4" placeholder="A guess is fine" value="' + RI.esc(m.heatYear || '') + '"><span class="err"></span></div></div>' +
+          '<div class="hs-2"><div class="field"><label for="m-cool">Cooling</label><select class="select" id="m-cool"><option value="">Not known</option>' + ['Central air','Window units','None'].map(function(x){ return '<option' + (m.cool === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
+            '<div class="field"><label for="m-wh">Water heater year</label><input class="input" id="m-wh" inputmode="numeric" maxlength="4" placeholder="On the tank sticker" value="' + RI.esc(m.whYear || '') + '"><span class="err"></span></div></div>' +
+          '<div class="field"><label for="m-ext">Exterior, roof, foundation</label><input class="input" id="m-ext" placeholder="Brick, asphalt shingle roof, poured basement" value="' + RI.esc(m.exterior || '') + '"></div>' +
+          '<div class="field"><label for="m-upd">Known updates</label><textarea class="input" id="m-upd" rows="2" placeholder="Kitchen 2015, roof 2018">' + RI.esc(m.updates || '') + '</textarea><span class="help">With the year, if you know it.</span></div>' +
+          '<p class="xsmall muted">Heating, cooling and the water heater get guidance only, never a price.</p>' +
+        '</div><footer><button type="button" class="btn btn-primary" id="hp-done">Done</button></footer></div>' +
       '</form>';
-    var $ = function(id){ return main.querySelector('#' + id); };
+    RI.fillIcons(main);
+    /* The More details panel lives on the page body while this screen is open: the screen's entrance animation leaves a
+       transform that would trap a fixed panel inside the page area */
+    doc.querySelectorAll('body > .hp-drawer, body > .hp-scrim').forEach(function(x){ x.remove(); });
+    var drawer = main.querySelector('#hp-drawer'), scrim = main.querySelector('#hp-scrim');
+    doc.body.appendChild(scrim); doc.body.appendChild(drawer);
+    window.addEventListener('hashchange', function gone(){ if(!doc.body.contains(main)){ drawer.remove(); scrim.remove(); window.removeEventListener('hashchange', gone); } });
+    var $ = function(id){ return main.querySelector('#' + id) || drawer.querySelector('#' + id); };
+    function Q(sel){ return main.querySelector(sel) || drawer.querySelector(sel); }
+    function QA(sel){ return [].slice.call(main.querySelectorAll(sel)).concat([].slice.call(drawer.querySelectorAll(sel))); }
+    var view = main.closest('.wiz') || doc;
     function collect(){
       a.street = $('street').value.trim(); a.unit = $('unit').value.trim(); a.city = $('city').value.trim(); a.state = $('state').value.trim().toUpperCase(); a.zip = $('zip').value.trim();
       f.propertyType = 'single-family';
@@ -238,58 +311,70 @@
       f.stories = +(main.querySelector('input[name=stories]:checked') || {value:1}).value; f.beds = +$('beds').textContent; f.baths = +$('baths').textContent; f.halfBaths = +$('halfBaths').textContent;
       f.basement = main.querySelector('input[name=bsmt]:checked').value; f.basementSqft = $('bsqft').value.replace(/\D/g, ''); f.basementTotal = $('btot').value.replace(/\D/g, '');
       m.lot = $('m-lot').value.trim(); m.lotUnit = $('m-lotu').value; m.fireplaces = +$('fire').textContent;
-      m.garage = main.querySelector('input[name=garage]:checked').value; m.garageSpaces = m.garage === 'none' ? 0 : +$('gspaces').textContent;
-      m.floors = [].slice.call(main.querySelectorAll('input[name=floor]:checked')).map(function(i){ return i.value; });
+      m.garage = Q('input[name=garage]:checked').value; m.garageSpaces = m.garage === 'none' ? 0 : +$('gspaces').textContent;
+      m.floors = QA('input[name=floor]:checked').map(function(i){ return i.value; });
       m.heat = $('m-heat').value; m.heatYear = $('m-heaty').value.replace(/\D/g, ''); m.cool = $('m-cool').value; m.whYear = $('m-wh').value.replace(/\D/g, ''); m.exterior = $('m-ext').value.trim();
       m.updates = $('m-upd').value.trim();
       h.title = A.titleFor(h);
       saved(h); live();
     }
-    /* Live feedback: section ticks, the house's age, and the rooms the photo step will ask for */
-    var prevKeys = null;
+    /* Live feedback: the drawing, the two part summaries and the Next button */
+    var seen = null;
     function live(){
       var okA = a.street && a.street.length > 3 && a.city && a.city.length > 1 && /^[A-Za-z]{2}$/.test(a.state || '') && /^\d{5}$/.test(a.zip || '');
-      var yr = +f.year, okS = yr >= 1800 && yr <= new Date().getFullYear() && +f.sqft >= 300 && +f.sqft <= 9000;
-      $('sec-addr').classList.toggle('ok', !!okA); $('sec-size').classList.toggle('ok', !!okS);
+      var yr = +f.year, okY = yr >= 1800 && yr <= new Date().getFullYear(), okS = okY && +f.sqft >= 300 && +f.sqft <= 9000;
+      var st = f.stories + (+f.stories === 1 ? ' story' : ' stories');
+      $('hp-sum1').textContent = (okY ? yr : 'Year?') + ' · ' + (+f.sqft ? (+f.sqft).toLocaleString('en-US') : '?') + ' sq ft · ' + st;
+      $('hp-sum2').textContent = f.beds + ' bed · ' + f.baths + ' full · ' + f.halfBaths + ' half · ' + {none:'no basement', unfinished:'unfinished basement', partly:'partly finished basement', finished:'finished basement'}[f.basement];
+      $('hp-t1').classList.toggle('ok', !!(okA && okS));
+      $('hp-tag').innerHTML = a.street ? '<b>' + RI.esc(a.street) + '</b> ' + RI.esc(a.city ? a.city + ', ' + (a.state || '') : '') + (okY ? '<span>About ' + (new Date().getFullYear() - yr) + ' years old</span>' : '') : '<b>Your house</b>';
+      seen = houseArt($('hp-svg'), f, housePart, housePart === 2 ? seen : null);
+      var rooms = A.roomsFor(h).filter(function(r){ return r[0] !== 'other' && !r[3]; }), groups = [], cnt = {};
+      rooms.forEach(function(r){ var g = r[2] || r[0]; if(cnt[g] == null){ cnt[g] = 0; groups.push([g, r[1].replace(/ 1$/, '')]); } cnt[g]++; });
+      $('hp-cap').innerHTML = housePart === 1 ? '<span class="hp-hint">The drawing follows your answers.</span><span class="hp-type">' + RI.icon('house','i-sm') + 'Single-family detached houses for now. Condos, townhouses and multi-family come later.</span>' :
+        '<b>Next, photos of ' + rooms.length + ' room' + (rooms.length === 1 ? '' : 's') + '</b>' + groups.map(function(g){ return '<span class="hp-chip">' + (cnt[g[0]] > 1 ? '<i>' + cnt[g[0]] + '</i> ' + RI.esc(g[1].replace(/([^s])$/, '$1s')) : RI.esc(g[1])) + '</span>'; }).join('');
       var nx = doc.getElementById('next'); if(nx){ var rd = !!(okA && okS); if(rd && !nx.classList.contains('ready')){ nx.classList.add('ready'); } else if(!rd) nx.classList.remove('ready'); }
-      $('year-age').textContent = yr >= 1800 && yr <= new Date().getFullYear() ? 'About ' + (new Date().getFullYear() - yr) + ' years old' : 'Tells us which materials to expect';
-      var rooms = A.roomsFor(h).filter(function(r){ return r[0] !== 'other' && !r[3]; }), keys = rooms.map(function(r){ return r[0]; });
-      $('rooms-prev').innerHTML = rooms.map(function(r){ return '<li class="' + (prevKeys && prevKeys.indexOf(r[0]) < 0 ? 'new' : '') + '">' + RI.esc(r[1]) + '</li>'; }).join('');
-      prevKeys = keys;
     }
-    var deb; main.addEventListener('input', function(){ clearTimeout(deb); deb = setTimeout(collect, 350); });
-    main.addEventListener('change', function(e){
+    /* Switch part: the tabs, the panes, and the bottom bar (Next on Outside, Continue on Inside; Back goes to Outside) */
+    var nextLabel = null, backHtml = null;
+    function setPart(n){
+      housePart = n;
+      [1, 2].forEach(function(k){ var t = $('hp-t' + k), on = k === n; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; var pn = $('hp-p' + k); pn.classList.toggle('off', !on); pn.inert = !on; if(on) pn.removeAttribute('aria-hidden'); else pn.setAttribute('aria-hidden', 'true'); });
+      main.querySelector('.hp').setAttribute('data-part', n);
+      var nx = doc.getElementById('next'), bk = view.querySelector('.wb-back');
+      if(nx){ var sp = nx.querySelector('span'); if(nextLabel == null) nextLabel = sp.innerHTML; sp.innerHTML = n === 1 ? 'Next<span class="wb-to">: inside the house</span>' : nextLabel; }
+      if(bk){ if(backHtml == null) backHtml = [bk.innerHTML, bk.getAttribute('aria-label')]; if(n === 1){ bk.innerHTML = backHtml[0]; bk.setAttribute('aria-label', backHtml[1]); } else { bk.innerHTML = RI.icon('arrow','i-sm flip') + '<span>Back</span>'; bk.setAttribute('aria-label', 'Back to outside'); } RI.fillIcons(bk); }
+      live();
+    }
+    main.querySelector('.hp-tabs').addEventListener('click', function(e){ var t = e.target.closest('.hp-tab'); if(t) setPart(+t.getAttribute('data-part')); });
+    main.querySelector('.hp-tabs').addEventListener('keydown', function(e){ if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); var n = housePart === 1 ? 2 : 1; setPart(n); $('hp-t' + n).focus(); } });
+    var bk = view.querySelector('.wb-back'); if(bk) bk.addEventListener('click', function(e){ if(housePart === 2){ e.preventDefault(); e.stopImmediatePropagation(); setPart(1); $('hp-t1').focus(); } }, true);
+    /* More details panel */
+    function openMore(){ drawer.hidden = false; scrim.hidden = false; $('hp-x').focus(); }
+    function closeMore(){ drawer.hidden = true; scrim.hidden = true; $('hp-more').focus(); }
+    $('hp-more').addEventListener('click', openMore); $('hp-x').addEventListener('click', closeMore); $('hp-done').addEventListener('click', closeMore); scrim.addEventListener('click', closeMore);
+    drawer.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ e.preventDefault(); closeMore(); return; }
+      if(e.key === 'Tab'){ var fo = [].slice.call(drawer.querySelectorAll('button,input,select,textarea')).filter(function(x){ return x.offsetParent; }), first = fo[0], last = fo[fo.length - 1];
+        if(e.shiftKey && doc.activeElement === first){ e.preventDefault(); last.focus(); } else if(!e.shiftKey && doc.activeElement === last){ e.preventDefault(); first.focus(); } }
+    });
+    var deb; function onInput(){ clearTimeout(deb); deb = setTimeout(collect, 350); }
+    function onChange(e){
       if(e.target.name === 'bsmt'){ var v = e.target.value; $('bsmt-sizes').hidden = v === 'none'; $('bsqft-f').hidden = !(v === 'finished' || v === 'partly'); }
       if(e.target.name === 'garage'){ $('gs-f').hidden = e.target.value === 'none'; }
       collect();
-    });
-    main.addEventListener('click', function(e){
+    }
+    function onStep(e){
       var inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'); if(!inc && !dec) return;
       var id = (inc || dec).getAttribute(inc ? 'data-inc' : 'data-dec'), o = $(id), v = +o.textContent + (inc ? 1 : -1);
       v = Math.max(+o.getAttribute('data-min'), Math.min(+o.getAttribute('data-max'), v)); o.textContent = v;
       o.classList.remove('tick'); void o.offsetWidth; o.classList.add('tick'); collect();
-    });
-    /* check() runs every rule on Continue; check(id) checks one field when you leave it or fix it */
-    /* Address suggestions: sample addresses plus your other houses. The product uses an address service */
-    var list = $('addr-list'), street = $('street'), sugg = [], cur = -1;
-    var SAMPLES = [['18450 Maple Ridge Dr','Clinton Township','48038'],['40322 Clinton Ct','Sterling Heights','48313'],['6820 Kendal St','Dearborn','48126'],['15520 Fairfield St','Livonia','48154'],['21430 Hoover Rd','Warren','48089'],['4227 Hampton Dr','Sterling Heights','48310'],['29115 Five Mile Rd','Livonia','48154'],['7114 Steadman St','Dearborn','48126'],['38710 Cass Ave','Clinton Township','48036'],['1420 Elm Grove Ave','Warren','48091'],['25110 Lyndon St','Livonia','48152'],['12045 Martin Rd','Warren','48093']];
-    A.mine().forEach(function(x){ if(x.id !== h.id && x.addr && x.addr.street && !SAMPLES.some(function(sa){ return sa[0] === x.addr.street; })) SAMPLES.push([x.addr.street, x.addr.city, x.addr.zip]); });
-    function showSugg(){
-      var q = street.value.trim().toLowerCase(); if(q.length < 2){ list.hidden = true; street.setAttribute('aria-expanded', 'false'); return; }
-      sugg = SAMPLES.filter(function(x){ return (x[0] + ' ' + x[1]).toLowerCase().indexOf(q) > -1; }).slice(0, 6); cur = -1;
-      list.innerHTML = sugg.map(function(x, i){ return '<li role="option" id="as-' + i + '" data-i="' + i + '"><b>' + RI.esc(x[0]) + '</b><span>' + RI.esc(x[1]) + ', MI ' + x[2] + '</span></li>'; }).join('');
-      list.hidden = !sugg.length; street.setAttribute('aria-expanded', !!sugg.length);
     }
-    function pick(i){ var x = sugg[i]; if(!x) return; street.value = x[0]; $('city').value = x[1]; $('zip').value = x[2]; $('state').value = 'MI'; regionNote(); list.hidden = true; street.setAttribute('aria-expanded', 'false'); ['street','city','zip'].forEach(function(id){ RI.form.setInvalid($(id), null); }); collect(); dupCheck(); }
-    street.addEventListener('input', showSugg);
-    street.addEventListener('keydown', function(e){
-      if(list.hidden) return;
-      if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); cur = (cur + (e.key === 'ArrowDown' ? 1 : sugg.length - 1)) % sugg.length; list.querySelectorAll('li').forEach(function(li, i){ li.classList.toggle('on', i === cur); }); street.setAttribute('aria-activedescendant', 'as-' + cur); }
-      if(e.key === 'Enter' && cur > -1){ e.preventDefault(); pick(cur); }
-      if(e.key === 'Escape'){ list.hidden = true; }
-    });
-    list.addEventListener('mousedown', function(e){ var li = e.target.closest('li'); if(li){ e.preventDefault(); pick(+li.getAttribute('data-i')); } });
-    street.addEventListener('blur', function(){ setTimeout(function(){ list.hidden = true; }, 120); dupCheck(); });
+    [main, drawer].forEach(function(el){ el.addEventListener('input', onInput); el.addEventListener('change', onChange); el.addEventListener('click', onStep); });
+    /* Sample addresses for the team's Fill sample house only. No suggestion list for homeowners for now (user, Dec 12): an address service comes only if Sam asks */
+    var street = $('street');
+    var SAMPLES = [['18450 Maple Ridge Dr','Clinton Township','48038'],['40322 Clinton Ct','Sterling Heights','48313'],['6820 Kendal St','Dearborn','48126'],['15520 Fairfield St','Livonia','48154'],['21430 Hoover Rd','Warren','48089'],['4227 Hampton Dr','Sterling Heights','48310'],['29115 Five Mile Rd','Livonia','48154'],['7114 Steadman St','Dearborn','48126'],['38710 Cass Ave','Clinton Township','48036'],['1420 Elm Grove Ave','Warren','48091'],['25110 Lyndon St','Livonia','48152'],['12045 Martin Rd','Warren','48093']];
+    street.addEventListener('blur', dupCheck);
     /* One property per address. Never merge on a similar address alone: flag it and let the person decide (guide p24, p29) */
     function norm(v){ return (v || '').toLowerCase().replace(/[.,#]/g, ' ').replace(/\b(street)\b/g, 'st').replace(/\b(avenue)\b/g, 'ave').replace(/\b(drive)\b/g, 'dr').replace(/\b(road)\b/g, 'rd').replace(/\b(court)\b/g, 'ct').replace(/\s+/g, ' ').trim(); }
     function lev(a, b){ var m2 = [], i, j; for(i = 0; i <= b.length; i++) m2[i] = [i]; for(j = 0; j <= a.length; j++) m2[0][j] = j; for(i = 1; i <= b.length; i++) for(j = 1; j <= a.length; j++) m2[i][j] = b[i - 1] === a[j - 1] ? m2[i - 1][j - 1] : Math.min(m2[i - 1][j - 1] + 1, m2[i][j - 1] + 1, m2[i - 1][j] + 1); return m2[b.length][a.length]; }
@@ -320,25 +405,42 @@
       RI.fillIcons(el);
     }
     $('state').addEventListener('input', regionNote); regionNote();
-    function check(only){
-      var ok = true, F = RI.form;
-      function req(id, test, msg){ if(only && id !== only) return; var el = $(id), bad = !test(el.value.trim()); F.setInvalid(el, bad ? msg : null); if(bad && ok){ ok = false; if(!only) el.focus(); } }
+    /* What is wrong: each box with a problem is outlined in red with a warning mark, and its own message shows under it
+       only while you are in it. The count sits in the bottom bar, always in view, and takes you to the first box */
+    var dockTxt = view.querySelector('.wb-txt'), dockErr = doc.createElement('span');
+    dockErr.className = 'wb-err'; dockErr.setAttribute('role', 'status'); dockErr.setAttribute('aria-live', 'polite');
+    if(dockTxt) dockTxt.appendChild(dockErr);
+    function errSummary(){
+      var bad = ['street','city','state','zip','year','sqft'].filter(function(id){ return $(id).getAttribute('aria-invalid') === 'true'; });
+      if(dockTxt) dockTxt.classList.toggle('has-err', !!bad.length);
+      dockErr.innerHTML = bad.length ? '<button type="button" data-goto="' + bad[0] + '">' + RI.icon('warn','i-sm') + '<span class="we-l">' + (bad.length === 1 ? 'Fix the box marked in red' : 'Fix ' + bad.length + ' boxes marked in red') + '</span><span class="we-s">' + (bad.length === 1 ? '1 box to fix' : bad.length + ' boxes to fix') + '</span></button>' : '';
+    }
+    dockErr.addEventListener('click', function(e){ var g = e.target.closest('[data-goto]'); if(!g) return; var t = $(g.getAttribute('data-goto')); if(housePart !== 1) setPart(1); t.focus(); });
+    main.addEventListener('click', function(e){ var g = e.target.closest('[data-goto]'); if(!g) return; var t = $(g.getAttribute('data-goto')); if(housePart !== 1) setPart(1); t.focus(); });
+    /* check() runs the rules on Next and Continue; check(id) checks one field when you leave it or fix it; check(null, 1) only Outside */
+    function check(only, outsideOnly){
+      var ok = true, bad1 = null, F = RI.form;
+      function req(id, test, msg){ if(only && id !== only) return; var el = $(id), bad = !test(el.value.trim()); F.setInvalid(el, bad ? msg : null); if(bad && ok){ ok = false; bad1 = el; } }
       req('street', function(v){ return v.length > 3; }, 'Enter the street address.');
       req('city', function(v){ return v.length > 1; }, 'Enter the city.');
-      req('state', function(v){ return !!RI.STATES[v.toUpperCase()]; }, 'Use the two-letter state, for example MI.');
-      req('zip', function(v){ return /^\d{5}$/.test(v); }, 'A ZIP code has 5 digits.');
-      req('year', function(v){ return /^\d{4}$/.test(v) && +v >= 1800 && +v <= new Date().getFullYear(); }, 'Enter a year between 1800 and this year.');
-      req('sqft', function(v){ v = +v.replace(/\D/g, ''); return v >= 300 && v <= 9000; }, 'Enter the size in square feet, for example 1686.');
-      ['m-heaty','m-wh'].forEach(function(id){ req(id, function(v){ return !v || (/^\d{4}$/.test(v) && +v >= 1900 && +v <= new Date().getFullYear()); }, 'Enter a four-digit year, or leave it empty.'); });
-      if(!ok && !only){ var mf = main.querySelector('.more-f'); if(mf && mf.querySelector('.field.invalid')) mf.open = true; }
-      if(!only){ dupCheck(); if(dupState && dupState.kind === 'same'){ ok = false; $('dup').scrollIntoView({behavior:'smooth', block:'center'}); } }
+      req('state', function(v){ return !!RI.STATES[v.toUpperCase()]; }, 'Use the 2-letter state, like MI.');
+      req('zip', function(v){ return /^\d{5}$/.test(v); }, 'Enter the 5-digit ZIP.');
+      req('year', function(v){ return /^\d{4}$/.test(v) && +v >= 1800 && +v <= new Date().getFullYear(); }, 'Enter a year, like 1955. A guess is fine.');
+      req('sqft', function(v){ v = +v.replace(/\D/g, ''); return v >= 300 && v <= 9000; }, 'Enter the size in sq ft, like 1,686.');
+      if(!outsideOnly) ['m-heaty','m-wh'].forEach(function(id){ req(id, function(v){ return !v || (/^\d{4}$/.test(v) && +v >= 1900 && +v <= new Date().getFullYear()); }, 'Enter a four-digit year, or leave it empty.'); });
+      if(bad1 && !only){
+        if(drawer.contains(bad1)) openMore(); else if($('hp-p1').contains(bad1) && housePart !== 1) setPart(1);
+        bad1.focus();
+      }
+      if(!only){ dupCheck(); if(dupState && dupState.kind === 'same'){ ok = false; if(housePart !== 1) setPart(1); $('dup').scrollIntoView({behavior:'smooth', block:'center'}); } }
+      errSummary();
       return ok;
     }
-    live();
-    main.querySelectorAll('.input').forEach(function(i){
+    QA('.input').forEach(function(i){
       i.addEventListener('blur', function(){ if(i.value) check(i.id); });
       i.addEventListener('input', function(){ if(i.closest('.field.invalid')) check(i.id); });
     });
+    setPart(housePart);
     /* Team only: Fill sample data in the ribbon fills this whole screen, with a new address each time (no duplicate) */
     RI.setDevFill(function(){
       function any(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
@@ -352,17 +454,22 @@
       var bsm = main.querySelector('input[name=bsmt][value="' + any(['finished','partly','unfinished']) + '"]'); bsm.checked = true;
       $('btot').value = Math.round(rnd(800, 1400) / 10) * 10; $('bsqft').value = bsm.value === 'unfinished' ? '' : Math.round(rnd(300, 700) / 10) * 10;
       $('m-lot').value = rnd(5200, 9800); $('fire').textContent = rnd(0, 1);
-      var gar = main.querySelector('input[name=garage][value="' + any(['attached','detached']) + '"]'); gar.checked = true;
-      main.querySelectorAll('input[name=floor]').forEach(function(c){ c.checked = c.value === 'Hardwood' || c.value === 'Tile' || (c.value === 'Carpet' && Math.random() < .5); });
+      var gar = Q('input[name=garage][value="' + any(['attached','detached']) + '"]'); gar.checked = true;
+      QA('input[name=floor]').forEach(function(c){ c.checked = c.value === 'Hardwood' || c.value === 'Tile' || (c.value === 'Carpet' && Math.random() < .5); });
       $('m-heat').value = 'Forced air, gas'; $('m-heaty').value = rnd(2004, 2019); $('m-cool').value = 'Central air'; $('m-wh').value = rnd(2012, 2022);
       $('m-ext').value = any(['Brick, asphalt shingle roof, poured basement','Vinyl siding, asphalt shingle roof, block basement','Brick and siding, asphalt shingle roof']);
       $('m-upd').value = 'Roof ' + rnd(2010, 2020) + ', windows ' + rnd(2000, 2015);
       bsm.dispatchEvent(new Event('change', {bubbles:true})); gar.dispatchEvent(new Event('change', {bubbles:true}));
-      main.querySelectorAll('.field.invalid .input').forEach(function(el){ RI.form.setInvalid(el, null); });
+      QA('.field.invalid .input').forEach(function(el){ RI.form.setInvalid(el, null); });
       regionNote(); dupCheck(); collect();
       RI.toast('Sample house filled in. Change anything you like.', 'check');
     }, 'Fill sample house', main);
-    return function(){ collect(); return check(); };
+    /* Next on Outside checks Outside and moves to Inside; Continue on Inside checks everything and leaves the screen */
+    return function(){
+      collect();
+      if(housePart === 1){ if(check(null, true)){ setPart(2); $('hp-t2').focus(); } return false; }
+      var ok = check(); if(ok) housePart = 1; return ok;
+    };
   }
 
   /* ---------- Screen 2: rooms and photos (change 6). One tray for every photo, room cards with photos, size and a note,
