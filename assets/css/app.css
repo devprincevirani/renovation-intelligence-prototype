@@ -3355,6 +3355,7 @@ dialog.dlg.sw-dlg[open]{display:flex}
 .hp-cnts{display:grid}
 .hp-cnt{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--border-soft)}
 .hp-cnt:first-child{border-top:0;min-height:44px}
+.hp-cnt{padding:6px 0}.hp-cnt:first-child{padding-top:0}   /* air between the stepper and the lines above and below it (user, Dec 12) */
 .hp-ric{width:26px;height:26px;color:var(--hl)}
 .hp-ric svg{width:100%;height:100%}
 .hp-cl{display:grid;min-width:0}
