@@ -14,7 +14,7 @@
   }
   function side(where){
     return '<aside class="side-card" aria-label="Get an estimate for your house"><h3>Your house, not an average</h3><p class="small muted">A range for one specific house' + (where ? ' in ' + where : '') + ', from its photos and listing facts.</p>' +
-      '<dl><dt>Price by package</dt><dd>Free</dd><dt>Time to enter</dt><dd>About 10 min</dd><dt>Ready in</dt><dd>A few minutes</dd></dl>' +
+      '<dl><dt>Price by package</dt><dd>Free</dd><dt>Time to enter</dt><dd>A few minutes</dd><dt>Ready in</dt><dd>A few minutes</dd></dl>' +
       '<a class="btn btn-primary btn-block" data-cta href="' + R + 'waitlist/">Join the waitlist</a><p class="small muted">An estimate for planning, not a contractor\'s bid.</p></aside>';
   }
   function crumbs(items){ return '<nav class="crumbs" aria-label="Breadcrumb"><a href="' + R + '">Home</a>' + items.map(function(c){ return '<span aria-hidden="true">/</span>' + (c[1] ? '<a href="' + R + c[1] + '">' + c[0] + '</a>' : '<span>' + c[0] + '</span>'); }).join('') + '</nav>'; }

@@ -523,6 +523,11 @@
 
   /* Lines that cannot be priced: shown apart, never as zero */
   RI.isHeld = function(it){ return it.state === 'unverified' || it.state === 'measure'; };
+  /* Home page (client, Dec 14): the sample house shows fully priced, no Partial and nothing left out of the total.
+     Every item is priced from its own Low and High. The sample presentation and the app keep the unpriced items. */
+  if(document.documentElement.getAttribute('data-page') === 'home') RI.SAMPLE.rooms.forEach(function(r){
+    r.items.forEach(function(it){ if(RI.isHeld(it)){ delete it.state; delete it.fix; it.ev = 'observed'; } });
+  });
   /* The estimate being shown: the sample house, unless the app sets RI.CURRENT to a user's house */
   RI.src = function(){ return RI.CURRENT || RI.SAMPLE; };
   /* Turning off an item also turns off the items that depend on it */

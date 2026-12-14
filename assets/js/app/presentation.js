@@ -269,11 +269,10 @@
     function viewRooms(){
       var r = est.rooms.filter(function(x){ return x.key === selRoom; })[0] || est.rooms[0];
       pv.innerHTML = '<div class="rc-picker" role="group" aria-label="Rooms">' + est.rooms.map(function(x){ return '<button type="button" class="rc-chip" data-pick="' + x.key + '" aria-pressed="' + (x.key === r.key) + '">' + x.name + '</button>'; }).join('') + '</div>' +
-        '<div id="pv-card">' + RI.RoomCard.html(r, h.pk, cardOpts(r)) + '</div>' +
-        '<div class="pr-rooms" style="margin-top:20px"><div class="pr-plan card" id="pr-plan"></div></div>';
+        '<div id="pv-card">' + RI.RoomCard.html(r, h.pk, cardOpts(r)) + '</div>';
+      /* no drawn floor plan (Sam, Dec 14 video): photos from different parts of the house cannot draw a true plan;
+         the room chips above pick the room */
       RI.RoomCard.wire(pv);
-      plan = RI.Plan.mount(pv.querySelector('#pr-plan'), {onSelect:function(k){ if(k !== selRoom){ selRoom = k; drawCard('room'); } }});
-      plan.update(h.pk, h.off, r.key);
       RI.initRanges(pv); pv.querySelectorAll('.rl').forEach(function(x){ x.classList.add('drawn'); }); RI.RoomCard.settle(pv);
     }
     /* Another room, or new numbers for this one, without a blink (user, Nov 2026): only the room card changes, a

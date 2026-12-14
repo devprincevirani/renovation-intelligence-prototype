@@ -12,15 +12,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Jost:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/css/styles.css?v=63">
+<link rel="stylesheet" href="assets/css/styles.css?v=67">
 <link rel="preload" as="image" href="assets/img/hero-kitchen-remodel.jpg">
 <script>document.documentElement.classList.add('hx-js')</script>
-<script defer src="assets/js/data.js?v=152"></script>
-<script defer src="assets/js/site.js?v=193"></script>
-<script defer src="assets/js/plan.js?v=3"></script>
-<script defer src="assets/js/materials.js?v=4"></script>
-<script defer src="assets/js/compare.js?v=8"></script>
-<script defer src="assets/js/home.js?v=8"></script>
+<script defer src="assets/js/data.js?v=153"></script>
+<script defer src="assets/js/site.js?v=195"></script>
+<script defer src="assets/js/plan.js?v=4"></script>
+<script defer src="assets/js/materials.js?v=8"></script>
+<script defer src="assets/js/compare.js?v=11"></script>
+<script defer src="assets/js/home.js?v=12"></script>
 </head>
 <body>
 <div id="site-head"></div>
@@ -70,12 +70,11 @@
           <button type="button" class="replay" id="hero-replay" hidden><i data-i="refresh" class="i-sm"></i>Replay</button>
         </div>
         <article class="sheet hx-sheet hx-sheet-plain" aria-label="Sample price by goal">
-          <div class="pkg-rows" data-scale="0,125000">
-            <div class="pkg-row"><span class="n">Essential<span class="g">Fix what must be fixed</span></span><div class="rl partial" data-low="4770" data-high="8400"></div><span class="range-txt">$4,770<span class="to">to</span>$8,400</span></div>
-            <div class="pkg-row"><span class="n">Standard<span class="g">Modernize, keep what is sound</span></span><div class="rl partial" data-low="40100" data-high="68700"></div><span class="range-txt">$40,100<span class="to">to</span>$68,700</span></div>
-            <div class="pkg-row"><span class="n">Premium<span class="g">A higher finish throughout</span></span><div class="rl partial" data-low="73400" data-high="120800"></div><span class="range-txt">$73,400<span class="to">to</span>$120,800</span></div>
+          <div class="pkg-rows" data-scale="0,145000">
+            <div class="pkg-row"><span class="n">Essential<span class="g">Fix what must be fixed</span></span><div class="rl" data-low="7370" data-high="12800"></div><span class="range-txt">$7,370<span class="to">to</span>$12,800</span></div>
+            <div class="pkg-row"><span class="n">Standard<span class="g">Modernize, keep what is sound</span></span><div class="rl" data-low="49000" data-high="83100"></div><span class="range-txt">$49,000<span class="to">to</span>$83,100</span></div>
+            <div class="pkg-row"><span class="n">Premium<span class="g">A higher finish throughout</span></span><div class="rl" data-low="85900" data-high="138900"></div><span class="range-txt">$85,900<span class="to">to</span>$138,900</span></div>
           </div>
-          <div class="sheet-axis" data-scale="0,125000"><div class="axis" data-ticks="0,50000,100000"></div></div>
         </article>
       </div>
     </div>
@@ -96,18 +95,18 @@
             <figure><img src="assets/img/brick-ranch.jpg" alt="" loading="lazy"></figure>
             <figure class="add"><i data-i="camera"></i><figcaption>Add a room</figcaption></figure>
           </div></div>
-          <div class="gv-cap"><span class="gv-n">1</span><h3>Add your house</h3><span class="gv-t"><i data-i="clock" class="i-sm"></i>About 10 minutes</span></div>
+          <div class="gv-cap"><span class="gv-n">1</span><h3>Add your house</h3></div>
         </li>
         <li class="gv-s" data-rv>
           <div class="gv-v gv-v2" aria-hidden="true">
             <div class="gv-scan"><img src="assets/img/kitchen-dated.jpg" alt="" loading="lazy"><span class="gv-pill"><i data-i="refresh" class="i-sm"></i>Reading your photos</span></div>
             <div class="gv-prog"><i></i><i></i><i class="cur"><b></b></i><i></i></div>
           </div>
-          <div class="gv-cap"><span class="gv-n us">2</span><h3>We read your photos</h3><span class="gv-t"><i data-i="clock" class="i-sm"></i>A few minutes</span></div>
+          <div class="gv-cap"><span class="gv-n us">2</span><h3>We read your photos</h3></div>
         </li>
         <li class="gv-s" data-rv>
           <div class="gv-v gp" data-gv="price" aria-hidden="true"></div>
-          <div class="gv-cap"><span class="gv-n">3</span><h3>See your price</h3><span class="gv-t"><i data-i="tag" class="i-sm"></i>Free</span></div>
+          <div class="gv-cap"><span class="gv-n">3</span><h3>See your price</h3></div>
         </li>
       </ol>
       <p class="hx-more" data-rv><a class="textlink" href="sample/">See a sample report <i data-i="arrow" class="i-sm"></i></a></p>
@@ -164,7 +163,7 @@
               <button type="button" role="tab" data-pk="S" aria-selected="true">Standard</button>
               <button type="button" role="tab" data-pk="P" aria-selected="false">Premium</button>
             </div>
-            <div class="ex-house" aria-live="polite"><span class="small muted">Whole house</span><span class="range-txt" id="ex-house"></span><span class="state state-partial">Partial</span></div>
+            <div class="ex-house" aria-live="polite"><span class="small muted">Whole house</span><span class="range-txt" id="ex-house"></span></div>
           </div>
           <div id="plan"></div>
         </div>
@@ -179,7 +178,7 @@
       <div class="hx-head" data-rv>
         <p class="label">Honest by design</p>
         <h2 id="h-unknown">An unknown is never a zero</h2>
-        <p class="lede">A missing photo does not make a room free. We name what is missing, and the total says Partial.</p>
+        <p class="lede">A missing photo does not make a room free. We name what is missing, and what would finish the total.</p>
       </div>
       <div class="uz" id="uz" data-ui data-rv></div>
       <ul class="uz-chips" data-rv>
@@ -190,7 +189,7 @@
     </div>
   </section>
 
-  <!-- 5. What you get: four visual cards, free and full -->
+  <!-- 5. What you get: three visual cards, free and full -->
   <section class="hx-get-sec" aria-labelledby="h-get" id="what-you-get">
     <div class="wrap">
       <div class="hx-head" data-rv>
@@ -202,15 +201,6 @@
           <div class="hx-vis hx-vis-ranges" id="vis-ranges" aria-hidden="true"></div>
           <span class="hx-badge">Free</span>
           <h3>A Low and a High for each goal</h3>
-        </article>
-        <article class="hx-card" data-rv>
-          <div class="hx-vis hx-vis-unk" aria-hidden="true">
-            <span class="hx-unk-row"><i data-i="camera" class="i-sm"></i>Hall bath tub<span class="state state-unverified">Unverified</span></span>
-            <span class="hx-unk-row"><i data-i="ruler" class="i-sm"></i>Kitchen floor<span class="state state-measure">Needs measurement</span></span>
-            <span class="hx-unk-row"><i data-i="info" class="i-sm"></i>Total<span class="state state-partial">Partial</span></span>
-          </div>
-          <span class="hx-badge">Free</span>
-          <h3>Every unknown named, never zero</h3>
         </article>
         <article class="hx-card" data-rv>
           <div class="hx-vis hx-vis-prods" aria-hidden="true">
@@ -236,31 +226,8 @@
     </div>
   </section>
 
-  <!-- For professionals: Pro at $99 a month (business model v1.0, Nov 2026) -->
-  <section class="band" aria-labelledby="h-builders" id="professionals">
-    <div class="wrap band-grid">
-      <div class="stack" style="gap:18px">
-        <p class="label">For professionals</p>
-        <h2 id="h-builders">Help your clients see the potential. Understand the costs.</h2>
-        <p class="lede">Whether you are a real estate agent, a builder or an investor, evaluate renovation opportunities and present detailed planning reports.</p>
-        <p class="pp-price"><b><span data-offer="credits">10</span> properties a month for <span data-offer="pro">$99</span>.</b> Extra properties <span data-offer="extra">$10</span> each.</p>
-        <div class="cta-row"><a class="btn btn-ivory" data-cta="pro" href="waitlist/?type=agent">Join the waitlist as a professional</a><a class="textlink" href="professionals/">For professionals</a></div>
-      </div>
-      <div class="pro-side">
-        <img class="pro-photo" src="assets/img/colonial.jpg" alt="A two-story house with wood siding and a green front door" loading="lazy" width="1280" height="853">
-        <div class="band-list" aria-label="What Pro includes">
-        <div><span>Property analyses</span><span><span data-offer="credits">10</span> a month</span></div>
-        <div><span>A full detailed report for each</span><span>All three packages</span></div>
-        <div><span>Client reports to download and share</span><span>PDF and link</span></div>
-        <div><span>Extra properties</span><span><span data-offer="extra">$10</span> each</span></div>
-        <div><span>Task lists and trade scope documents</span><span>Included</span></div>
-      </div>
-      </div>
-    </div>
-  </section>
-
   <!-- Areas (as on the live site) -->
-  <section aria-labelledby="h-areas" id="areas">
+  <section class="offer" aria-labelledby="h-areas" id="areas">
     <div class="wrap">
       <div class="sec-head">
         <p class="label">Areas we cover</p>
@@ -287,11 +254,11 @@
         </form>
       </div>
       <div class="hx-zip" data-rv>
-        <h3><i data-i="pin" class="i-sm"></i>Priced for your ZIP code</h3>
+        <h3><i data-i="pin" class="i-sm"></i>Do we cover your area?</h3>
         <form class="hx-zip-form" id="zip-form" novalidate>
           <label class="sr" for="zip-in">ZIP code</label>
           <input class="input" id="zip-in" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="ZIP code">
-          <button class="btn btn-ivory" type="submit">See prices</button>
+          <button class="btn btn-ivory" type="submit">Check my area</button>
         </form>
         <p class="hx-zip-msg" id="zip-msg" role="status"></p>
       </div>

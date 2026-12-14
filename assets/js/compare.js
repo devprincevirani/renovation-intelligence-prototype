@@ -35,16 +35,17 @@
 
   /* Before and after mode (home page): a real before photo and a real after photo of the same room.
      Nothing is drawn on them, because the two photos do not line up. The parts under each card are the sample house's. */
-  var BA_CARDS = [
+  var BA_CARDS = [   /* rooms only, no parts (user, Dec 14): Cabinets up close removed */
     {key:'kitchen', eyebrow:'Kitchen', before:'ba/kitchen-before.jpg', after:'ba/kitchen-after.jpg', pos:'50% 50%',
      altB:'A 1980 kitchen with wood cabinets, laminate counters and a white range', altA:'The same kitchen after a remodel: flat-panel cabinets, quartz counters and an apron-front sink',
      anns:[{n:1, item:'k1'}, {n:2, item:'k2'}, {n:3, item:'k3'}, {n:4, item:'k4'}, {n:5, item:'k5'}]},
-    {key:'cabinets', eyebrow:'Cabinets up close', tab:'Cabinets', before:'ba/cab-before.jpg', after:'ba/cab-after.jpg', pos:'50% 50%',
-     altB:'Wood cabinets, a white range and a white fridge before the remodel', altA:'The same wall after: flat-panel cabinet columns, a stainless fridge and wall ovens',
-     anns:[{n:1, item:'k1'}, {n:2, item:'k2'}, {n:3, name:'Pulls, 18 positions', text:{E:'Kept, tightened', S:'New satin brass pulls', P:'Come with the new cabinets'}, note:'In the cabinet line'}]},
-    {key:'bath', eyebrow:'Bathroom', before:'ba/bath-before.jpg', after:'ba/bath-after.jpg', pos:'50% 50%',
-     altB:'A bathroom with green wall tile, a wall-hung sink and a speckled floor', altA:'The same bathroom after: painted walls, a vanity cabinet, a new toilet and a tile floor',
-     anns:[{n:1, item:'h2'}, {n:2, item:'h3'}, {n:3, item:'h1'}]}
+    {key:'living', eyebrow:'Living room', before:'ba/demo/living-before.jpg', after:'ba/demo/living-standard.jpg', pos:'50% 50%',
+     altB:'A living room with textured white walls, dark wood trim, arches and an old ceiling light', altA:'The same living room after: smooth painted walls, white baseboards, a light wood-look floor and a new ceiling light',
+     anns:[{n:1, item:'l1'}, {n:2, item:'l2'}, {n:3, item:'w1-living'}, {n:4, item:'w3-living'}]},
+    /* Bedrooms in place of Bathroom (user, Dec 14) */
+    {key:'bedrooms', eyebrow:'Bedrooms', before:'ba/demo/bedrooms-before.jpg', after:'ba/demo/bedrooms-standard.jpg', pos:'50% 50%',
+     altB:'A bedroom with a worn wood floor, cream walls, dark trim and an old ceiling light', altA:'The same bedroom after: a light wood-look floor, fresh white walls and a new flush ceiling light',
+     anns:[{n:1, item:'b1'}, {n:2, item:'w1-bedrooms'}, {n:3, item:'w3-bedrooms'}]}
   ];
 
   function item(id){ var f; RI.SAMPLE.rooms.forEach(function(r){ r.items.forEach(function(i){ if(i.id === id) f = i; }); }); return f; }

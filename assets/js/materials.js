@@ -43,14 +43,19 @@
       {k:'pendants', img:'lt-pendant', cap:'Glass pendants over the sink', act:'Add two glass pendant lights over the sink', lo:700, hi:1300},
       {k:'recessed', img:'lt-recessed', cap:'Recessed, dimmer', from:'P'}
     ]},
-    {name:'Floor', id:'k5', measure:true}
+    /* Priced on the home page (Dec 14); still shown as Needs measurement wherever the floor is not priced */
+    {name:'Floor', id:'k5', def:{E:'vinyl', S:'lvp', P:'porcelain'}, opts:[
+      {k:'vinyl', cap:'Sheet vinyl', from:'E'},
+      {k:'lvp', img:'pr-lvp', cap:'Oak-look LVP', from:'S'},
+      {k:'porcelain', img:'pr-porcelain', cap:'Porcelain tile', from:'P'}
+    ]}
   ];
 
   function item(id){ var it; RI.SAMPLE.rooms.forEach(function(r){ r.items.forEach(function(i){ if(i.id === id) it = i; }); }); return it; }
   /* Fill each option's action and price from the sample house where it is that goal's own pick */
   TILES.forEach(function(t){
-    if(t.measure) return;
     var it = item(t.id);
+    if(RI.isHeld(it)){ t.measure = true; return; }
     t.opts.forEach(function(o){ if(!o.from) return; var a = it.pk[o.from]; o.act = a[0]; o.lo = a[1]; o.hi = a[2]; });
   });
   function optOf(t, k){ return t.opts.filter(function(o){ return o.k === k; })[0]; }
@@ -83,7 +88,7 @@
         }
         var o = optOf(t, pick[pk][t.id]), isKeep = !!o.keep || o.lo == null, edited = o.k !== t.def[pk];
         return '<li class="mt' + (isKeep ? ' kept' : '') + (edited ? ' edited' : '') + '" style="--i:' + i + '" role="button" tabindex="0" aria-haspopup="dialog" data-tile="' + t.id + '" data-act="' + RI.esc(t.name + ': ' + o.act + ' (' + priceTxt(o) + ')') + '" aria-label="' + RI.esc(t.name + ', ' + o.cap + '. Choose another option') + '">' +
-          '<span class="mt-sw">' + swatch(o, t.name + ', ' + o.cap.toLowerCase()) + (isKeep ? '<span class="mt-kept">Kept</span>' : '') + '<span class="mt-more" aria-hidden="true">' + (t.opts.length - 1) + ' more</span></span>' +
+          '<span class="mt-sw">' + swatch(o, t.name + ', ' + o.cap.toLowerCase()) + '<span class="mt-more" aria-hidden="true">' + (t.opts.length - 1) + ' more</span></span>' +
           '<span class="mt-cap"><b>' + t.name + '</b><span>' + RI.esc(o.cap) + '</span></span></li>';
       }
       function pkName(pk){ return RI.PACKAGES.filter(function(p){ return p.key === pk; })[0].name; }
@@ -93,8 +98,8 @@
         return '<article class="board' + (p.key === 'S' ? ' is-default' : '') + '" data-pk="' + p.key + '" aria-label="' + p.name + ' finishes">' +
           '<header class="board-head"><div><h3>' + p.name + '</h3><p>' + p.goal + '</p></div><span class="board-pin" aria-hidden="true"></span></header>' +
           '<ul class="board-grid"></ul>' +
-          '<footer class="board-foot"><div class="board-range" data-scale="0,40000"><div class="rl partial" data-low="0" data-high="0"></div></div>' +
-          '<div class="row"><span class="range-txt board-total"></span><span class="small muted board-count"></span></div>' +
+          '<footer class="board-foot"><div class="board-range" data-scale="0,40000"><div class="rl" data-low="0" data-high="0"></div></div>' +
+          '<div class="row"><span class="range-txt board-total"></span></div>' +
           '<p class="board-note" aria-live="polite"></p><button type="button" class="linkbtn small board-reset" hidden>Back to the ' + p.name + ' picks</button></footer></article>';
       }).join('');
       /* No caption under the boards (home polish, Nov 2026): the footer says the figures are sample data */
@@ -115,7 +120,7 @@
             '<ul class="mt-cards" role="listbox" aria-label="' + t.name + ' options">' + t.opts.map(function(o){
               var on = o.k === sel.k, own = o.k === t.def[pk];
               return '<li><button type="button" class="mt-card' + (on ? ' on' : '') + '" role="option" aria-selected="' + on + '" data-opt="' + o.k + '">' +
-                '<span class="mt-card-sw">' + swatch(o, '', true) + (o.keep || o.lo == null ? '<span class="mt-kept">Kept</span>' : '') + (on ? '<span class="mt-card-ok">' + RI.icon('check','i-sm') + '</span>' : '') + '</span>' +
+                '<span class="mt-card-sw">' + swatch(o, '', true) + (on ? '<span class="mt-card-ok">' + RI.icon('check','i-sm') + '</span>' : '') + '</span>' +
                 '<span class="mt-card-t"><b>' + RI.esc(o.cap) + '</b><span class="mt-card-p">' + priceTxt(o) + '</span>' + (own ? '<em>This goal\'s pick</em>' : '') + '</span></button></li>';
             }).join('') + '</ul>' +
             '<p class="mt-dlg-act"><b>' + RI.esc(sel.cap) + ':</b> ' + RI.esc(sel.act) + '.</p>' +
@@ -164,7 +169,6 @@
           rl.setAttribute('data-low', t.low); rl.setAttribute('data-high', t.high); RI.drawRange(rl); rl.classList.add('drawn');
           tot.innerHTML = RI.range(t.low, t.high);
           if(bump){ tot.classList.remove('bump-l'); void tot.offsetWidth; tot.classList.add('bump-l'); }
-          b.querySelector('.board-count').textContent = t.changed + ' changed, ' + t.kept + ' kept';
           b.querySelector('.board-reset').hidden = !t.edited;
           b.classList.toggle('is-edited', t.edited);
         }

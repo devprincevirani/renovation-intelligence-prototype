@@ -103,7 +103,7 @@
   /* ---------- Areas strip ---------- */
   doc.getElementById('areas-strip').innerHTML = Object.keys(RI.AREAS).map(function(k){
     var a = RI.AREAS[k];
-    return '<a class="area-card" href="' + RI.areaUrl(k) + '"><img src="' + (/^data:/.test(a.img) ? a.img : RI.img(a.img)) + '" alt="" loading="lazy"' + (a.w ? ' width="' + a.w + '" height="' + a.h + '"' : '') + '><span class="t"><h3>' + a.name + '</h3><span>' + a.county + '</span><span class="go">See costs' + RI.icon('arrow','i-sm') + '</span></span></a>';
+    return '<a class="area-card" href="' + RI.areaUrl(k) + '"><img src="' + (/^data:/.test(a.img) ? a.img : RI.img(a.img)) + '" alt="" loading="lazy"' + (a.w ? ' width="' + a.w + '" height="' + a.h + '"' : '') + '><span class="t"><h3>' + a.name + '</h3><span>' + a.county + '</span><span class="go">' + RI.icon('arrow','i-sm') + '</span></span></a>';
   }).join('');
 
   /* ---------- What you get: three range lines from the sample house ---------- */
@@ -112,7 +112,7 @@
     var T = {E:RI.totals('E'), S:RI.totals('S'), P:RI.totals('P')}, max = Math.ceil(T.P.high / 25000) * 25000;
     host.setAttribute('data-scale', '0,' + max);
     host.innerHTML = RI.PACKAGES.map(function(p){ var t = T[p.key];
-      return '<div class="hx-r' + (p.key === 'S' ? ' on' : '') + '"><span>' + p.name + '</span><div class="rl partial" data-low="' + t.low + '" data-high="' + t.high + '"></div></div>';
+      return '<div class="hx-r' + (p.key === 'S' ? ' on' : '') + '"><span>' + p.name + '</span><div class="rl" data-low="' + t.low + '" data-high="' + t.high + '"></div></div>';
     }).join('');
     RI.initRanges(host);
   })();
@@ -120,7 +120,8 @@
   /* ---------- An unknown is never a zero: the same estimate, shown two ways ---------- */
   (function(){
     var host = doc.getElementById('uz'); if(!host) return;
-    var K = RI.totals('S', {}, 'kitchen'), L = RI.totals('S', {}, 'living'), B = RI.totals('S', {}, 'hallbath');
+    var K = RI.totals('S', {}, 'kitchen'), L = RI.totals('S', {}, 'living'), B = RI.totals('S', {h1:true}, 'hallbath');
+    /* The tub is the missing photo in this example, so Hall bath is shown without it (Dec 14: no Partial word on the home page) */
     var lo = K.low + L.low + B.low, hi = K.high + L.high + B.high;
     var rows = [['kitchen-dated.jpg', 'Kitchen', K], ['wood-floor.jpg', 'Living room', L], ['ba/bath-before.jpg', 'Hall bath', B]];
     function card(bad){
@@ -131,7 +132,7 @@
             (bad ? '<span class="uz-zero">$0</span>' : '<span class="state state-unverified">Needs a photo</span>') + '</li></ul>' +
         '<footer class="uz-f"><span class="uz-tl">Total</span><span class="range-txt uz-t">' + RI.range(lo, hi) + '</span>' +
           (bad ? '<span class="uz-note bad">' + RI.icon('warn','i-sm') + 'Looks complete. It is not.</span>'
-               : '<span class="uz-note good"><span class="state state-partial">Partial</span>Add the tub photo to finish it</span>') + '</footer></article>';
+               : '<span class="uz-note good">' + RI.icon('camera','i-sm') + 'Add the tub photo to finish it</span>') + '</footer></article>';
     }
     host.innerHTML = card(true) + '<span class="uz-vs" aria-hidden="true">vs</span>' + card(false);
   })();
@@ -156,7 +157,7 @@
     rv.forEach(function(el){ el.querySelectorAll('.rl').forEach(function(r){ r.classList.add('drawn'); }); });
   }
 
-  /* ---------- Priced for your ZIP code ---------- */
+  /* ---------- Do we cover your area? (a ZIP code check, no prices before a house; Sam, Dec 14 video) ---------- */
   var zf = doc.getElementById('zip-form');
   if(zf) zf.addEventListener('submit', function(e){
     e.preventDefault();
@@ -164,8 +165,8 @@
     if(!/^\d{5}$/.test(v)){ msg.textContent = 'Enter a five-digit ZIP code.'; return; }
     RI.store.set('zip', v);
     var local = /^48[0-3]/.test(v); /* sample: the first market has local prices */
-    msg.innerHTML = local ? 'Prices for ' + v + ' are local. <a data-cta href="' + RI.url('waitlist/') + '"></a>'
-                          : 'No local prices for ' + v + ' yet. <a href="' + RI.url('waitlist/?zip=' + v) + '">Join the waitlist for this area</a>';
+    msg.innerHTML = local ? 'Yes, we cover ' + v + '. Your estimate uses local prices for this area. <a data-cta href="' + RI.url('waitlist/') + '"></a>'
+                          : 'Not in ' + v + ' yet. <a href="' + RI.url('waitlist/?zip=' + v) + '">Join the waitlist</a> and we\'ll tell you when we open there.';
     if(local) RI.applyCtas();
   });
 
