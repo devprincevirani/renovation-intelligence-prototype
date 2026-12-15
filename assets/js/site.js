@@ -606,6 +606,10 @@
       ['Shared view', [['Shared estimate', 'app/#/go/open/share', 'Read only, as the person it was sent to sees it', 'eye', 'homeowner'], ['Share link not valid', 's/?t=nope', 'What a dead share link shows', 'share']]]
     ]}
   ];
+  /* v3 (Dec 12): Shopping > Store links, after Pricing, like the console menu */
+  if(RI.v3) PM.forEach(function(g){ if(g.key !== 'console') return; var i = g.sections.map(function(x){ return x[0]; }).indexOf('Pricing');
+    g.sections.splice(i + 1, 0, ['Shopping', [['Store links', 'admin/#/store-links', 'Where homeowners can buy each product: links, status, fit check', 'tag'], ['To match', 'admin/#/store-links/match', 'Store products from an import with no library product', 'tag'],
+      ['Stores', 'admin/#/store-links/stores', 'Amazon and The Home Depot: tracking IDs and program rules', 'tag'], ['Clicks and sales', 'admin/#/store-links/sales', 'Clicks, commissions and payouts', 'trend'], ['Disclosure', 'admin/#/store-links/disclosure', 'What homeowners read next to store links', 'info']]]); });
   var ROLE_NAME = {homeowner:'Homeowner', builder:'Builder', admin:'Admin'};
   /* A screen that only exists in one site state (x[5]) switches to it first, like a role, and says so on its card */
   var MODE_NAME = {prelaunch:'Before launch', launched:'After launch'};
@@ -878,17 +882,18 @@
         return '<div class="gv-r' + (on ? ' on' : '') + '"><span class="gv-rn">' + k[1] + '</span><span class="gv-rv">' + full(t.low) + ' <em>to</em> ' + full(t.high) + '</span><span class="gv-rl" aria-hidden="true"><span class="gv-rz' + (t.partial ? ' part' : '') + '" style="left:' + (t.low / max * 100) + '%;width:' + ((t.high - t.low) / max * 100) + '%"></span></span></div>'; }).join('');
     });
     /* Step 3 on the home page: the price card for one house. The three goals on one scale, and what is left out
-       of the total named in plain words (DESIGN.md 8.4). From the sample house only. */
+       of the total named in plain words (DESIGN.md 8.4). From the sample house only.
+       The range lines stay dashed (user, Dec 14: keep the old line look after the home page went fully priced). */
     doc.querySelectorAll('[data-gv="price"]').forEach(function(el){
-      var S = RI.SAMPLE, m = 0, u = 0, k50 = 50000 / max * 100, k100 = 100000 / max * 100;
+      var S = RI.SAMPLE, m = 0, u = 0;
       S.rooms.forEach(function(r){ r.items.forEach(function(it){ if(it.state === 'measure') m++; else if(it.state === 'unverified') u++; }); });
       var ph = (S.facts.filter(function(f){ return f[0] === 'Photos'; })[0] || [])[1] || '';
       var parts = []; if(m) parts.push(m + ' need' + (m === 1 ? 's' : '') + ' measurement'); if(u) parts.push(u + ' unverified');
-      el.innerHTML = '<div class="gp-head"><img src="' + RI.img(S.img) + '" alt=""><span class="gp-t"><b>' + RI.esc(S.title) + '</b><small>' + RI.esc(ph ? ph.replace(/^(\d+),? in /, '$1 photos in ') : '') + '</small></span><span class="state state-partial">Partial</span></div>' +
+      el.innerHTML = '<div class="gp-head"><img src="' + RI.img(S.img) + '" alt=""><span class="gp-t"><b>' + RI.esc(S.title) + '</b><small>' + RI.esc(ph ? ph.replace(/^(\d+),? in /, '$1 photos in ') : '') + '</small></span>' + (m + u ? '<span class="state state-partial">Partial</span>' : '') + '</div>' +
         '<div class="gp-rows">' + RI.PACKAGES.map(function(p){ var t = T[p.key], on = p.key === 'S';
           return '<div class="gp-r' + (on ? ' on' : '') + '"><span class="gp-n"><b>' + p.name + '</b><small>' + p.goal + '</small></span><span class="gp-v">' + full(t.low) + ' <em>to</em> ' + full(t.high) + '</span>' +
-            '<span class="gv-rl gp-l"><span class="gv-rz' + (t.partial ? ' part' : '') + '" style="left:' + (t.low / max * 100) + '%;width:' + ((t.high - t.low) / max * 100) + '%"></span></span></div>';
-        }).join('') + '<div class="gp-axis"><span style="left:0">$0</span><span style="left:' + k50 + '%">$50k</span><span style="left:' + k100 + '%">$100k</span></div></div>' +
+            '<span class="gv-rl gp-l"><span class="gv-rz part" style="left:' + (t.low / max * 100) + '%;width:' + ((t.high - t.low) / max * 100) + '%"></span></span></div>';
+        }).join('') + '</div>' +
         (parts.length ? '<p class="gp-unk">' + RI.icon('info','i-sm') + '<span><b>' + (m + u) + ' item' + (m + u === 1 ? '' : 's') + '</b> left out of the total: ' + parts.join(', ') + '.</span></p>' : '');
     });
     var items = (RI.SAMPLE.rooms[0] || {}).items || [], item = function(id){ return items.filter(function(x){ return x.id === id; })[0]; };

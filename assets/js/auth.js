@@ -216,7 +216,7 @@
         '<div class="fx-head"><h1>Your email is confirmed</h1><p class="muted">Your account is ready.</p></div>') +
         (proNext ? '<ul class="fx-next"><li><b>$' + RI.OFFERS.pro.price + ' a month</b><span>Renovation Intelligence Pro</span></li><li><b>' + RI.OFFERS.pro.credits + ' houses</b><span>every month</span></li><li><b>$' + RI.OFFERS.pro.extra + ' extra</b><span>only when you choose</span></li></ul>' +
           '<button type="button" class="btn btn-primary btn-block btn-lg" id="ve-go">Continue to Pro checkout ' + RI.icon('arrow','i-sm i-arrow') + '</button><p class="fx-alt"><a href="#" id="ve-skip">Enter my first house first</a></p>'
-        : '<ul class="fx-next"><li><b>About 10 minutes</b><span>to enter your first house</span></li><li><b>Photos first</b><span>room by room</span></li><li><b>Sizes optional</b><span>skip any you do not know</span></li></ul>' +
+        : '<ul class="fx-next"><li><b>A few minutes</b><span>to enter your first house</span></li><li><b>Photos first</b><span>room by room</span></li><li><b>Sizes optional</b><span>skip any you do not know</span></li></ul>' +
           '<button type="button" class="btn btn-primary btn-block btn-lg" id="ve-go">Enter my first house ' + RI.icon('arrow','i-sm i-arrow') + '</button><p class="fx-alt"><a href="../login/">Log in later</a></p>'), 2);
       $('ve-go').addEventListener('click', function(){
         RI.store.set('session', {role:(u && (u.type === 'builder' || u.type === 'agent')) ? 'builder' : 'homeowner', name:email.split('@')[0], email:email, type:u ? u.type : 'homeowner', demo:false, at:Date.now()});

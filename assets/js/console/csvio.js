@@ -5,6 +5,7 @@
    result = {total, changes:[{n, name, meta, diff:[[field, was, now]], how, note, warn}], added:[{n, name, meta, line, note, warn}],
              same:[{n, name, meta}], bad:[[row, why, label]]}
    Optional count(result) -> drafts to save, when rows share a draft (Room templates: one per room).
+   Optional direct:true and noun (Store links, ?v=3): saved straight away, not as drafts; the wording says so.
    C.csv.parse(text) -> rows, C.csv.download(fileName, rows), C.csv.date(value) -> 'YYYY-MM-DD' or ''. */
 (function(){
   var RI = window.RI, C = RI.Con, doc = document, esc = RI.esc;
@@ -49,7 +50,7 @@
       '<section class="pf-sec"><h3 class="pf-h"><span>1</span>Choose a file</h3><p class="pio-help">' + o.help + '</p>' +
         '<label class="pio-drop" id="cio-drop"><input type="file" accept=".csv,text/csv" id="cio-file" class="sr"><span class="pio-ic">' + I('upload') + '</span><span class="pio-dt"><b id="cio-fn">Choose a CSV file</b><small id="cio-fs">or drop it here</small></span></label></section>' +
       '<section class="pf-sec" id="cio-res" hidden aria-live="polite"></section>' +
-      '</form><div class="ax-foot pf-foot"><p class="pf-fn">' + I('info') + '<span>Saves drafts. Only Sam publishes them.</span></p><div class="ax-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" form="cio-f" class="btn btn-primary" id="cio-go" disabled>Save drafts</button></div></div>');
+      '</form><div class="ax-foot pf-foot"><p class="pf-fn">' + I('info') + '<span>' + (o.direct ? 'Saved straight away and written to the audit log.' : 'Saves drafts. Only Sam publishes them.') + '</span></p><div class="ax-btns"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" form="cio-f" class="btn btn-primary" id="cio-go" disabled>' + (o.direct ? 'Save' : 'Save drafts') + '</button></div></div>');
     d.classList.add('dlg-drawer'); RI.fillIcons(d);
     var drop = d.querySelector('#cio-drop'), go = d.querySelector('#cio-go');
     var row = function(n){ return '<span class="pio-row">Row ' + n + '</span>'; };
@@ -74,7 +75,7 @@
         (res.total ? '<div class="pio-panel" id="cio-panel" role="tabpanel" aria-labelledby="cio-t-' + tab + '">' + panel(tab) + '</div>' : '<p class="pio-help">' + esc((res.bad[0] || [])[1] || 'The file has no rows.') + '</p>') +
         (res.total && !n && !res.bad.length ? '<p class="pio-help">Nothing in this file differs from what is here now.</p>' : '');
       RI.fillIcons(el);
-      go.disabled = !n; go.textContent = n ? 'Save ' + n + (n === 1 ? ' draft' : ' drafts') : 'Save drafts';
+      go.disabled = !n; go.textContent = o.direct ? (n ? 'Save ' + n + ' ' + (o.noun || 'row') + (n === 1 ? '' : 's') : 'Save') : (n ? 'Save ' + n + (n === 1 ? ' draft' : ' drafts') : 'Save drafts');
     }
     function read(file){
       if(!file) return;
@@ -97,7 +98,7 @@
     d.querySelector('#cio-f').addEventListener('submit', function(e){
       e.preventDefault(); if(!res) return;
       var n = o.save(res, fname); d.close();
-      RI.toast('Saved ' + n + (n === 1 ? ' draft' : ' drafts') + '. They wait in the publish queue.', 'check');
+      RI.toast(o.direct ? 'Saved ' + n + ' ' + (o.noun || 'row') + (n === 1 ? '' : 's') + '.' : 'Saved ' + n + (n === 1 ? ' draft' : ' drafts') + '. They wait in the publish queue.', 'check');
       if(o.done) o.done();
     });
     return d;
