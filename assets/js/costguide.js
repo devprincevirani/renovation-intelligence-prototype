@@ -46,11 +46,5 @@
   $('cg-draw').closest('.cg-sys').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if(b){ cur = b.getAttribute('data-k'); sys(); } });
   sys();
 
-  /* ---------- 3. The regions map: open regions from RI.regions() (the console turns them on), the rest still to come ---------- */
-  var M = RI.USMAP, regs = RI.regions();
-  $('cg-map').innerHTML = '<svg viewBox="0 0 ' + M.w + ' ' + M.h + '" role="img" aria-label="Map of the United States. Open now: ' + esc(regs.filter(function(g){ return g.live; }).map(function(g){ return g.name; }).join(', ')) + '">' +
-    regs.map(function(g){ return '<g class="' + (g.live ? 'is-live' : '') + '">' + g.states.filter(function(c){ return M.s[c]; }).map(function(c){ return '<path d="' + M.s[c].d + '"><title>' + esc(RI.STATES[c] + (g.live ? ', open' : ', not open yet')) + '</title></path>' + (g.live && M.s[c].a > 900 ? '<text x="' + M.s[c].c[0] + '" y="' + M.s[c].c[1] + '">' + c + '</text>' : ''); }).join('') + '</g>'; }).join('') +
-    '</svg><ul class="cg-key"><li><i class="k-live"></i>Open now</li><li><i></i>Not open yet</li></ul>';
-  $('cg-towns').innerHTML = Object.keys(RI.AREAS).map(function(k){ return '<a href="' + RI.areaUrl(k) + '">' + esc(RI.AREAS[k].name) + '</a>'; }).join('');
   RI.fillIcons(doc.getElementById('main')); RI.applyCtas();
 })();

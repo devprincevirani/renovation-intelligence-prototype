@@ -365,6 +365,14 @@
        product's own price, how much the house needs and where it goes, then one button to the store with the lowest
        price. No installed price here: that is on Rooms. Uses the same product as Rooms (RI.productEnd). */
     var prodRoom = 'all';
+    /* The photo of a product: its own, else the closest one in the library for the same item (most words in common, then
+       the same package), else the sample photo of the line. Used by the Products tab and the PDF */
+    function prodPhoto(name, it, img){
+      var words = function(n){ return String(n || '').toLowerCase().split(/[^a-z0-9]+/).filter(function(w){ return w.length > 2; }); }, w = words(name), best = null, top = 0, item = RI.ITEM_LIBRARY[it.id] || RI.ITEM_LIBRARY[it.id.split('-')[0]];
+      RI.libraryProducts().forEach(function(x){ if(!x.img || x.item !== item) return; var n = words(x.name).filter(function(y){ return w.indexOf(y) > -1; }).length, v = x.name === name ? 99 : n ? n + (x.tier === h.pk ? .5 : 0) : img || productImg(it) ? 0 : x.tier === h.pk ? .2 : .1; if(v > top){ top = v; best = x; } });
+      if(best && /oak/i.test(name) && !/oak/i.test(best.name)) best = null;   /* never another wood's colour */
+      return best ? RI.img(best.img) : img || productImg(it);
+    }
     function prodList(){
       var by = {}, out = [];
       est.rooms.forEach(function(r){ r.items.forEach(function(it){
@@ -373,15 +381,7 @@
         if(!g){ g = by[k] = {p:p, it:it, qty:0, rooms:[], at:{}, pick:false, img:p.img || null}; out.push(g); }
         g.qty += p.qty; g.at[r.key] = (g.at[r.key] || 0) + p.qty; if(g.rooms.indexOf(r) < 0) g.rooms.push(r); if(RI.pickOf(it, h.pk)) g.pick = true;
       }); });
-      /* the photo: the product's own, else the closest one in the library for the same item (most words in common, then the
-         same package), else the sample photo of the line */
-      var words = function(n){ return n.toLowerCase().split(/[^a-z0-9]+/).filter(function(w){ return w.length > 2; }); }, libs = RI.libraryProducts().filter(function(x){ return x.img; });
-      out.forEach(function(g){
-        var w = words(g.p.name), best = null, top = 0;
-        libs.forEach(function(x){ if(x.item !== (RI.ITEM_LIBRARY[g.it.id] || RI.ITEM_LIBRARY[g.it.id.split('-')[0]])) return; var n = words(x.name).filter(function(y){ return w.indexOf(y) > -1; }).length, v = x.name === g.p.name ? 99 : n ? n + (x.tier === h.pk ? .5 : 0) : g.img || productImg(g.it) ? 0 : x.tier === h.pk ? .2 : .1; if(v > top){ top = v; best = x; } });
-        if(best && /oak/i.test(g.p.name) && !/oak/i.test(best.name)) best = null;   /* never another wood's colour */
-        g.img = best ? RI.img(best.img) : g.img || productImg(g.it);
-      });
+      out.forEach(function(g){ g.img = prodPhoto(g.p.name, g.it, g.img); });
       return out;
     }
     /* The card reads at a glance (user, Dec 15): the plain name of the part, the product, how much you need, then the
@@ -525,47 +525,12 @@
         if(e.target.closest('#sh-off')){ h.shares.forEach(function(x){ x.active = false; }); save(); d.querySelector('#sh-b').innerHTML = body(); RI.fillIcons(d); RI.toast('The link is turned off. Anyone who opens it sees that it has expired.'); }
       });
     });
-    /* PDF through the browser's print dialog: every room, one after another, with what each one buys.
-       The screen goes back to the one-room view once the dialog closes. */
-    /* The PDF report (user, Nov 2026; INT70-A01): the house, the three package budgets, the chosen package by trade,
-       every room's products with one installed price each (product and labor together), what is not confirmed, what is not included and the house
-       systems as advice. Same numbers as the screen; never a price source or a price date. */
-    function reportHtml(){
-      var R = RI.RoomCard, E = end, pkd = RI.PACKAGES.filter(function(p){ return p.key === h.pk; })[0], held = A.heldCount(est), nh = held.u + held.m;
-      var rg = function(lo, hi){ return RI.money(lo) + ' to ' + RI.money(hi); }, esc = RI.esc;
-      var facts = (est.facts && est.facts.length ? est.facts.filter(function(f){ return f[0] !== 'Photos'; }).map(function(f){ return f[0] + ' ' + f[1]; }) : [h.facts && h.facts.year ? 'Built ' + h.facts.year : '', h.facts && h.facts.sqft ? (+h.facts.sqft).toLocaleString('en-US') + ' sq ft' : '', h.facts && h.facts.beds ? h.facts.beds + ' bed' : '', h.facts && h.facts.baths ? h.facts.baths + (h.facts.halfBaths ? '.5' : '') + ' bath' : '']).filter(Boolean).join(' · ');
-      var by = {}; est.rooms.forEach(function(r){ r.items.forEach(function(it){ var a = it.pk[h.pk]; if(RI.isHeld(it) || !a || a[1] == null || h.off[it.id]) return; var g = RI.tradeOf(it), lv = RI.lineVals(it, h.pk); by[g] = by[g] || [0, 0]; by[g][0] += lv[0]; by[g][1] += lv[1]; }); });
-      var tr = Object.keys(by).sort(function(x, y){ return by[y][1] - by[x][1]; }), t = RI.totals(h.pk, h.off);
-      var offs = [], unk = [];
-      est.rooms.forEach(function(r){ r.items.forEach(function(it){ if(h.off[it.id]) offs.push(r.name + ', ' + ((RI.ITEM_PART && RI.ITEM_PART[it.id]) || it.name).toLowerCase()); if(RI.isHeld(it)) unk.push('<li><b>' + esc(r.name) + ', ' + esc(it.name.toLowerCase()) + '.</b> ' + (it.fix ? esc(it.fix) + ' would settle it.' : '') + '</li>'); }); });
-      var rooms = est.rooms.map(function(r){
-        var lines = r.items.filter(function(it){ return RI.isHeld(it) || (it.pk[h.pk] && it.pk[h.pk][1] != null); }); if(!lines.length) return '';
-        var rt = RI.totals(h.pk, h.off, r.key);
-        return '<section class="rpt-room"><h3><span>' + esc(r.name) + '</span><span>' + (rt.high ? rg(rt.low, rt.high) : 'Not priced yet') + '</span></h3><table><thead><tr><th>Part</th><th>Product</th><th>Quantity</th><th class="n">Installed</th></tr></thead><tbody>' +
-          lines.map(function(it){
-            var part = esc((RI.ITEM_PART && RI.ITEM_PART[it.id]) || it.name);
-            if(RI.isHeld(it)) return '<tr class="held"><td>' + part + '</td><td colspan="3">Not priced yet' + (it.fix ? ': ' + esc(it.fix).toLowerCase() + ' would settle it' : '') + '</td></tr>';
-            var s = R.line(it, h.pk, E), off = !!h.off[it.id];
-            return '<tr' + (off ? ' class="off"' : '') + '><td>' + part + (off ? '<small>Turned off</small>' : '') + '</td><td>' + (s.product ? esc(s.product) + (s.work ? '<small>' + esc(s.work) + '</small>' : '') : '<span class="rpt-ns">No product chosen yet</span><small>' + esc(it.pk[h.pk][0]) + '</small>') + '</td><td>' + s.qty + '</td><td class="n">' + RI.money(s.val) + '</td></tr>';
-          }).join('') + '</tbody></table></section>';
-      }).join('');
-      return '<div class="rpt-head"><div><p class="rpt-k">Renovation estimate</p><h1>' + esc(A.addr(h)) + '</h1><p>' + esc(A.place(h)) + (facts ? ' · ' + esc(facts) : '') + '</p></div>' +
-          '<div class="rpt-meta"><p>Prepared ' + new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}) + '</p><p>Package shown: <b>' + pkd.name + '</b></p>' + (nh ? '<p><span class="rpt-tag">Partial: ' + nh + ' line' + (nh === 1 ? '' : 's') + ' not priced yet</span></p>' : '') + '</div></div>' +
-        '<h2>Planning budget by package</h2><table><thead><tr><th>Package</th><th>What it does</th><th class="n">Low to High</th></tr></thead><tbody>' +
-          RI.PACKAGES.map(function(p){ var x = RI.totals(p.key, h.off); return '<tr' + (p.key === h.pk ? ' class="cur"' : '') + '><td>' + p.name + (p.key === h.pk ? ' (shown below)' : '') + '</td><td>' + p.goal + '</td><td class="n">' + rg(x.low, x.high) + '</td></tr>'; }).join('') +
-          '</tbody></table><p class="rpt-note">Contingency is not included. Keep some money aside for what is found once work starts. Items you turned off are left out of every budget.</p>' +
-        '<h2>' + pkd.name + ', by trade</h2><table><thead><tr><th>Trade</th><th class="n">Low to High</th></tr></thead><tbody>' + tr.map(function(k){ return '<tr><td>' + esc(k) + '</td><td class="n">' + rg(by[k][0], by[k][1]) + '</td></tr>'; }).join('') +
-          '<tr class="tot"><td>Total, ' + pkd.name + '</td><td class="n">' + rg(t.low, t.high) + '</td></tr></tbody></table>' +
-        '<h2>' + pkd.name + ', room by room</h2><p class="rpt-note">Installed prices at the ' + (E === 'hi' ? 'high' : 'low') + ' end of each range, product and labor together. The products are the same at both ends.</p>' + rooms +
-        (unk.length ? '<h2>Not confirmed, left out of the budget</h2><ul>' + unk.join('') + '</ul>' : '') +
-        '<h2>Not included</h2><ul>' + RI.NOT_INCLUDED.filter(function(x){ return x !== 'Items you turned off'; }).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '<li>Items you turned off' + (offs.length ? ': ' + esc(offs.join('; ')) : ' (none)') + '</li></ul>' +
-        '<h2>House systems, advice only</h2><ul>' + est.mechanicals.map(function(m){ return '<li><b>' + esc(m.name) + '.</b> ' + esc(m.life || '') + '. Have it inspected.</li>'; }).join('') + '</ul>' +
-        '<p class="rpt-foot">An estimate for planning, not a contractor\'s bid. Sample products and prices until Sam\'s product list arrives.</p>';
-    }
+    /* The PDF report (pdf-report.js), through the browser's print dialog. The page title is the file's name while it prints */
     view.querySelector('#pdf').addEventListener('click', function(){
       var rp = document.getElementById('rpt'); if(!rp){ rp = document.createElement('div'); rp.id = 'rpt'; rp.className = 'rpt'; document.body.appendChild(rp); }
-      rp.innerHTML = reportHtml(); document.documentElement.classList.add('rpt-on');
-      window.addEventListener('afterprint', function(){ document.documentElement.classList.remove('rpt-on'); rp.innerHTML = ''; }, {once:true});
+      rp.innerHTML = RI.PdfReport.html({h:h, est:est, photos:roomPhotos, after:afterFor, photo:prodPhoto});
+      var ttl = document.title; document.title = 'Renovation estimate, ' + A.addr(h); document.documentElement.classList.add('rpt-on');
+      window.addEventListener('afterprint', function(){ document.documentElement.classList.remove('rpt-on'); rp.innerHTML = ''; document.title = ttl; }, {once:true});
       RI.toast('Choose "Save as PDF" in the print dialog.', 'file');
       RI.track('pdf_downloaded', {house:h.id}); setTimeout(function(){ window.print(); }, 400);
     });

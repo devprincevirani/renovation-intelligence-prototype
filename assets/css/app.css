@@ -419,6 +419,9 @@ body.is-focus .app-top{background:var(--inverse)}
 /* Tabs that do not fit go into "More" at the end of the row (A.fitTabs, core.js; user, Nov 30: "last tab not
    visible"). Nothing scrolls sideways, so the row lets the menu float below it. Same look as the account menu. */
 .tabs-s.tabs-fit{overflow:visible}
+/* closer together, so every tab stays in the row */
+.tabs-s.tabs-t1{gap:2px}.tabs-t1 > button{padding-inline:9px;font-size:1rem;gap:6px}.tabs-t1 > button::after{left:7px;right:7px}
+.tabs-s.tabs-t2{gap:0}.tabs-t2 > button{padding-inline:7px;font-size:.94rem;gap:5px}.tabs-t2 > button::after{left:6px;right:6px}
 .tabs-s [role="tab"][hidden],.tabs-more[hidden],.tabs-more-menu[hidden],.tabs-more-dot[hidden]{display:none}
 .tabs-more{position:relative;flex:none;display:flex}
 .tabs-more-btn .i{width:14px;height:14px;transition:transform var(--fast) var(--ease-out)}
@@ -1886,35 +1889,108 @@ button.tz-more{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 .rpt{display:none}
 @media print{
   html.rpt-on body>*:not(.rpt){display:none!important}
-  html.rpt-on body{background:#fff}
+  html.rpt-on{color-scheme:light!important;background:#fff!important}   /* white paper under a dark theme too */
+  html.rpt-on body{background:#fff!important}
   html.rpt-on .rpt{display:block}
-  @page{margin:14mm}
+  @page{size:letter;margin:.55in .6in .65in;@bottom-right{content:counter(page);font:500 8pt sans-serif;color:#6E675E}@bottom-left{content:"Renovation estimate";font:500 8pt sans-serif;color:#6E675E}}
+  @page rp-cover{margin:0;@bottom-right{content:none}@bottom-left{content:none}}
 }
-.rpt{color:#222;font-size:10pt;line-height:1.4}
-.rpt h1{margin:2pt 0;font-family:var(--display);font-weight:500;font-size:20pt;line-height:1.15}
-.rpt h2{margin:16pt 0 6pt;padding-bottom:3pt;border-bottom:1.5pt solid var(--deep-forest);font-size:12.5pt;break-after:avoid}
-.rpt h3{display:flex;justify-content:space-between;gap:12pt;margin:10pt 0 3pt;font-size:10.5pt;break-after:avoid}
-.rpt p{margin:0 0 3pt}
-.rpt-head{display:flex;justify-content:space-between;gap:16pt;align-items:flex-end;padding-bottom:8pt;border-bottom:2pt solid var(--deep-forest)}
-.rpt-k{font-size:8.5pt;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--hl-text)}
-.rpt-meta{flex:none;text-align:right;font-size:9pt;white-space:nowrap}
-.rpt-ns{color:#777;font-style:italic}
-.rpt-tag{display:inline-block;padding:1pt 5pt;border:1pt dashed #888;font-size:8.5pt}
-.rpt table{width:100%;border-collapse:collapse;font-size:9pt}
-.rpt th{padding:3pt 5pt;border-bottom:1pt solid #888;text-align:left;font-size:7.5pt;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#555}
-.rpt td{padding:3.5pt 5pt;border-bottom:.5pt solid #ddd;vertical-align:top}
-.rpt .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rpt tr.cur td{font-weight:700}
-.rpt tr.tot td{border-top:1pt solid #222;border-bottom:0;font-weight:700}
-.rpt tr.off td{color:#888}
-.rpt tr.off td.n{text-decoration:line-through}
-.rpt tr.held td{color:#555;font-style:italic}
-.rpt td small{display:block;font-size:7.5pt;color:#888;font-style:normal}
-.rpt-room{break-inside:avoid}
-.rpt-note{font-size:8.5pt;color:#555}
-.rpt ul{margin:0;padding-left:14pt}
-.rpt li{margin:0 0 2pt}
-.rpt-foot{margin-top:14pt;padding-top:6pt;border-top:.5pt solid #bbb;font-size:8.5pt;color:#555}
+/* paper is white whatever the theme; the main colour and the fonts come from the theme */
+.rpt{--rp-ink:#2B2A27;--rp-soft:#625B52;--rp-line:#DCD3C6;--rp-sand:#F5F1EA;color:var(--rp-ink);font:400 9.5pt/1.45 var(--body);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rpt *{box-sizing:border-box}
+.rpt section,.rpt header,.rpt article{padding:0}   /* the site pads every section */
+.rpt h1,.rpt h2,.rpt h3,.rpt p,.rpt ul,.rpt figure{margin:0}
+.rpt ul{list-style:none;padding:0}
+.rpt i{font-style:normal;font-weight:400;opacity:.75}
+.rpt img{display:block;object-fit:cover}
+.rpt h1,.rpt h2{font-family:var(--display);font-weight:500;color:var(--rp-ink);letter-spacing:-.005em}
+.rpt h3{font-family:var(--body);font-size:10.5pt;font-weight:600;line-height:1.3;color:var(--rp-ink)}
+/* cover: the house on top, the address and the price on the main colour */
+.rp-cover{page:rp-cover;display:flex;flex-direction:column;height:11in;background:var(--deep-forest);color:var(--on-accent)}
+.rp-ph{flex:1;min-height:0}
+.rp-ph img{width:100%;height:100%}
+.rpt .rp-cb{padding:.5in .6in .55in}
+.rp-brand{font-size:10pt;font-weight:600}
+.rp-cover h1{margin:.28in 0 .08in;font-size:40pt;line-height:1.05;color:inherit}
+.rp-pl{font-size:12pt;line-height:1.5;opacity:.9}
+.rp-ct{display:flex;align-items:flex-end;justify-content:space-between;gap:.4in;margin-top:.4in;padding-top:.25in;border-top:1px solid currentColor}
+.rp-ct small,.rp-ct strong,.rp-ct span{display:block}
+.rp-ct small{font-size:11pt}
+.rp-ct strong{margin:2pt 0 3pt;font-family:var(--display);font-size:27pt;font-weight:500;line-height:1.1}
+.rp-ct p{flex:none;text-align:right}
+/* pages */
+.rp-page{break-before:page}
+.rp-h h2{font-size:24pt;line-height:1.15}
+.rp-h p{max-width:5.4in;margin-top:5pt;font-size:11pt;color:var(--rp-soft)}
+.rp-h2{margin:.38in 0 .14in;font-size:17pt;line-height:1.2}
+.rpt h2.rp-h2{margin:.38in 0 .14in}
+.rp-pks{display:grid;grid-template-columns:repeat(3,1fr);gap:.14in;margin-top:.28in}
+.rp-pk{display:flex;flex-direction:column;padding:.18in;border:1px solid var(--rp-line);border-radius:8px}
+.rp-pk h3{font-family:var(--display);font-size:15pt;font-weight:500}
+.rp-pk p{color:var(--rp-soft)}
+.rpt .rp-pk .rp-g{margin:2pt 0 7pt;font-weight:600;color:inherit}
+.rp-pk b{margin-top:auto;padding-top:.16in;font-size:12pt;font-weight:600;white-space:nowrap}
+.rp-pk.on{border-color:var(--deep-forest);background:var(--deep-forest);color:var(--on-accent)}
+.rp-pk.on h3,.rp-pk.on p{color:inherit}
+.rp-two{display:grid;grid-template-columns:1fr 1fr;gap:.4in}
+.rp-bars h3{margin-bottom:7pt;color:var(--rp-soft);font-size:9.5pt}
+.rp-bar{display:grid;grid-template-columns:1fr auto;gap:0 8pt;margin-bottom:8.5pt;break-inside:avoid}
+.rp-bar b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rp-bar u{grid-column:1/-1;height:5pt;margin-top:3pt;border-radius:2px;background:var(--rp-sand);text-decoration:none}
+.rp-bar s{display:block;height:100%;border-radius:2px;background:var(--deep-forest)}
+.rp-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:.22in;margin-top:.35in;padding:.2in;border-radius:8px;background:var(--rp-sand)}
+.rp-notes b{display:block}
+/* one page per room: the pictures take the height the jobs leave */
+.rp-room{display:flex;flex-direction:column;min-height:9.75in}
+.rp-rh{display:flex;align-items:flex-start;justify-content:space-between;gap:.3in}
+.rp-rh h2{font-size:26pt;line-height:1.1}
+.rp-rh p{max-width:4.3in;margin-top:4pt;color:var(--rp-soft)}
+.rp-rh>b{flex:none;padding-top:7pt;font-size:15pt;font-weight:600;white-space:nowrap}
+.rp-ba{flex:1 1 2.3in;display:grid;grid-template-columns:1fr 1fr;gap:.1in;min-height:2.3in;max-height:5in;margin-top:.2in}
+.rp-ba.one{grid-template-columns:1fr}
+.rp-ba.stack{grid-template-columns:1fr;grid-template-rows:1fr 1fr;max-height:7.4in}   /* few jobs: the two pictures full width, one over the other */
+.rp-ba figure{position:relative;min-height:0;border-radius:8px;overflow:hidden}
+.rp-ba img{position:absolute;inset:0;width:100%;height:100%}
+.rp-ba figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:8pt;padding:5pt 8pt;background:rgba(28,27,25,.78);color:#fff;font-size:8.5pt;font-weight:600}
+.rp-ba em{font-style:normal;font-weight:400}
+.rp-jobs{margin-top:.14in}
+.rpt .rp-job{display:grid;grid-template-columns:.72in 1fr auto;gap:.16in;align-items:center;padding:7.5pt 0;border-bottom:1px solid var(--rp-line);break-inside:avoid}
+.rp-job img,.rp-no{width:.72in;height:.6in;border-radius:4px;background:var(--rp-sand)}
+.rp-no{display:grid;place-items:center;color:var(--deep-forest)}
+.rp-no .i{width:17pt;height:17pt}
+.rp-job p{max-width:4.3in}
+.rp-job small{color:var(--rp-soft);font-size:8.5pt}
+.rp-job>b{font-size:10.5pt;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rpt .rp-hold{margin-top:7pt;padding:6pt 9pt;border-radius:4px;background:var(--rp-sand);break-inside:avoid}
+/* the last page: pictures, icons and short labels */
+.rp-last h3{margin:.3in 0 .12in;font-size:13pt}
+.rp-last h3 small{margin-left:5pt;font-size:9.5pt;font-weight:400;color:var(--rp-soft)}
+.rp-key{float:right;display:flex;align-items:center;gap:4pt;padding-top:3pt;font-size:8.5pt;font-weight:400;color:var(--rp-soft)}
+.rp-key em{width:3pt;height:10pt;border-radius:2px;background:var(--bronze,#8A5A2B)}
+.rp-key s{width:15pt;height:6pt;margin-left:8pt;border-radius:2px;background:var(--deep-forest)}
+.rp-last ul{display:grid;gap:.12in}
+.rp-last li{break-inside:avoid}
+.rp-last li b{display:block;font-weight:600;line-height:1.3}
+.rp-todo{grid-template-columns:repeat(3,1fr)}
+.rp-todo li{border:1px solid var(--rp-line);border-radius:8px;overflow:hidden}
+.rp-todo img,.rp-np{width:100%;height:1.15in}
+.rp-np{display:grid;place-items:center;background:var(--rp-sand)}
+.rp-todo div{padding:8pt 10pt 9pt}
+.rp-todo span{display:flex;align-items:center;gap:5pt;margin-top:2pt;color:var(--rp-soft)}
+.rp-todo span .i{width:11pt;height:11pt}
+.rp-tiles{grid-template-columns:repeat(5,1fr)}
+.rp-tiles li{padding:11pt 9pt;border-radius:8px;background:var(--rp-sand)}
+.rp-tiles .i,.rp-sys .i{display:block;width:21pt;height:21pt;margin-bottom:6pt;fill:none;stroke:var(--deep-forest);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rp-tiles.out li{border:1px solid var(--rp-line);background:none}
+.rp-sys{grid-template-columns:repeat(4,1fr)}
+.rp-sys li{display:flex;flex-direction:column;padding:11pt 10pt;border:1px solid var(--rp-line);border-radius:8px}
+.rp-sys strong{margin-top:2pt;font-size:11pt;font-weight:600;color:var(--rp-soft)}
+/* the bar runs to 30 years: the usual life is the solid part, the mark is this house */
+.rp-sys u{position:relative;height:6pt;margin:10pt 0 6pt;border-radius:2px;background:var(--rp-sand);text-decoration:none}
+.rp-sys s{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--deep-forest)}
+.rp-sys em{position:absolute;top:-4pt;bottom:-4pt;width:3pt;margin-left:-1.5pt;border-radius:2px;background:var(--bronze,#8A5A2B);outline:1.5pt solid #fff}
+.rp-sys span{font-size:8.5pt;color:var(--rp-soft)}
+.rpt .rp-foot{margin-top:.25in;font-size:8.5pt;color:var(--rp-soft)}
 
 /* The "Not confirmed" count draws the eye before the price (user, Nov 2026): the badge stays still and amber; a ring
    around it pulses for 5 seconds each time the presentation opens (3 pulses of 1.6 s after 0.2 s), or until Not
