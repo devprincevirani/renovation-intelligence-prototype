@@ -143,8 +143,7 @@ main.classList.add('tw-page');   /* areas/ itself lists every town; a wrong ?a= 
       '<div class="tw-hero"><div class="tw-top">' + crumbs([['Towns we cover','areas/'],[RI.esc(where)]]) + '<div class="stack" style="gap:8px"><h1>Yes, we cover ' + RI.esc(a.name) + '</h1>' + (a.region ? '<p class="small muted">' + RI.esc(a.region) + '</p>' : '') + '</div>' +
         '<p class="lede">Send photos of your home. We tell you what each room needs, so you know what to expect before you buy or start any work.</p>' +
         (a.live === false ? '<p class="notice notice-info">' + RI.icon('info') + '<span><b>Not on the website yet.</b> Only people with this address can see this page.</span></p>' : '') +
-        '<a class="btn btn-primary" data-cta data-arrow href="' + R + 'waitlist/">Join the waitlist</a>' +
-        '<form class="tw-zip" id="tw-zip" novalidate><label for="tw-zip-in">Not in ' + RI.esc(a.name) + '? Check your ZIP code</label><div><input class="input" id="tw-zip-in" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="ZIP code"><button class="btn btn-secondary">Check</button></div><p id="tw-zip-msg" role="status"></p></form></div>' +
+        '<a class="btn btn-primary" data-cta data-arrow href="' + R + 'waitlist/">Join the waitlist</a></div>' +
         '<div class="tw-photo"><img src="' + src(top.img) + '" alt="' + RI.esc(top.alt || '') + '" fetchpriority="high">' + (illus ? '<span class="tw-tag">Illustration</span>' : '') + '</div></div>' +
       '<section><div class="wrap"><div class="tw-hd"><h2>What we look at in your home</h2><p class="lede">We go through your home room by room, using your photos. You see what is fine, what needs work, and what we could not tell from a photo.</p></div>' + townHouse() + '</div></section>' +
       '<section class="tw-alt"><div class="wrap"><div class="tw-hd"><h2>Who we help in ' + RI.esc(a.name) + '</h2><p class="lede">The first step is the same for everyone: send us photos of the home.</p></div>' + townWho(a, top !== a ? a.img : 'colonial-brick.jpg') + '</div></section>' +
@@ -155,15 +154,6 @@ main.classList.add('tw-page');   /* areas/ itself lists every town; a wrong ?a= 
       '<section class="tw-alt"><div class="wrap tw-two"><div class="tw-hd"><h2>Questions</h2><p class="lede">Short answers before you start.</p></div><div><div class="faq">' + (a.faq && a.faq.length ? a.faq : RI.areaFaqDefault(a.name)).map(function(q){ return '<details><summary>' + RI.esc(q[0]) + '</summary><div class="a"><p>' + RI.esc(q[1]) + '</p></div></details>'; }).join('') + '</div></div></div></section>' +
       (others.length ? '<section><div class="wrap"><div class="tw-hd"><h2>Other towns we cover</h2><p class="lede">Is your home in a different town? Pick it here.</p></div>' + townCards(others) + '</div></section>' : '') +
       '<section class="tw-alt"><div class="wrap"><div class="closing"><div class="stack" style="gap:12px"><h2>Have a home in ' + RI.esc(a.name) + '?</h2><p class="lede">See what it needs, room by room. It is free to start.</p></div><div class="cta-row"><a class="btn btn-primary" data-cta data-arrow href="' + R + 'waitlist/">Join the waitlist</a></div></div></div></section>';
-    /* The same ZIP check as the home page (home.js): 480 to 483 are the sample's covered codes */
-    doc.getElementById('tw-zip').addEventListener('submit', function(e){
-      e.preventDefault();
-      var v = doc.getElementById('tw-zip-in').value.trim(), m = doc.getElementById('tw-zip-msg'), ok = /^48[0-3]\d\d$/.test(v);
-      m.classList.toggle('ok', ok);
-      if(!/^\d{5}$/.test(v)){ m.textContent = 'Enter a five-digit ZIP code.'; return; }
-      RI.store.set('zip', v);
-      m.innerHTML = ok ? 'Yes, we cover ' + v + '.' : 'Not in ' + v + ' yet. <a href="' + RI.url('waitlist/?zip=' + v) + '">Join the waitlist</a> and we\'ll tell you when we open there.';
-    });
     }
   }
 

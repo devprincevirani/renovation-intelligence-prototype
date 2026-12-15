@@ -3504,16 +3504,13 @@ select.ns-open{border-color:var(--deep-forest)}
   .hx #before-after .cc-rows:not(:has(li:nth-child(6))) li.cr2{padding:9px 0}
   .hx #before-after .cmp-card:not([hidden]) > .cmp{height:auto;min-height:586px;align-self:stretch}
 }
-/* Town pages, coverage first (Dec 15): photo and ZIP check, the cut-open house, who we help, steps, homes here, other towns */
+/* Town pages, coverage first (Dec 15): photo, the cut-open house, who we help, steps, homes here, other towns */
 .tw-page h2{margin-bottom:clamp(24px,3vw,40px)}.tw-page .closing h2{margin:0}
 .tw-hd{display:grid;gap:12px;margin-bottom:clamp(24px,3vw,40px)}.tw-page .tw-hd h2,.tw-page .tw-hd p{margin:0}.tw-hd .lede{max-width:44rem}
 .tw-alt{background:var(--sunken)}
 .tw-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--raised);border-bottom:1px solid var(--border)}
 .tw-top{display:grid;gap:20px;align-content:center;justify-items:start;padding:clamp(36px,5vw,72px) clamp(20px,4vw,64px) clamp(36px,5vw,72px) max(var(--gut),calc((100vw - var(--wrap))/2))}
 .tw-top p,.tw-top .crumbs{margin:0}.tw-top .notice{width:100%}
-.tw-zip{width:100%;max-width:460px;margin-top:8px}.tw-zip label{display:block;font-weight:600;margin-bottom:8px}
-.tw-zip>div{display:flex;gap:10px}.tw-zip .input{flex:1;min-width:0;min-height:48px}.tw-zip .btn{flex:none}
-.tw-zip p{min-height:1.6em;margin-top:8px;font-weight:600}.tw-zip p.ok{color:var(--ok)}
 .tw-photo{position:relative;min-height:520px;max-height:680px}.tw-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tw-tag{position:absolute;right:10px;bottom:10px;padding:3px 8px;border-radius:var(--r-sm);background:rgba(30,30,30,.78);color:#fff;font-size:.78rem;font-weight:500}
 .tw-house{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,4vw,56px);align-items:center}
