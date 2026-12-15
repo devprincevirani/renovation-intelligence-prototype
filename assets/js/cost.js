@@ -51,16 +51,16 @@
   function closing(t, sub){ return '<section style="padding-top:0"><div class="wrap"><hr class="rule" style="margin-bottom:clamp(40px,5vw,64px)"><div class="closing"><div class="stack" style="gap:12px"><h2>' + t + '</h2><p class="lede">' + (sub || 'The price by package is free.') + '</p></div><div class="cta-row"><a class="btn btn-secondary" href="' + R + 'sample/">' + RI.icon('file') + 'See the sample first</a><a class="btn btn-primary" data-cta data-arrow href="' + R + 'waitlist/">Join the waitlist</a></div></div></div></section>'; }
 
   /* Town pages: coverage first (user, Dec 15: option 3 of mockups/town-pages). No prices (Sam, Dec 14: "our expertise or our coverage") */
-  /* What we look at, as numbered spots on the cut-open house: an AI-made picture (user, Dec 15; mockups/town-pages/ai-home), so it says
-     Illustration. Our own 3D model of the same nine things is house/town.webp. [name, x, y in percent, 1 = guidance only] */
-  var SPOTS = [['Kitchen',55.5,56.5,0,'Cabinets, counters, sink, floor and lights.'],['Living room',48,48.5,0,'Walls, floor, trim, doors and lights.'],['Bedrooms',47.5,30.5,0,'Walls, floor, doors and lights.'],
-    ['Bathroom',70.8,36,0,'Tub, sink, toilet, tile and floor.'],['Basement',49.5,86.5,0,'Walls, floor and ceiling, if it is finished.'],['Roof',40,17,1,'Missing shingles, and stains on the ceiling below.'],
-    ['Heating and cooling',64.5,76,1,'Its age, and when it was last serviced.'],['Water heater',34.2,74,1,'The year on its label, and any rust.'],['Electrical panel',42.4,70.5,1,'An electrician should check this one.']];
+  /* What we look at, as numbered spots on the cut-open house: the user's AI-made picture (Dec 15; mockups/town-pages/ai-home), so it says
+     Illustration. It has numbers printed in it: ours sit exactly on top, so the order must stay. [name, x, y in percent, 1 = guidance only, what we look at] */
+  var SPOTS = [['Kitchen',80.35,46.5,0,'Cabinets, counters, sink, floor and lights.'],['Bathroom',35.5,48.55,0,'Shower or tub, sink, toilet, tile and floor.'],['Living room',57.2,48.25,0,'Walls, floor, trim, doors and lights.'],
+    ['Basement',50.65,85.85,0,'Walls, floor and ceiling, if it is finished.'],['Roof',38.5,19.05,1,'Missing shingles, and stains on the ceiling below.'],['Heating and cooling',75.05,77.35,1,'Its age, and when it was last serviced.'],
+    ['Water heater',62.7,84,1,'The year on its label, and any rust.'],['Electrical panel',41.55,71,1,'An electrician should check this one.']];
   function townHouse(){
     var list = function(guide){ return '<ul>' + SPOTS.map(function(d, i){ return !!d[3] === guide ? '<li><i class="' + (guide ? 'q' : '') + '" aria-hidden="true">' + (i + 1) + '</i><span><b>' + d[0] + '</b>' + d[4] + '</span></li>' : ''; }).join('') + '</ul>'; };
-    return '<div class="tw-house"><div class="tw-draw"><img src="' + RI.img('house/town-ai.webp') + '" width="1440" height="1236" alt="A two-story brick house cut open, showing a bedroom, a bathroom, a living room, a kitchen and a basement with a water heater, an electrical panel and a furnace" loading="lazy">' +
+    return '<div class="tw-house"><div class="tw-draw"><img src="' + RI.img('house/town-home.webp') + '" width="1536" height="1024" alt="A house cut open, showing a bathroom, a living room and a kitchen, the attic above, and a basement with an electrical panel, a water heater and a furnace" loading="lazy">' +
         SPOTS.map(function(d, i){ return '<span class="tw-spot' + (d[3] ? ' q' : '') + '" aria-hidden="true" style="left:' + d[1] + '%;top:' + d[2] + '%">' + (i + 1) + '</span>'; }).join('') + '<span class="tw-tag">Illustration</span></div>' +
-      '<div class="tw-list"><div><h3>We plan these</h3><p>We list the work each room needs.</p>' + list(false) + '</div><div><h3>We tell you what to check</h3><p>We do not plan work on these. We tell you what to look for, and when to call an expert.</p>' + list(true) + '</div></div></div>';
+      '<div class="tw-list"><div><h3>We plan these</h3><p>We list the work each room needs. We plan bedrooms and hallways too.</p>' + list(false) + '</div><div><h3>We tell you what to check</h3><p>We do not plan work on these. We tell you what to look for, and when to call an expert.</p>' + list(true) + '</div></div></div>';
   }
   function townWho(a, photo){
     var card = function(im, h, p, t, u){ return '<li><img src="' + src(im) + '" alt="" loading="lazy"><div><h3>' + h + '</h3><p>' + p + '</p><a class="textlink" href="' + RI.url(u) + '">' + t + RI.icon('arrow', 'i-sm') + '</a></div></li>'; };
