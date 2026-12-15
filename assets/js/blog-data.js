@@ -62,11 +62,11 @@
      img:'rooms/living-arches.jpg', alt:'An empty living room with arched openings and a wood floor',
      related:['type:brick-ranch', 'area:clinton-township'],
      body:[
-       '## Essential: fix what is worn or broken',
-       'Essential keeps what still works. It repairs, cleans and replaces only what has failed. It suits a house you plan to sell soon, or a tight first budget.',
-       '## Standard: refresh the house',
+       '## Essential: make it functional',
+       'Essential keeps what still works. It takes care of needed repairs and worn parts, with a few cosmetic updates. It suits a house you plan to sell soon, or a tight first budget.',
+       '## Standard: modernize affordably',
        'Standard updates the parts that look dated, such as cabinet fronts, counters, floors and lights, with sound mid-range materials. It suits a house you plan to live in for several years.',
-       '## Premium: replace and upgrade',
+       '## Premium: upgrade extensively',
        'Premium replaces more and chooses better materials, such as new cabinets, stone counters and tile. It suits a long-term home where you want the work to last.',
        '## You can mix levels by room',
        'You do not have to pick one level for the whole house. Many people choose Standard for the kitchen and Essential for the rest.',
@@ -251,7 +251,7 @@
       var k = r.split(':'), area = k[0] === 'area';
       var src = area ? RI.AREAS : RI.TYPES, x = src && src[k[1]];
       if(!x) return null;
-      return {href:area ? 'renovation-cost/' + k[1] + '/' : 'renovation-cost/house-types/' + k[1] + '/', name:area ? 'Renovation costs in ' + x.name : 'Renovating a ' + x.name.toLowerCase()};
+      return {href:area ? 'areas/' + k[1] + '/' : 'renovation-cost/house-types/' + k[1] + '/', name:area ? 'Homes in ' + x.name : 'Renovating a ' + x.name.toLowerCase()};
     }).filter(Boolean);
   }
   function slugify(s){ return String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80); }

@@ -21,7 +21,7 @@ Open http://localhost:4173
 | How it works | `/how-it-works/` |
 | Sample presentation | `/sample/` |
 | Renovation cost hub | `/renovation-cost/` |
-| Area pages (5) | `/renovation-cost/livonia/`, `dearborn/`, `warren/`, `clinton-township/`, `sterling-heights/` |
+| Area pages (5) | `/areas/livonia/`, `dearborn/`, `warren/`, `clinton-township/`, `sterling-heights/` |
 | House type pages (4) | `/renovation-cost/house-types/brick-ranch/`, `bungalow/`, `colonial/`, `tri-level/` |
 | Waitlist | `/waitlist/` |
 | Sign up, check your email | `/signup/`, `/verify-email/` |

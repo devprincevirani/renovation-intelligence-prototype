@@ -3,85 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Renovation cost by area and house type | Renovation Intelligence</title>
-<meta name="description" content="What houses in each area usually need, by area and by house type. Get a free Low and High for one specific house.">
+<title>Renovation cost: what is inside one price | Renovation Intelligence</title>
+<meta name="description" content="See what one renovation price covers, what moves the cost up or down, and how long a roof, furnace and water heater usually last.">
 <meta name="theme-color" content="#203B38">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Jost:wght@400;500&display=swap">
-<link rel="stylesheet" href="../assets/css/styles.css?v=67">
-<script defer src="../assets/js/data.js?v=152"></script>
-<script defer src="../assets/js/site.js?v=193"></script>
-<script defer src="../assets/js/select.js?v=1"></script>
-<script defer src="../assets/js/costkit.js"></script>
-<script defer src="../assets/js/cost.js?v=154"></script>
+<link rel="stylesheet" href="../assets/css/styles.css?v=125">
+<link rel="stylesheet" href="../assets/css/costguide.css?v=8">
+<script defer src="../assets/js/data.js?v=171"></script>
+<script defer src="../assets/js/site.js?v=209"></script>
+<script defer src="../assets/js/console/usmap.js?v=130"></script>
+<script defer src="../assets/js/costguide.js?v=6"></script>
 </head>
 <body>
 <div id="site-head"></div>
-<main id="main" data-hub>
+<main id="main" class="cg">
 
-  <!-- 1. Finder and map -->
-  <div class="page-head cost-head">
-    <div class="wrap cost-head-grid">
-      <div class="stack" style="gap:22px">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span>Renovation cost</span></nav>
-        <h1>Renovation cost by area and house type</h1>
-        <p class="lede">What houses in each area usually need, and how to get a Low and a High for yours, free. Start with your area and your kind of house.</p>
-        <form class="finder" id="finder" novalidate>
-          <p class="finder-sentence">Show what usually needs work in a</p>
-          <div class="finder-row">
-            <div class="field"><label class="sr" for="f-type">House type</label><select class="select" id="f-type"><option value="">any house type</option></select></div>
-            <span class="finder-in">in</span>
-            <div class="field"><label class="sr" for="f-area">Area</label><select class="select" id="f-area"><option value="">any area</option></select></div>
-          </div>
-          <button class="btn btn-primary" type="submit">Show me <i data-i="arrow" class="i-sm i-arrow"></i></button>
-          <p class="finder-hint small muted" id="finder-hint" aria-live="polite">Pick one or both.</p>
-        </form>
+  <!-- 1. What is inside one price: one countertop, whole or taken apart (Sam, Dec 14: an installed price already holds the product, the materials and the labor) -->
+  <section class="cg-hero" aria-labelledby="cg-h1">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span>Renovation cost</span></nav>
+      <h1 id="cg-h1">What is inside one price</h1>
+      <p class="lede">A contractor gives you one price for a new countertop. Three things are already inside it. Open it up to see them.</p>
+      <div class="cg-sys" id="ip">
+        <div class="kt-pic" id="ip-pic">
+          <img class="kt-i on" src="../assets/img/house/price-0.webp" width="1600" height="1280" alt="A kitchen cabinet with a finished countertop" fetchpriority="high">
+          <img class="kt-i" src="../assets/img/house/price-1.webp" width="1600" height="1280" alt="The same countertop taken apart: the slab on top, the strips, glue and screws under it, and the tools in front" aria-hidden="true">
+          <span class="ip-l l1" aria-hidden="true">Product</span><span class="ip-l l2" aria-hidden="true">Materials</span><span class="ip-l l3" aria-hidden="true">Labor</span>
+        </div>
+        <div class="cg-side">
+          <div class="kt-seg" id="ip-seg" role="group" aria-label="View"><button type="button" data-v="0" aria-pressed="true">One price</button><button type="button" data-v="1" aria-pressed="false">See inside</button></div>
+          <ul class="cg-rows ip-rows">
+            <li><b class="cg-rn">Product</b><p>The countertop itself: laminate, stone-look or quartz. It is the part you see every day, and the part you choose.</p></li>
+            <li><b class="cg-rn">Materials</b><p>What fits it: support strips, glue, screws and sealant. They stay hidden, but they hold the countertop level and keep water out.</p></li>
+            <li><b class="cg-rn">Labor</b><p>The people: measuring, cutting, fitting and cleaning up. Stone is heavy and is cut to fit your kitchen, so this takes skill and time.</p></li>
+          </ul>
+          <p class="cg-tip"><b>Good to know</b> When you compare two prices, ask if both include all three. A low price may leave one out.</p>
+          <p class="small muted">An illustration. Pick another countertop, and the product part changes first.</p>
+        </div>
       </div>
-      <div class="map-card">
-        <div id="map"></div>
-        <div class="map-info" id="map-info" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 2. What else moves the cost: four small pictures (our own 3D models, house3d/cards.c) -->
+  <section class="offer" aria-labelledby="cg-h2" id="what-moves-it">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="cg-h2">What moves the cost up or down</h2><p class="lede">The same job can cost more in one house than in another. Look at these four things first, before you plan a budget or compare prices.</p></div>
+      <ul class="cf">
+        <li><img src="../assets/img/house/cost-0.webp" width="1000" height="750" alt="A small kitchen beside a much larger one" loading="lazy"><div><h3>The size of the room</h3><p class="cf-l">More floor and more cabinets need more material and more hours.</p><p>A long wall of cabinets needs more doors, more handles and a longer countertop than a short one.</p></div></li>
+        <li><img src="../assets/img/house/cost-1.webp" width="1000" height="750" alt="A floor with its old tiles and boards being taken up, layer by layer" loading="lazy"><div><h3>What is there now</h3><p class="cf-l">Old layers and damage come out before anything new goes in.</p><p>Nobody can see under a floor or behind tile until work starts, so older rooms can bring surprises.</p></div></li>
+        <li><img src="../assets/img/house/cost-2.webp" width="1000" height="750" alt="A plain faucet and a tall brass faucet on the same counter" loading="lazy"><div><h3>The products you pick</h3><p class="cf-l">Two faucets do the same job. One can cost far more.</p><p>The metal, the finish and the maker all change the price. This is the easiest part for you to control.</p></div></li>
+        <li><img src="../assets/img/house/cost-3.webp" width="1000" height="750" alt="A ladder, a toolbox, a paint bucket and a roller" loading="lazy"><div><h3>The labor</h3><p class="cf-l">Some jobs are mostly hours, and rates differ from place to place.</p><p>Painting is mostly time. Tile is set by hand, one piece after another.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 3. House systems: guidance only, never priced -->
+  <section aria-labelledby="cg-h3" id="systems">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="cg-h3">Four house systems to check first</h2><p class="lede">These four keep a house dry, warm and working. They can cost a lot to replace, and a photo cannot tell you what shape they are in. So ask how old each one is before you spend money on new finishes. Move the slider to see which ones need a closer look.</p></div>
+      <div class="cg-sys">
+        <div class="cg-draw" id="cg-draw"></div>
+        <div class="cg-side">
+          <div class="cg-age"><label for="cg-yr">If they were all put in <output id="cg-out" for="cg-yr">16 years</output> ago</label><input type="range" id="cg-yr" min="0" max="30" value="16" step="1"></div>
+          <ul class="cg-rows" id="cg-rows"></ul>
+          <p class="small muted">The house is an illustration and the ages are usual ones. Only an inspection can tell you the state of yours. These systems are never part of our price.</p>
+        </div>
       </div>
     </div>
-  </div>
-
-  <!-- Areas -->
-  <section style="padding-top:clamp(40px,5vw,64px)" aria-labelledby="h-areas">
-    <div class="wrap">
-      <div class="sec-head" style="margin-bottom:20px"><p class="label">By market · Michigan</p><h2 id="h-areas">Areas in the first market</h2></div>
-      <div class="area-list" id="hub-areas"></div>
-    </div>
   </section>
 
-  <!-- 2. House types as drawings -->
-  <section class="offer" id="types" aria-labelledby="h-htypes">
-    <div class="wrap">
-      <div class="sec-head"><p class="label">By house type</p><h2 id="h-htypes">What each kind of house usually needs</h2><p class="lede">Most houses are one of four types, and each tends to need the same kinds of work. Point at an item to see where it usually is.</p></div>
-      <div class="type-grid" id="hub-types"></div>
-    </div>
-  </section>
-
-  <!-- 3. Rate explorer -->
-  <section id="rates" aria-labelledby="h-rates">
-    <div class="wrap">
-      <div class="sec-head"><p class="label">Priced for your house</p><h2 id="h-rates">What your estimate prices</h2><p class="lede">Pick a kind of work to see what sets its price. Every job is priced for your house, from your photos.</p></div>
-      <div id="hub-rates"></div>
-    </div>
-  </section>
-
-  <!-- 4. Typical vs your house -->
-  <section class="offer" aria-labelledby="h-tvy">
-    <div class="wrap">
-      <div class="sec-head"><p class="label">Why your house gets its own range</p><h2 id="h-tvy">A typical range is wide. Yours is not.</h2><p class="lede">A typical range has to cover every size and condition. An estimate for one house counts its real rooms, parts and sizes, so its range is narrower, and it tells you what it could not confirm.</p></div>
-      <div id="hub-tvy"></div>
+  <!-- 4. Where we work: regions, then the first towns -->
+  <section class="offer" aria-labelledby="cg-h4">
+    <div class="wrap cg-where">
+      <div class="stack" style="gap:20px"><h2 id="cg-h4">We start in the Midwest</h2><p class="lede">The same work costs more in some places than in others, because labor and materials are local. So we check the prices of one region before we open the next.</p>
+        <div class="stack" style="gap:10px"><h3 class="cg-th">Homes we know, town by town</h3><p class="cg-tp">Each page tells you about the homes in that town and what we look at in them.</p><nav class="chips" aria-label="Towns" id="cg-towns"></nav></div></div>
+      <div class="cg-map" id="cg-map"></div>
     </div>
   </section>
 
   <section>
     <div class="wrap">
       <div class="closing">
-        <div class="stack" style="gap:12px"><h2>Get a range for one specific house.</h2><p class="lede">The price by package is free.</p></div>
+        <div class="stack" style="gap:12px"><h2>Now see it for your own house</h2><p class="lede">Add photos of your rooms, and we work out a price for your house, not an average one. The price by package is free.</p></div>
         <div class="cta-row"><a class="btn btn-secondary" href="../sample/"><i data-i="file"></i>See the sample first</a><a class="btn btn-primary" data-cta data-arrow href="../waitlist/">Join the waitlist</a></div>
       </div>
     </div>

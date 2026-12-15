@@ -152,7 +152,7 @@
   function endsSwitch(end, low, high){
     return '<div class="rc-ends"><div class="rc-ends-g" role="group" aria-label="The low or the high end of this room">' +
       [['lo', 'Low end', low], ['hi', 'High end', high]].map(function(x){ return '<button type="button" data-end="' + x[0] + '" aria-pressed="' + (end === x[0]) + '"><small>' + x[1] + '</small><b>' + RI.money(x[2]) + '</b></button>'; }).join('') +
-      '</div><p class="rc-ends-h">Each end comes with its own products. Tap one to see them.</p></div>';
+      '</div><p class="rc-ends-h">The same products at both ends. Only the price changes.</p></div>';
   }
   /* Under the room's name: the package, how many parts change, how many are not priced yet */
   function roomSub(room, pk){
@@ -165,27 +165,13 @@
      locked: a line on a locked room, with the change but no price and no maths */
   function partName(it){ return (RI.ITEM_PART && RI.ITEM_PART[it.id]) || it.name; }
   /* One line of What this buys (the user's choice C, Nov 2026). The part and its installed price at this end on the first
-     line, what you get under it, and "How this price is made" opening the breakdown: the product with its maths, the work
-     with what it covers, the installed total. o.sw adds the on/off switch (paid presentation); o.locked is the locked
+     line, what you get under it, and "What this price includes" opening a card: the product with its quantity and one installed
+     price, product and labor together (Sam, Dec 14: no labor shown apart). o.sw adds the on/off switch (paid presentation); o.locked is the locked
      price to show instead (a locked room: no breakdown); o.img the photo; o.off a line turned off. */
-  var WORK = 'Taking out the old one, fitting and installing, hauling away';
-  /* Labor as its own rate (user, Nov 2026, from INT70-A01: material and labor priced apart): the line's labor over
-     its own quantity, so "22 linear ft x $221.32". Only the amounts, never the source or the date of a price. */
-  function rateText(n){ return '$' + (Math.abs(n - Math.round(n)) < .005 ? Math.round(n).toLocaleString('en-US') : n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})); }
-  function laborText(it, amt){
-    var m = /([\d,]+(?:\.\d+)?)\s*(sq ft|linear ft|each)/.exec(it.qty || ''), q = m ? +m[1].replace(/,/g, '') : 0;
-    if(!q || !(amt > 0)) return '';
-    return m[2] === 'each' ? (q !== 1 ? q.toLocaleString('en-US') + ' &times; ' : '') + rateText(amt / q) + ' each' : q.toLocaleString('en-US') + ' ' + m[2] + ' &times; ' + rateText(amt / q);
-  }
-  /* One line split into material and labor at one end: the product's price times its quantity is the material, the
-     rest of the installed price is the labor. Used by the breakdown card and the PDF report. */
-  function split(it, pk, end){
-    var a = it.pk[pk], p = RI.productEnd(it, pk, end), lv = RI.lineVals(it, pk), val = end === 'hi' ? lv[1] : lv[0], mat = p ? Math.min(p.total, val) : 0;
-    return {val:val, product:p ? p.name : (a[3] || ''), qty:p ? qtyText(p) : RI.esc(it.qty || ''), material:p ? mat : null, labor:p ? val - mat : null, laborQty:p ? laborText(it, val - mat) : ''};
-  }
-  function qtyText(p){
-    if(p.per === 'each') return (p.qty !== 1 ? p.qty.toLocaleString('en-US') + ' &times; ' : '') + RI.unitPrice(p.price) + ' each';
-    return p.qty.toLocaleString('en-US') + ' ' + p.per + ' &times; ' + RI.unitPrice(p.price);
+  /* One line for the PDF report: its product, quantity and work, and one installed price at the end on show */
+  function line(it, pk, end){
+    var a = it.pk[pk], p = RI.productEnd(it, pk, end), lv = RI.lineVals(it, pk);
+    return {val:end === 'hi' ? lv[1] : lv[0], product:p ? p.name : (a[3] || ''), qty:p ? qtyOnly(p) : RI.esc(it.qty || ''), work:kind(a[0]) === 'New' ? '' : a[0]};
   }
   function changeHtml(it, pk, p){
     var a = it.pk[pk], k = kind(a[0]), pn = p ? p.name : a[3], from = RI.ITEM_FROM && RI.ITEM_FROM[it.id];
@@ -193,39 +179,35 @@
     if(pn && k === 'New') return tag + '<b>' + RI.esc(pn) + '</b>' + (from ? ' <span class="wb-was">replaces ' + RI.esc(from.toLowerCase()) + '</span>' : '');
     return tag + RI.esc(a[0]) + (pn ? ' &middot; <b>' + RI.esc(pn) + '</b>' : '');
   }
-  /* The breakdown card (user, Nov 2026): a bar with the split between product and work, the product with its photo and
-     maths, the work with what it covers, the installed total. On a computer it floats on hover (see Hover below); on a
-     phone it opens inside the line; the PDF prints it open. */
-  function btCard(it, end, a, p, val, prod, img){
-    var row = function(ic, name, sub, v){ return '<div class="bt-row"><span class="bt-ic">' + ic + '</span><span><b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="bt-v">' + RI.money(v) + '</span></div>'; };
-    var head = '<p class="bt-h">' + RI.esc(partName(it)) + ', ' + (end === 'hi' ? 'high' : 'low') + ' end</p>', body;
-    if(p){
-      var pp = val ? Math.round(prod / val * 100) : 0;
-      body = '<div class="bt-bar" aria-hidden="true"><i class="bt-p" style="flex:' + pp + '"></i><i class="bt-w" style="flex:' + (100 - pp) + '"></i></div>' +
-        '<p class="bt-key"><span><i class="bt-p"></i>Material ' + pp + '%</span><span><i class="bt-w"></i>Labor ' + (100 - pp) + '%</span></p>' +
-        row(img ? '<img src="' + img + '" alt="" decoding="async">' : RI.icon('dot'), 'Material: ' + RI.esc(p.name), qtyText(p), prod) +
-        row(RI.icon('hammer'), 'Labor', '', val - prod);   /* only the amount, no quantity, rate or work words under it (user, Dec 8) */
-    } else body = row(RI.icon('hammer'), 'Material and labor', RI.esc(a[0]), val);
-    return '<div class="bt">' + head + body + '<div class="bt-t"><span>Installed</span><span class="bt-v">' + RI.money(val) + '</span></div></div>';
+  /* The price card (Sam, Dec 14 video; user, Dec 15): the product with its quantity, then one installed price at the
+     end on show. No labor, no material amount. A refinish or a paint job says its work in one plain line, so the
+     price is not read as the price of the product alone. On a computer it floats on hover (see Hover below); on a
+     phone it opens inside the line. */
+  function qtyOnly(p){ return p.per === 'each' ? (p.qty === 1 ? '1 piece' : p.qty.toLocaleString('en-US') + ' pieces') : p.qty.toLocaleString('en-US') + ' ' + p.per + (p.per === 'gallon' && p.qty !== 1 ? 's' : ''); }
+  function btCard(it, end, a, p, val, img){
+    var row = function(ic, k, name, sub){ return '<div class="bt-row bt-in"><span class="bt-ic">' + ic + '</span><span><small>' + k + '</small><b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></div>'; };
+    return '<div class="bt"><p class="bt-h">' + RI.esc(partName(it)) + (p && kind(a[0]) === 'New' ? '' : '<small>' + RI.esc(a[0]) + '</small>') + '</p>' +
+      (p ? row(img ? '<img src="' + img + '" alt="" decoding="async">' : RI.icon('dot'), 'Product', RI.esc(p.name), qtyOnly(p)) : '') +
+      '<div class="bt-t"><span>Installed, ' + (end === 'hi' ? 'high' : 'low') + ' end<small>Product and labor together</small></span><span class="bt-v">' + RI.money(val) + '</span></div></div>';
   }
   function buyRow(it, pk, end, o){
     o = o || {};
-    var a = it.pk[pk], p = o.locked ? null : RI.productEnd(it, pk, end), lv = RI.lineVals(it, pk), val = end === 'hi' ? lv[1] : lv[0], prod = p ? Math.min(p.total, val) : 0;
+    var a = it.pk[pk], p = o.locked ? null : RI.productEnd(it, pk, 'lo'), lv = RI.lineVals(it, pk), val = end === 'hi' ? lv[1] : lv[0];
     /* Change product (o.swap): one short row; after a pick it says so, with Change and Undo */
     var pk0 = o.locked ? null : RI.pickOf(it, pk), PN = {E:'Essential', S:'Standard', P:'Premium'};
     var swap = o.swap && !o.locked ? '<div class="wb-pk">' + (pk0 ? '<span class="wb-mine">Your pick' + (pk0.pk !== pk ? ', from ' + PN[pk0.pk] : '') + '</span>' : '') +
       '<button type="button" class="wb-swap" data-swap="' + it.id + '" aria-label="Change ' + RI.esc(partName(it).toLowerCase()) + ': ' + (o.swapN || 0) + ' more ' + ((o.swapN || 0) === 1 ? 'product' : 'products') + ' to choose from">' + RI.icon('refresh', 'i-sm') + (o.swapN || 0) + ' more</button>' +
       (pk0 ? '<button type="button" class="wb-unpick" data-unpick="' + it.id + '">Undo</button>' : '') + (o.buy || '') + '</div>' : '';   /* Where to buy sits beside "N more" (Dec 14) */
-    var how = o.locked ? '' : '<details class="wb-how"><summary><span class="wb-how-l">How this price is made</span><span class="wb-how-s">Price breakdown</span></summary>' + btCard(it, end, a, p, val, prod, o.img) + '</details>';
+    var how = o.locked ? '' : '<details class="wb-how"><summary><span class="wb-how-l">What this price includes</span><span class="wb-how-s">What this price includes</span></summary>' + btCard(it, end, a, p, val, o.img) + '</details>';
     var inc = o.sw ? '<label class="switch sw wb-inc"><input type="checkbox" data-id="' + it.id + '"' + (o.off ? '' : ' checked') + '><span class="track"></span><span class="sr">Include ' + RI.esc(partName(it)) + '</span></label>' : '';
     return '<li class="wb-line wb-c' + (o.off ? ' off' : '') + '"' + (o.sw ? ' data-item="' + it.id + '"' : '') + '>' +
       '<span class="wb-th">' + (o.img ? '<img src="' + o.img + '" alt="" decoding="async">' : RI.icon('dot', 'i-lg')) + '</span>' +
       '<div class="wb-main"><div class="wb-top"><b>' + RI.esc(partName(it)) + '</b>' + (o.locked || '<span class="wb-endv' + (how ? ' has-bt' : '') + '">' + RI.money(val) + '</span>') + '</div>' +
         '<div class="wb-nx">' + changeHtml(it, pk, p) + '</div>' + swap + (swap ? '' : (o.buy || '')) + (how || inc ? '<div class="wb-row' + (inc ? ' has-inc' : '') + '">' + how + inc + '</div>' : '') + '</div></li>';
   }
-  /* The list's head names the end it shows, with Partial when a line is not priced yet */
+  /* The list's head, with Partial when a line is not priced yet */
   function buysHead(end, show, held){
-    return '<div class="wb-hd"><h4>' + (show ? 'What the ' + (end === 'hi' ? 'high' : 'low') + ' end buys' : 'What this buys') + '</h4>' + (show && held ? '<span class="state state-partial">Partial</span>' : '') + '</div>';
+    return '<div class="wb-hd"><h4>What this buys</h4>' + (show && held ? '<span class="state state-partial">Partial</span>' : '') + '</div>';
   }
   /* A line not priced yet says what to add, with the button that adds it */
   function heldRow(it, href){
@@ -235,10 +217,10 @@
       '<span class="wb-r"><a class="btn btn-secondary btn-sm" href="' + href + '">' + (m ? 'Add the size' : 'Add the photo') + '</a><span class="xsmall muted">Not in the total</span></span></li>';
   }
   function sampleNote(){ return '<p class="wb-note">Sample products and prices, until Sam’s product list arrives.</p>'; }
-  function endImg(it, pk, end){ var p = RI.productEnd(it, pk, end); return p && p.img; }
+  function endImg(it, pk, end){ var p = RI.productEnd(it, pk, 'lo'); return p && p.img; }
 
   /* Hover (user, Nov 2026: "on hover i want show this break down like tooltip"). On a computer, resting the pointer on
-     "How this price is made" or on the line's price shows its breakdown card floating under it, after a short wait so
+     "What this price includes" or on the line's price shows its price card floating under it, after a short wait so
      cards do not flash while the pointer passes. The card stays while the pointer is on it; a click keeps it open until
      a click elsewhere; Tab onto the link shows it; Escape closes it (focus stays where it is). Phones and tablets (no hover) open it inside the
      line instead. One floating card for the page, listening on the document, so redrawn lines need no wiring. */
@@ -351,5 +333,5 @@
     return nu;
   }
 
-  RI.RoomCard = {photo:photoHtml, shots:shotsHtml, split:split, qtyText:qtyText, swap:swap, swapEl:swapEl, settle:settle, skel:skel, html:html, locked:locked, kind:kind, endsSwitch:endsSwitch, endImg:endImg, buyRow:buyRow, buysHead:buysHead, heldRow:heldRow, sampleNote:sampleNote, partName:partName, tiles:tiles, change:change, counts:counts, wire:wire, photoFor:function(k){ return PHOTOS[k] ? RI.img(PHOTOS[k]) : null; }};
+  RI.RoomCard = {photo:photoHtml, shots:shotsHtml, line:line, swap:swap, swapEl:swapEl, settle:settle, skel:skel, html:html, locked:locked, kind:kind, endsSwitch:endsSwitch, endImg:endImg, buyRow:buyRow, buysHead:buysHead, heldRow:heldRow, sampleNote:sampleNote, partName:partName, tiles:tiles, change:change, counts:counts, wire:wire, photoFor:function(k){ return PHOTOS[k] ? RI.img(PHOTOS[k]) : null; }};
 })();

@@ -16,10 +16,11 @@
     sample:true                                           /* the public sample presentation */
   };
 
+  /* The short titles are Sam's, from INT67 decision D02 (Sam, Dec 14 video: "use the names that we provided in the documents") */
   RI.PACKAGES = [
-    {key:'E', name:'Essential', goal:'Fix what must be fixed'},
-    {key:'S', name:'Standard',  goal:'Modernize, keep what is sound'},
-    {key:'P', name:'Premium',   goal:'A higher finish throughout'}
+    {key:'E', name:'Essential', goal:'Make it functional'},
+    {key:'S', name:'Standard',  goal:'Modernize affordably'},
+    {key:'P', name:'Premium',   goal:'Upgrade extensively'}
   ];
 
   RI.EVIDENCE = {
@@ -32,7 +33,7 @@
 
   /* The sample house. Each item: per package [action, low, high, product]. low === null means keep, no cost. */
   RI.SAMPLE = {
-    id:'lab-001', title:'Brick ranch, built 1986', area:'Clinton Township, MI',
+    id:'lab-001', title:'One-story house, built 1986', street:'18450 Maple Ridge Dr', area:'Clinton Township, MI',   /* named by its address: the intake never asks a house style (Sam, Dec 14 video) */
     img:'brick-ranch.jpg', imgAlt:'Single-story brick ranch house with an attached garage and a lawn in front',
     facts:[['Year built','1986'],['Above grade','1,686 sq ft'],['Finished basement','about 300 sq ft'],['Bedrooms','3'],['Baths','1 full, 1 half'],['Photos','40, in 9 rooms']],
     rooms:[
@@ -396,12 +397,12 @@
   RI.productEnd = function(it, pk, end){ return String(end || '').indexOf('lib:') === 0 ? libEnd(it, String(end).slice(4)) : baseProductEnd(it, pk, end); };
   var productEndRaw = RI.productEnd; RI.productEndRaw = productEndRaw;
   RI.pickOf = function(it, pk){ var src = RI.src(), m = src && src.picks && src.picks[pk]; return (m && m[it.id]) || null; };
-  RI.productEnd = function(it, pk, end){ var k = RI.pickOf(it, pk); return k ? productEndRaw(it, k.pk, k.end) : productEndRaw(it, pk, end); };
+  RI.productEnd = function(it, pk, end){ var k = RI.pickOf(it, pk); return k ? productEndRaw(it, k.pk, k.end) : productEndRaw(it, pk, 'lo'); };   /* the same product at both ends (Sam, Dec 14) */
   /* The line's Low and High with the pick, if any */
   RI.lineVals = function(it, pk){
     var a = it.pk[pk]; if(!a) return [null, null]; var k = RI.pickOf(it, pk); if(!k || a[1] == null) return [a[1], a[2]];
-    var np = productEndRaw(it, k.pk, k.end), f = function(v, e){ var p = productEndRaw(it, pk, e); return Math.round(v - (p ? Math.min(p.total, v) : 0) + (np ? np.total : 0)); };
-    return [f(a[1], 'lo'), f(a[2], 'hi')];
+    var np = productEndRaw(it, k.pk, k.end), f = function(v){ var p = productEndRaw(it, pk, 'lo'); return Math.round(v - (p ? Math.min(p.total, v) : 0) + (np ? np.total : 0)); };
+    return [f(a[1]), f(a[2])];
   };
   /* Every product the line could use under package pk: this package's two (low and high end), then the other packages'
      ones sold the same way (each, per sq ft…). A package whose product is sold another way does a different job here
@@ -575,36 +576,50 @@
     ['Light fixture','Replace, standard height','each',150,270,10,1,30,1]
   ];
 
+  /* Town pages (Sam, Dec 14: no prices there, "talk about our expertise or our coverage"; user, Dec 15: plain words that
+     anyone can follow). intro = what homes here are like; hero = the photo that opens the town's page, when it is not the
+     card photo; illus = the photo is not from the town, so it says Illustration. The layout is in cost.js */
+  RI.TOWN_TIPS = {   /* Good to check in homes like these: a town's tips name three of them; a town added in the console gets the general three */
+    cabinets:['Kitchen cabinets','If they are solid and dry inside, painting them may be enough. You may not need new ones.'],
+    floors:['Floors','Look under the carpet. There may be real wood that can be sanded and kept.'],
+    doors:['Inside doors','Knock on one. If it sounds empty, it is hollow, and many owners change those for solid ones.'],
+    basement:['Basement','Look for stains or a damp smell. Fix any water problem before you finish the room.'],
+    walls:['Walls','Small cracks are common in older homes, and can usually be repaired before painting.'],
+    onebath:['Bathroom','Many of these homes have only one full bathroom, so plan the work around using it.'],
+    baths:['Bathrooms','You do not have to do them all at once. Start with the one you use most.'],
+    carpet:['Worn carpet','Many owners change it for a floor that looks like wood and is easier to clean.'],
+    lights:['Lights and faucets','Changing old ones is a small job that makes a room look newer.']
+  };
   RI.AREAS = {
     'clinton-township': {name:'Clinton Township', county:'Macomb County', img:'split-level.jpg', w:1280, h:960,
-      alt:'A split-level house with brick on the lower level and a two-car garage', cap:'A split-level house, a type common in Clinton Township subdivisions.',
-      blurb:'Brick ranches and colonials from the 1970s on, on curving subdivision streets.',
-      intro:['Clinton Township grew mostly from the 1970s on: brick ranches and colonials on curving subdivision streets, with older houses near the Clinton River and Mount Clemens.',
-             'Houses from the 1980s and 1990s often have oak cabinets, laminate counters, builder-grade carpet and brass fixtures that are sound but dated. That is where the Standard goal usually spends the most. Roofs and furnaces are covered as guidance, not priced.'],
+      alt:'A split-level house with brick on the lower level and a two-car garage', cap:'Illustration. A home like many in Clinton Township, not one from the town.', illus:true,
+      blurb:'Split-levels, ranches and colonials from the 1970s on.',
+      intro:['Most homes here were built from the 1970s on. You will mostly see one-story brick homes and two-story homes on quiet, curving streets. The older homes are near the Clinton River and Mount Clemens.'],
+      tips:['cabinets','carpet','baths'],
       types:['brick-ranch','colonial','tri-level']},
     'dearborn': {name:'Dearborn', county:'Wayne County', img:'dearborn-house.jpg', w:1280, h:853,
-      alt:'Two-story brick house with a wide front porch on a tree-lined street in Dearborn', cap:'A brick house with a front porch in Dearborn.',
-      blurb:'Brick bungalows and colonials from the 1920s to the 1950s, close to the street.',
-      intro:['Much of Dearborn was built between the 1920s and the 1950s: brick bungalows, colonials and foursquares on narrow lots, many with front porches and detached garages.',
-             'Houses of that age often have plaster walls, hardwood under carpet, a small original kitchen and a single full bath. Plaster repair before paint, hardwood refinishing and kitchen and bath updates are the lines this page prices most. Roofs and furnaces are covered as guidance, not priced.'],
+      alt:'Two-story brick house with a wide front porch on a tree-lined street in Dearborn', cap:'A brick home with a front porch in Dearborn.',
+      blurb:'Brick bungalows and colonials from the 1920s to the 1950s.',
+      intro:['Many homes here were built between the 1920s and the 1950s. Most are brick, on narrow lots, and often have a front porch and a separate garage.'],
+      tips:['walls','floors','onebath'],
       types:['bungalow','colonial','brick-ranch']},
     'livonia': {name:'Livonia', county:'Wayne County', img:'livonia-corner.jpg', w:1280, h:606,
-      alt:'Two-story brick house with dormers on a corner lot in the Rosedale Gardens neighborhood of Livonia', cap:'Rosedale Gardens, Livonia.',
-      blurb:'Ranches, colonials and tri-levels built in the two decades after 1950.',
-      intro:['Most of Livonia was built in the two decades after 1950: brick and aluminum-sided ranches, then colonials and tri-levels on quiet blocks. Older pockets such as Rosedale Gardens hold brick houses from the 1920s to the 1940s.',
-             'Houses of that age often still have their original oak or laminate kitchens, carpet over hardwood, hollow-core doors and basements that were finished decades ago. Those are the lines this page prices. Roofs and furnaces are covered as guidance, not priced.'],
+      alt:'Two-story brick house with dormers on a corner lot in the Rosedale Gardens neighborhood of Livonia', cap:'Rosedale Gardens, an older neighborhood in Livonia.', hero:['livonia-pines.jpg','A brick house behind tall pine trees in the Rosedale Gardens neighborhood of Livonia'],
+      blurb:'Postwar ranches, and 1920s brick houses in Rosedale Gardens.',
+      intro:['Most homes here were built in the 1950s and 1960s. Many are one-story homes on quiet streets, and there are two-story homes too. One older neighborhood, Rosedale Gardens, has brick homes from the 1920s to the 1940s.'],
+      tips:['cabinets','floors','doors'],
       types:['brick-ranch','colonial','tri-level']},
     'sterling-heights': {name:'Sterling Heights', county:'Macomb County', img:'colonial.jpg', w:1280, h:853,
-      alt:'Two-story colonial house with wood siding, a green front door and a driveway', cap:'A two-story colonial, one of the common house types in Sterling Heights.',
+      alt:'Two-story colonial house with wood siding, a green front door and a driveway', cap:'Illustration. A home like many in Sterling Heights, not one from the town.', illus:true,
       blurb:'Ranches, colonials and tri-levels from the 1960s to the 1990s.',
-      intro:['Most houses in Sterling Heights were built from the 1960s to the 1990s: brick ranches, colonials and tri-levels on suburban streets with mature trees.',
-             'The work that comes up most is a kitchen update, carpet to LVP on the main floor, interior paint and doors, and basements that were finished in the 1980s or 1990s. Roofs and furnaces are covered as guidance, not priced.'],
+      intro:['Most homes here were built from the 1960s to the 1990s. You will see one-story brick homes, two-story homes, and homes on three short levels, on streets with big trees.'],
+      tips:['cabinets','carpet','basement'],
       types:['brick-ranch','colonial','tri-level']},
     'warren': {name:'Warren', county:'Macomb County', img:'brick-ranch.jpg', w:1280, h:851,
-      alt:'Single-story brick ranch house with an attached garage and a lawn in front', cap:'A brick ranch, one of the most common house types in Warren.',
+      alt:'Single-story brick ranch house with an attached garage and a lawn in front', cap:'Illustration. A home like many in Warren, not one from the town.', illus:true,
       blurb:'Postwar brick ranches and bungalows on modest lots.',
-      intro:['Warren grew quickly after the Second World War, and most of its houses date from the late 1940s to the 1960s: brick ranches and bungalows on modest lots, with colonials and newer ranches further north.',
-             'Many still have hardwood under carpet, plaster or early drywall, a small kitchen and one full bath, and a basement finished long ago. Flooring, kitchens and bathrooms are the lines this page prices most. Roofs and furnaces are covered as guidance, not priced.'],
+      intro:['Most homes here were built from the late 1940s to the 1960s. Many are one-story brick homes on smaller lots. You will find newer homes and two-story homes further north.'],
+      tips:['floors','walls','basement'],
       types:['brick-ranch','bungalow','colonial']}
   };
 
@@ -633,7 +648,7 @@
   };
 
   RI.TYPES = {
-    'brick-ranch': {name:'Brick ranch', zones:[['Kitchen cabinets','list',120,92,40,16],['Carpet to LVP','sliders',22,112,150,8],['Doors and trim','house',96,96,12,24],['Old basement finish','ruler',22,120,150,14]], img:'brick-ranch.jpg', alt:'Single-story brick ranch house with an attached garage',
+    'brick-ranch': {name:'Brick ranch', plain:'One-story home', plainShort:'Everything is on one floor, usually with a basement below.', zones:[['Kitchen cabinets','list',120,92,40,16],['Carpet to LVP','sliders',22,112,150,8],['Doors and trim','house',96,96,12,24],['Old basement finish','ruler',22,120,150,14]], img:'brick-ranch.jpg', alt:'Single-story brick ranch house with an attached garage',
       short:'One story, usually on a full basement. Built from the 1950s to the 1990s.',
       needs:'Kitchen cabinets refinished or replaced, carpet to LVP, interior doors and trim, a basement finished long ago.',
       era:'1950s to 1990s', stories:'One', basement:'Usually full', size:'1,000 to 1,800 sq ft',
@@ -643,7 +658,7 @@
       faq:[['What does a Standard update usually include in a ranch?','Most often: cabinets refinished, a new countertop, carpet replaced with LVP on the main floor, all walls painted and dated light fixtures replaced. Your own estimate lists each line for your house.'],
            ['Is there hardwood under the carpet?','Often, in ranches from the 1950s and 1960s. We only count it if a photo shows it, for example at a floor vent or a closet edge. Otherwise the flooring line is based on what we can see.'],
            ['Do you price the basement?','Yes, if it is finished and photographed. Above-grade and basement areas are always kept apart.']]},
-    'bungalow': {name:'Bungalow', zones:[['Hardwood refinished','sliders',50,112,140,8],['Plaster repair, then paint','tool',56,92,128,18],['Upstairs bath','dot',98,52,44,18]], img:'livonia-street.jpg', alt:'Brick houses with steep roofs and front porches on a tree-lined street',
+    'bungalow': {name:'Bungalow', plain:'Small home with rooms under the roof', plainShort:'The main rooms are downstairs. The upstairs rooms are smaller, with sloped ceilings.', zones:[['Hardwood refinished','sliders',50,112,140,8],['Plaster repair, then paint','tool',56,92,128,18],['Upstairs bath','dot',98,52,44,18]], img:'livonia-street.jpg', alt:'Brick houses with steep roofs and front porches on a tree-lined street',
       short:'One and a half stories, with smaller upstairs rooms under a sloped roof. Mostly 1920s to 1950s.',
       needs:'Hardwood refinished, plaster walls repaired before paint, an older bathroom updated.',
       era:'1920s to 1950s', stories:'One and a half', basement:'Usually full, unfinished', size:'900 to 1,500 sq ft',
@@ -653,7 +668,7 @@
       faq:[['Can plaster walls just be painted?','Usually after repair. Cracks and loose areas are patched first. When a photo shows damage we cannot size, the line shows unverified instead of guessing.'],
            ['How are sloped upstairs ceilings counted?','Wall and ceiling areas come from your sizes when you give them, then from room patterns. A typical size is never shown as a measurement, and it widens the range.'],
            ['Is a bungalow more expensive to update?','Not always. Refinishing hardwood and keeping good trim often costs less than replacing. Your estimate shows each choice under each goal.']]},
-    'colonial': {name:'Colonial', zones:[['Stair and bedroom carpet','sliders',56,48,128,30],['Oak kitchen','list',140,82,44,38],['Two or more baths','dot',104,56,32,22]], img:'colonial.jpg', alt:'Two-story colonial house with wood siding and a green front door',
+    'colonial': {name:'Colonial', plain:'Two-story home', plainShort:'The kitchen and living room are downstairs, and the bedrooms are upstairs.', zones:[['Stair and bedroom carpet','sliders',56,48,128,30],['Oak kitchen','list',140,82,44,38],['Two or more baths','dot',104,56,32,22]], img:'colonial.jpg', alt:'Two-story colonial house with wood siding and a green front door',
       short:'Two stories, bedrooms upstairs, often a family room off the kitchen.',
       needs:'Carpet on stairs and bedrooms replaced, oak kitchen updated, two or more baths refreshed.',
       era:'1940s to 2000s', stories:'Two', basement:'Usually full', size:'1,600 to 2,800 sq ft',
@@ -663,7 +678,7 @@
       faq:[['Are stairs counted with the flooring?','Stairs and landings are counted apart, per tread, because the work is different from a flat floor.'],
            ['Will all bathrooms be priced?','Every bathroom with a photo is priced. A bathroom without photos is listed as unverified and left out of the total, which is then labeled partial.'],
            ['Can I see just the kitchen?','In the full presentation you can turn items on and off, and the totals update at once.']]},
-    'tri-level': {name:'Tri-level', zones:[['Stairs and landings','ruler',106,58,18,62],['Lower-level paneling','tool',20,88,88,32],['Dated lighting','dot',124,76,96,44]], img:'split-level.jpg', alt:'A split-level house with a brick lower level and a garage under the main floor',
+    'tri-level': {name:'Tri-level', plain:'Home on three short levels', plainShort:'A few steps lead from one level to the next.', zones:[['Stairs and landings','ruler',106,58,18,62],['Lower-level paneling','tool',20,88,88,32],['Dated lighting','dot',124,76,96,44]], img:'split-level.jpg', alt:'A split-level house with a brick lower level and a garage under the main floor',
       short:'Three short levels joined by half flights of stairs. Mostly 1960s and 1970s.',
       needs:'Stairs and landings reworked with the flooring, dated lower-level paneling removed, lighting updated.',
       era:'1960s and 1970s', stories:'Three short levels', basement:'Partial, often a lower family room', size:'1,300 to 2,200 sq ft',

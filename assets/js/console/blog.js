@@ -443,8 +443,8 @@
     };
     function link(){
       var sel = doc.getSelection(), range = sel.rangeCount && ed.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
-      var pages = [['renovation-cost/', 'Renovation costs, by area'], ['sample/', 'Sample report'], ['how-it-works/', 'How it works'], ['pricing/', 'Pricing']]
-        .concat(Object.keys(RI.AREAS || {}).map(function(k){ return ['renovation-cost/' + k + '/', 'Renovation costs in ' + RI.AREAS[k].name]; }));
+      var pages = [['renovation-cost/', 'Renovation cost'], ['sample/', 'Sample report'], ['how-it-works/', 'How it works'], ['pricing/', 'Pricing']]
+        .concat(Object.keys(RI.AREAS || {}).map(function(k){ return ['areas/' + k + '/', 'Homes in ' + RI.AREAS[k].name]; }));
       var d = C.dialog('Add a link', '<form id="bg-lf" class="form-grid" novalidate><div class="field"><label for="bg-lp">A page on our site</label><span class="c-select"><select id="bg-lp"><option value="">Choose a page</option>' + pages.map(function(x){ return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join('') + '</select></span></div>' +
         '<div class="field"><label for="bg-lu">Or a web address</label><input class="input" id="bg-lu" placeholder="https://" autocomplete="off" spellcheck="false"><span class="err"></span></div>' +
         '<div class="cta-row" style="justify-content:flex-end"><button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button><button type="submit" class="btn btn-primary">Add the link</button></div></form>');

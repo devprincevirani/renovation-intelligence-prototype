@@ -14,8 +14,8 @@
   var photos = {};
   Object.keys(RI.AFTER_PHOTOS || {}).forEach(function(k){ var m = /([a-z]+)-before\.jpg$/.exec(k); if(m) photos[m[1]] = k; });
   var H = {id:'sample', exact:true, sample:true, status:'submitted', paid:true, version:1,
-    title:'Brick ranch, built 1986', type:'brick-ranch', cover:'brick-ranch.jpg',
-    addr:{street:'Brick ranch, built 1986'}, facts:{year:1986, sqft:1686, beds:3, baths:1, halfBaths:1, stories:1, basement:'finished', basementSqft:300},
+    title:S.title, type:'brick-ranch', cover:'brick-ranch.jpg',
+    addr:{street:S.street, city:'Clinton Township', state:'MI', zip:'48038'}, facts:{year:1986, sqft:1686, beds:3, baths:1, halfBaths:1, stories:1, basement:'finished', basementSqft:300},
     photos:{}, sizes:{}, shares:[], client:'Sample house', run:{start:Date.now() - 6 * 86400000},
     pk:RI.store.get('sample.pk', 'S'), off:RI.store.get('sample.off', {}), end:RI.store.get('sample.end', 'lo')};
   var MORE = {kitchen:['rooms/kitchen-oak-corner.jpg'], living:['rooms/living-arches.jpg'], hallway:['rooms/living-stair-wall.jpg', 'rooms/stairs.jpg'],
@@ -49,8 +49,8 @@
   if(ht){
     var lbl = ht.querySelector('.label'); if(lbl) lbl.textContent = 'Sample presentation';
     var ps = ht.querySelectorAll('p.muted');
-    if(ps[0]) ps[0].textContent = 'Sample house · ' + A.factsLine(H).replace(/^Built \d+ · /, '');
-    if(ps[1]) ps[1].textContent = 'Based on: ' + (F.Photos ? F.Photos.replace(/^(\d+),/, '$1 photos,') : A.photoCount(H) + ' photos') + '. Every figure is sample data.';
+    if(ps[0]) ps[0].textContent = A.place(H) + ' · ' + S.title + ' · ' + A.factsLine(H).replace(/^Built \d+ · /, '');
+    if(ps[1]) ps[1].textContent = 'Based on: ' + (F.Photos ? F.Photos.replace(/^(\d+),/, '$1 photos,') : A.photoCount(H) + ' photos') + '. The address and every figure are sample data.';
   }
   /* Feedback is for the owner of a presentation; in its place, the way to get one for your own house */
   var fb = view.querySelector('#fb'); if(fb) fb.remove();

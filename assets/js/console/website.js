@@ -4,7 +4,7 @@
      Staff with content rights set them; they apply at once (like the blog) and go in the audit log. Stored as
      con.pageSeo[path]; an empty value means the page's own (its <title>, meta description, its address, no image).
      The public pages read them in site.js. One flat list (user: "all pages are public pages", no groups). The pages
-     under Renovation cost (areas, house types) are not listed: there will be many, so they get theirs in Area pages.
+     of the areas (areas/) and house types are not listed: there will be many, so they get theirs in Area pages.
      Blog articles keep theirs in the blog editor, section 8. A page opens in its own editor, like a blog article:
      the fields on the left, how a search result and a share show it on the right, one bar to save (user, Dec 9: no drawer).
    - Area pages and Brand and theme: the pages only, for now (user, Dec 9: "create menu and page only"). */
@@ -19,7 +19,7 @@
     ['renovation-cost/', 'Renovation cost'], ['blog/', 'Blog'], ['referral/', 'Referral program'], ['waitlist/', 'Waitlist'], ['contact/', 'Contact'],
     ['terms/', 'Terms of use'], ['privacy/', 'Privacy'], ['disclaimer/', 'Disclaimer']];
   /* Every area page's path (Website > Area pages), so no page and area share an address */
-  var areaPaths = function(){ var all = RI.AREAS_ALL || {}; return Object.keys(all).map(function(k){ return ['renovation-cost/' + (all[k].slug || k) + '/', all[k].name]; }); };
+  var areaPaths = function(){ var all = RI.AREAS_ALL || {}; return Object.keys(all).map(function(k){ return ['areas/' + (all[k].slug || k) + '/', all[k].name]; }); };
   var PHOTOS = ['hero-kitchen-remodel.jpg', 'kitchen-dated-wide.jpg', 'kitchen-dated.jpg', 'cabinet-run.jpg', 'wood-floor.jpg', 'brick-ranch.jpg', 'colonial.jpg', 'split-level.jpg', 'livonia-street.jpg', 'questions-painter.jpg',
                 'rooms/living-arches.jpg', 'rooms/basement-finished.jpg', 'rooms/bath-tub.jpg', 'rooms/bedroom-front.jpg'];
   var nameOf = function(path){ return (PAGES.filter(function(p){ return p[0] === path; })[0] || [path, path])[1]; };
@@ -238,7 +238,7 @@
           return '<li class="ar-row"><a class="ar-hit" href="#/area-pages?edit=' + encodeURIComponent(k) + '" aria-label="Edit the ' + esc(a.name) + ' page">' +
             '<span class="ar-th">' + (a.img ? '<img src="' + imgSrc(a.img) + '" alt="">' : RI.icon('image', 'i-sm')) + '</span>' +
             '<span class="ar-t"><b>' + esc(a.name) + '</b><small>' + esc(a.region || '') + '</small></span>' +
-            '<span class="ar-url">/renovation-cost/' + esc(a.slug || k) + '</span>' +
+            '<span class="ar-url">/areas/' + esc(a.slug || k) + '</span>' +
             '<span class="lb ' + (on ? 'lb-pub' : 'lb-off') + '">' + (on ? 'On the website' : 'Hidden') + '</span>' +
             '<span class="wp-edit" data-hint="Edit" aria-hidden="true">' + RI.icon('pencil', 'i-sm') + '</span></a></li>';
         }).join('') + '</ul>'
@@ -274,12 +274,12 @@
         (help ? '<p class="gu-help">' + help + '</p>' : '') + inner + '<span class="err"></span></div>';
     };
     view.innerHTML = C.page(Object.assign(head, {title:isNew ? 'New area' : esc(f.name),
-      sub:isNew ? 'Write its page, then put it on the website when the checks pass.' : '<span id="ar-state"></span> <code class="wp-path">/renovation-cost/' + esc(f.slug) + '</code>',
+      sub:isNew ? 'Write its page, then put it on the website when the checks pass.' : '<span id="ar-state"></span> <code class="wp-path">/areas/' + esc(f.slug) + '</code>',
       actions:isNew ? '' : '<a class="btn btn-secondary" href="' + RI.areaUrl(key) + '" target="_blank" rel="noopener">' + RI.icon('eye', 'i-sm') + 'View the page</a>',
       body:'<div class="gu-grid bg-ed ar-ed"><div class="gu-form bg-form" id="ar-form">' +
           box(1, 'Name and region', '', '<div class="ar-two"><div class="ar-fl"><label for="ar-name">Area name</label><input class="input" id="ar-name" autocomplete="off"></div>' +
             '<div class="ar-fl"><label for="ar-region">Region line</label><input class="input" id="ar-region" autocomplete="off" placeholder="For example, Wayne County, Michigan"></div></div>', 'The name is the heading of the page; the region line sits under it.') +
-          box(2, 'Web address', 'ar-slug', '<div class="bg-slug"><span>/renovation-cost/</span><input class="input" id="ar-slug" autocomplete="off" spellcheck="false"></div>',
+          box(2, 'Web address', 'ar-slug', '<div class="bg-slug"><span>/areas/</span><input class="input" id="ar-slug" autocomplete="off" spellcheck="false"></div>',
             own ? 'Lowercase words joined by hyphens. The first five areas keep their folder in the prototype; a new address is kept for the real build.' : 'Lowercase words joined by hyphens. It follows the name until you change it.') +
           box(3, 'Photo', '', '<label class="pf-drop" id="ar-drop" for="ar-file"><span class="pf-dv" id="ar-dv"></span><span class="pf-dt"><b id="ar-dt"></b><small>A wide photo of a typical street or house works best. Up to 1.5 MB.</small></span></label><input type="file" id="ar-file" accept="image/*" class="sr">' +
             '<div class="bg-lib"><label class="small" for="ar-lib">Or use a photo from the site</label><span class="c-select sm"><select id="ar-lib"><option value="">Choose a photo</option>' + AREA_PHOTOS.map(function(x){ return '<option value="' + x + '">' + x + '</option>'; }).join('') + '</select></span></div>' +
@@ -341,8 +341,8 @@
       $('ar-lib').value = /^data:/.test(f.img) ? '' : f.img;
       var where = (f.name || 'This area') + (own ? ', MI' : '');
       $('ar-pv').innerHTML = '<div class="ar-pvb">' + (f.img ? '<img src="' + imgSrc(f.img) + '" alt="">' : '<span class="ar-pvn">' + RI.icon('image', 'i-sm') + 'No photo yet</span>') +
-        '<p class="ar-pvh">Renovation cost in ' + esc(where) + '</p><small>' + esc(f.region || 'Region line') + '</small><p class="ar-pvp">' + esc(ip[0] || 'The opening shows here.') + '</p></div>';
-      $('ar-serp').innerHTML = '<div class="bg-serp"><span class="bg-serp-u">…/renovation-cost/' + esc(f.slug || 'address') + '/</span><b>' + esc(t) + '</b><span>' + esc(d) + '</span></div>';
+        '<p class="ar-pvh">Yes, we cover ' + esc(f.name || 'this area') + '</p><small>' + esc(f.region || 'Region line') + '</small><p class="ar-pvp">' + esc(ip[0] || 'The opening shows here.') + '</p></div>';
+      $('ar-serp').innerHTML = '<div class="bg-serp"><span class="bg-serp-u">…/areas/' + esc(f.slug || 'address') + '/</span><b>' + esc(t) + '</b><span>' + esc(d) + '</span></div>';
       var ck = checks(), bad = ck.filter(function(c){ return !c[0]; }).length;
       $('ar-ck').innerHTML = '<header><h3>Checks</h3><span class="gu-ck-n ' + (bad ? 'warn' : 'ok') + '">' + (ck.length - bad) + ' of ' + ck.length + ' pass</span></header><ul class="gu-ck">' +
         ck.map(function(x){ return '<li class="' + (x[0] ? 'ok' : x[3] ? 'bad' : 'warn') + '"><span class="gu-ck-i">' + RI.icon(x[0] ? 'check' : 'warn', 'i-sm') + '</span><span><b>' + x[1] + '</b>' + (x[0] ? '' : '<small>' + x[2] + '</small>') + '</span></li>'; }).join('') + '</ul>';
@@ -419,7 +419,7 @@
       if(seed && f.img !== seed.img){ rec.cap = ''; rec.w = 0; rec.h = 0; }   /* a new photo has no caption or size of its own */
       var wasLive = prev.live !== false && !isNew;
       m[k] = rec; C.set('areas', m); RI.areasMerge();
-      C.log(isNew ? 'Area page added' : 'Area page saved', rec.name + ' (/renovation-cost/' + rec.slug + ')', '', 'website');
+      C.log(isNew ? 'Area page added' : 'Area page saved', rec.name + ' (/areas/' + rec.slug + ')', '', 'website');
       if(!isNew && wasLive !== rec.live) C.log(rec.live ? 'Area page put on the website' : 'Area page hidden', rec.name, '', 'website');
       if(isNew && rec.live) C.log('Area page put on the website', rec.name, '', 'website');
       RI.toast(isNew ? rec.name + ' is added.' + (rec.live ? ' It is on the website.' : ' It stays hidden until you turn it on.') : 'Saved. The ' + rec.name + ' page shows it now.', 'check');
