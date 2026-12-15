@@ -3519,7 +3519,7 @@ select.ns-open{border-color:var(--deep-forest)}
 .tw-photo{position:relative;min-height:520px;max-height:680px}.tw-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tw-tag{position:absolute;right:10px;bottom:10px;padding:3px 8px;border-radius:var(--r-sm);background:rgba(30,30,30,.78);color:#fff;font-size:.78rem;font-weight:500}
 .tw-house{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,4vw,56px);align-items:center}
-.tw-draw{position:relative}.tw-draw img{width:100%;border-radius:var(--r-lg)}
+.tw-draw{position:relative;width:100%;max-width:760px}.tw-draw img{width:100%}.tw-draw .tw-tag{top:10px;right:0;bottom:auto}
 .tw-spot,.tw-list i{display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;font:600 1rem var(--body)}
 .tw-spot{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border:2px solid #fff}
 .tw-list i{flex:none;width:30px;height:30px;border:2px solid var(--accent);font-size:.92rem}

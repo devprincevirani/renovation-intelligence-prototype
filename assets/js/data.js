@@ -63,7 +63,7 @@
       ]},
       {key:'living', name:'Living room', sub:'5 photos', items:[
         {id:'l1', name:'Carpet', qty:'440 sq ft', ev:'observed', trade:'Flooring', pk:{
-          E:['Deep clean, restretch at the doorway',240,410],
+          E:['Deep clean the floor',240,410],
           S:['Remove carpet, install LVP',2890,4610,'Oak-look LVP, 7 in plank'],
           P:['Remove carpet, install engineered hardwood',5090,7700,'White oak engineered, 7 in']}},
         {id:'l2', name:'Baseboard', qty:'190 linear ft', ev:'inferred', trade:'Carpentry', pk:{
@@ -75,7 +75,7 @@
          Split from the old "Living room and halls" by area, so the house total is the same */
       {key:'hallway', name:'Hallway', sub:'2 photos', items:[
         {id:'hw1', name:'Carpet', qty:'200 sq ft', ev:'observed', trade:'Flooring', pk:{
-          E:['Deep clean, restretch at the doorway',110,190],
+          E:['Deep clean the floor',110,190],
           S:['Remove carpet, install LVP',1310,2090,'Oak-look LVP, 7 in plank'],
           P:['Remove carpet, install engineered hardwood',2310,3500,'White oak engineered, 7 in']}},
         {id:'hw2', name:'Baseboard', qty:'120 linear ft', ev:'inferred', trade:'Carpentry', pk:{
@@ -156,7 +156,7 @@
   /* Potential extra costs: conditional work and hidden-condition risks, kept apart from the total.
      Never assumed and never charged (guide p31, p59). Sample text; Sam supplies the real list. */
   RI.EXTRAS = [
-    {t:'Subfloor repair', when:'If soft or damaged boards are found when the old carpet comes up', room:'Living room'},
+    {t:'Subfloor repair', when:'If soft or damaged boards are found when the old floor comes up', room:'Living room'},
     {t:'Wall repair behind the backsplash', when:'If the wall is damaged when the old tile is removed', room:'Kitchen'},
     {t:'Damage behind the tub surround', when:'If the wall behind the tub is wet or rotted once it is opened', room:'Hall bath'},
     {t:'Circuit work for new lighting', when:'If an electrician finds the existing boxes or wiring cannot take the new fixtures', room:'Whole house'},

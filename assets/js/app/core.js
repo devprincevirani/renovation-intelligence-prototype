@@ -255,8 +255,12 @@
       if(!list.isConnected) return stop();
       close();
       tabs.forEach(function(t){ t.hidden = false; }); wrap.hidden = true;
-      var gap = parseFloat(getComputedStyle(list).columnGap) || 0, w = tabs.map(function(t){ return t.getBoundingClientRect().width; });
-      if(w.reduce(function(s, x){ return s + x + gap; }, -gap) <= list.clientWidth + 1) return;
+      var gap, w;
+      function measure(){ gap = parseFloat(getComputedStyle(list).columnGap) || 0; w = tabs.map(function(t){ return t.getBoundingClientRect().width; }); return w.reduce(function(s, x){ return s + x + gap; }, -gap) <= list.clientWidth + 1; }
+      /* All tabs in one row when they can be: first as they are, then a little closer together (Sam, Dec 14: "you have
+         enough space for the two here, so just include them"). Only when that is not enough do some go into More */
+      for(var lv = 0; lv < 3; lv++){ list.classList.toggle('tabs-t1', lv === 1); list.classList.toggle('tabs-t2', lv === 2); if(measure()) return; }
+      list.classList.remove('tabs-t2'); measure();
       wrap.hidden = false;
       var room = list.clientWidth - wrap.getBoundingClientRect().width - gap, sel = selected();
       var used = sel ? w[tabs.indexOf(sel)] + gap : 0, full = false;
