@@ -2027,8 +2027,6 @@ html.pm-open{overflow:hidden}
 .gv-n.us{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .gv-cap h2,.gv-cap h3{margin:0;font-family:var(--display);font-weight:500;font-size:1.35rem;line-height:1.15}
 .gv-cap h2:last-child,.gv-cap h3:last-child{grid-row:1/span 2}   /* no time line under the title: centre it on the number (user, Dec 14) */
-.gv-t{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;color:var(--muted)}
-.gv-t .i{color:var(--hl)}
 .gv-arrow{display:none}
 @media (min-width:960px){
   .gv-arrow{display:grid;place-items:center;position:absolute;right:-48px;top:97px;z-index:1;width:40px;height:40px;border-radius:50%;background:var(--page);border:1px solid var(--border);color:var(--hl)}
