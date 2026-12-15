@@ -44,15 +44,17 @@
   /* Area pages: the first sentence of the opening, for the lists (hub, home, map) */
   RI.areaBlurb = function(intro){ var t = ((intro || [])[0] || '').trim(), m = t.match(/^.{20,140}?[.!?](\s|$)/); return m ? m[0].trim() : t.slice(0, 120); };
   /* An area's address: its own folder for the five first areas, the shared page for the rest; extra = a query, e.g. "type=colonial" */
-  RI.areaUrl = function(k, extra){ var own = (RI.AREA_FOLDERS || []).indexOf(k) > -1, p = own ? 'renovation-cost/' + k + '/' + (extra ? '?' + extra : '') : 'renovation-cost/area/?a=' + encodeURIComponent(k) + (extra ? '&' + extra : ''); return RI.url(p); };
-  /* The questions an area page starts with (the three every area page had before Area pages, Dec 9) */
+  RI.areaUrl = function(k, extra){ var own = (RI.AREA_FOLDERS || []).indexOf(k) > -1, p = own ? 'areas/' + k + '/' + (extra ? '?' + extra : '') : 'areas/?a=' + encodeURIComponent(k) + (extra ? '&' + extra : ''); return RI.url(p); };
+  /* The questions an area page starts with, when staff wrote none (Dec 15: about coverage, not cost) */
   RI.areaFaqDefault = function(name){ return [
-    ['What does it cost to renovate a ranch in ' + name + '?', 'It depends on what the house needs and how far you go, so we do not give an area average. Your house gets its own Low and High from its own photos, free, with the unknowns listed apart.'],
-    ['Why is the range wide on some lines?', 'A range widens when we know less about a line, for example a size taken from a typical room instead of your measurement. Adding the room size narrows it.'],
-    ['Do you cover the roof and furnace?', 'As guidance only: what to look for, a typical lifespan, and a reminder to have it inspected. They are never part of the price.']]; };
-  /* What search shows for an area page when nobody wrote its own */
-  RI.areaSeoAuto = function(a){ var where = a.name + (a.st ? ', ' + a.st : ''); return {title:'Renovation cost in ' + where + ' | Renovation Intelligence',
-    desc:'Typical Low and High installed costs for kitchens, flooring, paint, doors and baths in ' + a.name + ' houses, and a free price by package for one specific house.'}; };
+    ['Do you cover my home in ' + name + '?', 'Yes. If your home is in another town, type your ZIP code at the top of this page, and we will tell you right away.'],
+    ['What do I need to start?', 'Your address, a few facts about your home, and photos of the rooms. A phone camera is fine.'],
+    ['What if a photo does not show everything?', 'We tell you what is missing and what would help, such as one more photo or the size of a room.'],
+    ['Does it cost anything?', 'It is free to start. You pay only if you want the full report.'],
+    ['Will you do the work?', 'No. We help you plan. A contractor still needs to see your home and give you their own price.']]; };
+  /* What search shows for a town page when nobody wrote its own */
+  RI.areaSeoAuto = function(a){ var where = a.name + (a.st ? ', ' + a.st : ''); return {title:'Renovating a home in ' + where + ' | Renovation Intelligence',
+    desc:'Yes, we cover ' + a.name + '. See what we look at in your home, who we help and how it works.'}; };
   /* Admin > Plans and offers (console, Dec 9): the plan values Sam saves (con.offers, only those that differ from
      data.js) replace RI.OFFERS before anything reads it, so the website, the app and the console all show them.
      RI.OFFERS_DEFAULT keeps data.js's values for the console to compare */
@@ -87,7 +89,7 @@
   })();
   /* Website > Area pages (console, Dec 9): the areas staff add or edit (con.areas) over the five in data.js. Hidden areas
      stay reachable at their address but leave every list and link: RI.AREAS holds the areas on the website, RI.AREAS_ALL
-     every one. The five first areas have their own folders; a new one opens the shared page renovation-cost/area/?a=key */
+     every one. The five first areas have their own folders; a new one opens the shared page areas/?a=key */
   RI.AREAS_SEED = RI.AREAS;
   RI.areasMerge = function(){   /* run again by the console after a save */
     var seeds = RI.AREAS_SEED; if(!seeds) return;
@@ -452,7 +454,7 @@
     host.outerHTML = '<footer class="site-foot' + (closeT ? ' has-close closing' : '') + '">' + (closeT ? '<div class="foot-close"><div class="wrap">' + closeT.innerHTML + '</div></div>' : '') + '<div class="wrap">' + (closeT ? '<div class="foot-rest">' : '') + '<div class="foot-grid">' +
       '<div class="foot-brand">' + brand() + '<p>An estimate for one specific house, with a Low and a High under three goals, and every unknown named.</p>' + (closeT ? '' : '<div><a class="btn btn-ivory btn-sm" data-cta></a></div>') + '</div>' +
       '<div><h4>Product</h4><ul><li><a href="' + RI.url('how-it-works/') + '">How it works</a></li><li><a href="' + RI.url('pricing/') + '">Pricing</a></li><li><a href="' + RI.url('professionals/') + '">For professionals</a></li><li><a href="' + RI.url('sample/') + '">Sample report</a></li><li><a href="' + RI.url('renovation-cost/') + '">Renovation cost</a></li><li><a href="' + RI.url('blog/') + '">Blog</a></li><li><a href="' + RI.url('referral/') + '">Referral program</a></li><li><a href="' + RI.url('waitlist/') + '">Waitlist</a></li><li><a href="' + RI.url('login/') + '">Log in</a></li></ul></div>' +
-      '<div><h4>Renovation cost by area</h4><p class="xsmall" style="margin:0 0 6px;opacity:.75">Michigan</p><ul>' + areas + '</ul></div>' +
+      '<div><h4>Towns we cover</h4><p class="xsmall" style="margin:0 0 6px;opacity:.75">Michigan</p><ul>' + areas + '</ul></div>' +
       '<div><h4>Legal</h4><ul><li><a href="' + RI.url('terms/') + '">Terms of use</a></li><li><a href="' + RI.url('privacy/') + '">Privacy</a></li><li><a href="' + RI.url('disclaimer/') + '">Estimate disclaimer</a></li><li><a href="' + RI.url('contact/') + '">Contact</a></li></ul></div>' +
       '</div><div class="foot-bottom"><div class="disc"><p>Every figure is an estimate for planning, not a contractor\'s bid or a fixed price. Items we could not confirm are labeled and left out of the total. The roof, heating and cooling, water heater and electrical panel get guidance only, never a price.</p><p>Sample houses and figures shown on this site are sample data.</p>' + (credT ? '<p class="foot-credit">' + credT.innerHTML + '</p>' : '') + '</div>' +
       (RI.devTools ? '<div class="foot-state"><span class="xsmall">Team: site state</span>' + modeSeg(true) + '</div>' : '') + '</div>' + (closeT ? '</div>' : '') + '</div></footer>';
@@ -569,8 +571,8 @@
      open a demo house in that state (the app resolves them). */
   var PM = [
     {key:'public', name:'Public site', icon:'house', sections:[
-      ['Main pages', [['Home', '', 'The first screen a visitor sees', 'house'], ['How it works', 'how-it-works/', 'Three steps, from photos to price', 'list'], ['Pricing', 'pricing/', 'Free, the $50 report and Pro at $99 a month', 'tag'], ['For professionals', 'professionals/', 'Pro for agents, builders and investors', 'hammer'], ['Sample report', 'sample/', 'A full presentation for one house', 'file'], ['Renovation cost', 'renovation-cost/', 'Costs by area and house type', 'sliders'], ['Referral program', 'referral/', 'Rewards, who can take part, your link', 'share']]],
-      ['Area and house type', [['Area page: Livonia', 'renovation-cost/livonia/', 'Typical costs for one area', 'pin'], ['House type: brick ranch', 'renovation-cost/house-types/brick-ranch/', 'Typical costs for one house type', 'house']]],
+      ['Main pages', [['Home', '', 'The first screen a visitor sees', 'house'], ['How it works', 'how-it-works/', 'Three steps, from photos to price', 'list'], ['Pricing', 'pricing/', 'Free, the $50 report and Pro at $99 a month', 'tag'], ['For professionals', 'professionals/', 'Pro for agents, builders and investors', 'hammer'], ['Sample report', 'sample/', 'A full presentation for one house', 'file'], ['Renovation cost', 'renovation-cost/', 'What moves the cost, and the house systems', 'sliders'], ['Referral program', 'referral/', 'Rewards, who can take part, your link', 'share']]],
+      ['Area and house type', [['Area page: Livonia', 'areas/livonia/', 'What we cover in one town', 'pin'], ['House type: brick ranch', 'renovation-cost/house-types/brick-ranch/', 'Typical costs for one house type', 'house']]],
       ['Blog', [['Blog', 'blog/', 'Articles by topic, the newest first', 'file'], ['Blog article', 'blog/kitchen-renovation-cost/', 'One article, with the free-estimate button', 'file']]],
       ['Waitlist and contact', [['Waitlist', 'waitlist/', 'Email and account type, before launch', 'mail'], ['Contact', 'contact/', 'A message form', 'mail']]],
       ['Legal and other', [['Terms', 'terms/', 'Terms of use', 'file'], ['Privacy', 'privacy/', 'How data is handled', 'shield'], ['Disclaimer', 'disclaimer/', 'An estimate, not a bid', 'info'], ['Page not found', '404.html', 'The 404 screen', 'warn']]]
@@ -889,7 +891,7 @@
       S.rooms.forEach(function(r){ r.items.forEach(function(it){ if(it.state === 'measure') m++; else if(it.state === 'unverified') u++; }); });
       var ph = (S.facts.filter(function(f){ return f[0] === 'Photos'; })[0] || [])[1] || '';
       var parts = []; if(m) parts.push(m + ' need' + (m === 1 ? 's' : '') + ' measurement'); if(u) parts.push(u + ' unverified');
-      el.innerHTML = '<div class="gp-head"><img src="' + RI.img(S.img) + '" alt=""><span class="gp-t"><b>' + RI.esc(S.title) + '</b><small>' + RI.esc(ph ? ph.replace(/^(\d+),? in /, '$1 photos in ') : '') + '</small></span>' + (m + u ? '<span class="state state-partial">Partial</span>' : '') + '</div>' +
+      el.innerHTML = '<div class="gp-head"><img src="' + RI.img(S.img) + '" alt=""><span class="gp-t"><b>' + RI.esc(S.street) + '</b><small>' + RI.esc(ph ? ph.replace(/^(\d+),? in /, '$1 photos in ') : '') + '</small></span>' + (m + u ? '<span class="state state-partial">Partial</span>' : '') + '</div>' +
         '<div class="gp-rows">' + RI.PACKAGES.map(function(p){ var t = T[p.key], on = p.key === 'S';
           return '<div class="gp-r' + (on ? ' on' : '') + '"><span class="gp-n"><b>' + p.name + '</b><small>' + p.goal + '</small></span><span class="gp-v">' + full(t.low) + ' <em>to</em> ' + full(t.high) + '</span>' +
             '<span class="gv-rl gp-l"><span class="gv-rz part" style="left:' + (t.low / max * 100) + '%;width:' + ((t.high - t.low) / max * 100) + '%"></span></span></div>';

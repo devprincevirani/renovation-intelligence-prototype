@@ -94,12 +94,16 @@
       function pkName(pk){ return RI.PACKAGES.filter(function(p){ return p.key === pk; })[0].name; }
       function sgn(n){ return (n < 0 ? '−' : '+') + RI.money(Math.abs(n)); }
 
+      /* One scale for the three boards, as long as the highest total any picks can reach, so no line runs past its end */
+      var nT = TILES.filter(function(t){ return !t.measure; }).length, top = Math.ceil(TILES.reduce(function(n, t){ return n + (t.measure ? 0 : Math.max.apply(null, t.opts.map(function(o){ return o.hi || 0; }))); }, 0) / 5000) * 5000;
+      /* The label says what the price is (Sam, Dec 14 video: "is this pretty much the complete package price?"); the
+         whole-house price and "Products and labor included" were tried under it and removed (user, Dec 15) */
       host.innerHTML = RI.PACKAGES.map(function(p){
         return '<article class="board' + (p.key === 'S' ? ' is-default' : '') + '" data-pk="' + p.key + '" aria-label="' + p.name + ' finishes">' +
           '<header class="board-head"><div><h3>' + p.name + '</h3><p>' + p.goal + '</p></div><span class="board-pin" aria-hidden="true"></span></header>' +
           '<ul class="board-grid"></ul>' +
-          '<footer class="board-foot"><div class="board-range" data-scale="0,40000"><div class="rl" data-low="0" data-high="0"></div></div>' +
-          '<div class="row"><span class="range-txt board-total"></span></div>' +
+          '<footer class="board-foot"><div class="board-price"><span class="board-k">These ' + nT + ' kitchen parts</span><span class="range-txt board-total"></span></div>' +
+          '<div class="board-range" data-scale="0,' + top + '"><div class="rl" data-low="0" data-high="0"></div></div>' +
           '<p class="board-note" aria-live="polite"></p><button type="button" class="linkbtn small board-reset" hidden>Back to the ' + p.name + ' picks</button></footer></article>';
       }).join('');
       /* No caption under the boards (home polish, Nov 2026): the footer says the figures are sample data */
@@ -115,7 +119,7 @@
         return '<div class="dlg-head"><div><p class="label">' + pkName(pk) + ' · ' + t.name + '</p><h2 id="mt-dlg-t">Choose the ' + t.name.toLowerCase() + '</h2></div>' +
             '<button class="icon-btn" type="button" data-close aria-label="Close">' + RI.icon('x') + '</button></div>' +
           '<div class="mt-dlg-body">' +
-            '<div class="mt-dlg-tot"><span class="small muted">' + pkName(pk) + ' total</span><span class="range-txt">' + RI.range(tt.low, tt.high) + '</span>' +
+            '<div class="mt-dlg-tot"><span class="small muted">' + pkName(pk) + ', these ' + nT + ' kitchen parts</span><span class="range-txt">' + RI.range(tt.low, tt.high) + '</span>' +
               (dl || dh ? '<span class="mt-dlg-delta' + (dh > 0 ? ' up' : ' down') + '">' + sgn(dl) + ' to ' + sgn(dh) + '</span>' : '') + '</div>' +
             '<ul class="mt-cards" role="listbox" aria-label="' + t.name + ' options">' + t.opts.map(function(o){
               var on = o.k === sel.k, own = o.k === t.def[pk];

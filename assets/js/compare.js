@@ -35,17 +35,20 @@
 
   /* Before and after mode (home page): a real before photo and a real after photo of the same room.
      Nothing is drawn on them, because the two photos do not line up. The parts under each card are the sample house's. */
+  /* Every part of the room is listed, so the room total is the whole room and matches the plan below (Sam, Dec 14: say what is complete) */
   var BA_CARDS = [   /* rooms only, no parts (user, Dec 14): Cabinets up close removed */
-    {key:'kitchen', eyebrow:'Kitchen', before:'ba/kitchen-before.jpg', after:'ba/kitchen-after.jpg', pos:'50% 50%',
-     altB:'A 1980 kitchen with wood cabinets, laminate counters and a white range', altA:'The same kitchen after a remodel: flat-panel cabinets, quartz counters and an apron-front sink',
-     anns:[{n:1, item:'k1'}, {n:2, item:'k2'}, {n:3, item:'k3'}, {n:4, item:'k4'}, {n:5, item:'k5'}]},
+    /* The oak kitchen of the report (user, Dec 15), in place of the 1980 kitchen. The after picture of every room follows
+       the chosen package (RI.AFTER_PHOTOS), as in the report; they are drawn, so each one says Illustration (Sam, Dec 14) */
+    {key:'kitchen', eyebrow:'Kitchen', before:'ba/demo/kitchen-before.jpg', after:'ba/demo/kitchen-standard.jpg', pos:'50% 50%',
+     altB:'A dated kitchen with oak cabinets, laminate counters, a black dishwasher and a white range', altA:'',
+     anns:[{n:1, item:'k1'}, {n:2, item:'k2'}, {n:3, item:'k3'}, {n:4, item:'k4'}, {n:5, item:'k5'}, {n:6, item:'k6'}, {n:7, item:'w1-kitchen'}]},
     {key:'living', eyebrow:'Living room', before:'ba/demo/living-before.jpg', after:'ba/demo/living-standard.jpg', pos:'50% 50%',
      altB:'A living room with textured white walls, dark wood trim, arches and an old ceiling light', altA:'The same living room after: smooth painted walls, white baseboards, a light wood-look floor and a new ceiling light',
-     anns:[{n:1, item:'l1'}, {n:2, item:'l2'}, {n:3, item:'w1-living'}, {n:4, item:'w3-living'}]},
+     anns:[{n:1, item:'l1'}, {n:2, item:'l2'}, {n:3, item:'w1-living'}, {n:4, item:'w3-living'}, {n:5, item:'w2-living'}]},
     /* Bedrooms in place of Bathroom (user, Dec 14) */
     {key:'bedrooms', eyebrow:'Bedrooms', before:'ba/demo/bedrooms-before.jpg', after:'ba/demo/bedrooms-standard.jpg', pos:'50% 50%',
      altB:'A bedroom with a worn wood floor, cream walls, dark trim and an old ceiling light', altA:'The same bedroom after: a light wood-look floor, fresh white walls and a new flush ceiling light',
-     anns:[{n:1, item:'b1'}, {n:2, item:'w1-bedrooms'}, {n:3, item:'w3-bedrooms'}]}
+     anns:[{n:1, item:'b1'}, {n:2, item:'w1-bedrooms'}, {n:3, item:'w3-bedrooms'}, {n:4, item:'b2'}, {n:5, item:'w2-bedrooms'}]}
   ];
 
   function item(id){ var f; RI.SAMPLE.rooms.forEach(function(r){ r.items.forEach(function(i){ if(i.id === id) f = i; }); }); return f; }
@@ -132,7 +135,7 @@
         return '<article class="cmp-card" data-card="' + c.key + '"' + (tabsHost ? ' id="cmp-card-' + c.key + '" role="tabpanel" aria-labelledby="cmp-tab-' + c.key + '"' + (i ? ' hidden' : '') : '') + '>' +
           '<figure class="cmp' + (ba ? ' cmp-ba' : '') + '" style="--pos:' + (ba ? 50 : 45) + '%">' +
             '<img class="cmp-img" src="' + src + '" alt="' + (ba ? c.altB : c.alt) + '" loading="lazy" style="object-position:' + c.pos + '">' +
-            (ba ? '<div class="cmp-after"><img class="cmp-img" src="' + RI.img(c.after) + '" alt="' + c.altA + '" loading="lazy" style="object-position:' + c.pos + '"></div>'
+            (ba ? '<div class="cmp-after"><img class="cmp-img" src="' + RI.img(c.after) + '" alt="' + c.altA + '" loading="lazy" style="object-position:' + c.pos + '"><span class="cmp-ill">Illustration<span class="cmp-ill-m">. The finished room will differ.</span></span></div>'
                 : '<div class="cmp-after" aria-hidden="true"><img class="cmp-img" src="' + src + '" alt="" loading="lazy" style="object-position:' + c.pos + '"><div class="cmp-anno">' + overlay(c) + '</div></div>') +
             (ba ? '<span class="cmp-tag cmp-tag-b">Before</span><span class="cmp-tag cmp-tag-a">After</span>' : '<span class="cmp-tag cmp-tag-b">Your photo</span><span class="cmp-tag cmp-tag-a">Your estimate</span>') +
             '<span class="cmp-line" aria-hidden="true"></span>' +
@@ -193,15 +196,25 @@
         host.querySelectorAll('.cmp-card').forEach(function(card, i){
           var c = LIST[i], t = cardTotal(c, pk), name = RI.PACKAGES.filter(function(p){ return p.key === pk; })[0].name;
           card.querySelector('.cmp-list').innerHTML = simple ? chips(c, pk) : rows(c, pk);
+          if(ba){ /* the picture that goes with the chosen package */
+            var set = (RI.AFTER_PHOTOS || {})[c.before], im = card.querySelector('.cmp-after .cmp-img'), src = RI.img(set && set[pk] || c.after);
+            if(im.getAttribute('src') !== src) im.src = src;
+            im.alt = 'The same ' + c.eyebrow.toLowerCase().replace(/s$/, '') + ' after the ' + name + ' work, an illustration';
+            card.querySelector('.cmp-tag-a').textContent = 'After, ' + name;
+          }
           if(simple){
             if(RI.initRanges) RI.initRanges(card.querySelector('.cmp-list'));
-            card.querySelector('.cmp-total').innerHTML = '<span class="cc-tl">Room total<span class="cc-pk">' + name + '</span></span><span class="range-txt cc-big">' + (t.high ? RI.range(t.low, t.high) : 'No cost') + '</span>' + (t.held ? '<span class="state state-partial">Partial</span>' : '');
+            card.querySelector('.cmp-total').innerHTML = '<span class="cc-tl">Room total<span class="cc-pk">' + name + '</span></span><span class="range-txt cc-big">' + (t.high ? RI.range(t.low, t.high) : 'No cost') + '</span>' +
+              (ba ? '<span class="cc-inc">' + RI.icon(t.held ? 'info' : 'check', 'i-sm') + '<span>' + (t.held ? t.held + ' of ' + c.anns.length + ' parts still to confirm, so ' + (t.held === 1 ? 'it is' : 'they are') + ' not in this price yet.' : 'All ' + c.anns.length + ' parts of this room are in this price. Products and labor included.') + '</span></span>'
+                  : t.held ? '<span class="state state-partial">Partial</span>' : '');
             return;
           }
           card.querySelector('.cmp-total').innerHTML = '<span class="small muted">This photo, ' + name + '</span><span class="range-txt">' + (t.high ? RI.range(t.low, t.high) : 'No cost') + '</span>' + (t.held ? '<span class="state state-partial">Partial</span>' : '');
         });
       }
       update();
+      /* The other packages' pictures load quietly once the page is ready, so a switch does not flash */
+      if(ba) window.addEventListener('load', function(){ setTimeout(function(){ LIST.forEach(function(c){ var set = (RI.AFTER_PHOTOS || {})[c.before]; if(set) ['E', 'P'].forEach(function(k){ new Image().src = RI.img(set[k]); }); }); }, 1500); });
       if(tabsHost){
         tabsHost.innerHTML = '<div class="cmp-rtabs" role="tablist" aria-label="Room">' + LIST.map(function(c, i){
           return '<button type="button" class="cmp-rtab" role="tab" id="cmp-tab-' + c.key + '" aria-controls="cmp-card-' + c.key + '" aria-selected="' + (i === 0) + '" tabindex="' + (i ? -1 : 0) + '"><img src="' + RI.img(ba ? c.before : c.img) + '" alt=""><span>' + (c.tab || c.eyebrow) + '</span></button>';

@@ -115,7 +115,7 @@
     }
     /* What this buys (Sam, meeting of Nov 2026): the room's range broken into the things it pays for, each with
        its product, the kind of work and its own range, biggest first. Kept parts fold away; held lines stay out of the sum. */
-    var end = h.end === 'hi' ? 'hi' : 'lo'; /* Low or High: the end of each line shown, with its own product */
+    var end = h.end === 'hi' ? 'hi' : 'lo'; /* Low or High: which price of each line is shown; the product is the same at both ends (Sam, Dec 14) */
     /* ---------- Store links (?v=3, affiliate commerce brief, Dec 12): where to buy the product a line already has.
        Only where a product is chosen; a store price is for the product alone and never changes the estimate ---------- */
     var SL = !!(RI.v3 && RI.storeOffers);
@@ -131,9 +131,9 @@
       var sp = so.specs || {}, nd = so.need, fit = nd ? nd.list.map(function(n){ return sp[n[0]]; }).filter(Boolean).join(', ') : '';
       return '<div class="sw-buy" aria-label="Where to buy this product"><p class="sw-buy-h"><b>Where to buy this product</b>' + (nd ? '<span class="sl-fit">' + RI.icon('check', 'i-sm') + 'Fits this job' + (fit ? ': ' + RI.esc(fit) : '') + '</span>' : '') + '</p>' +
         (so.specs ? '<p class="sw-specs">' + Object.keys(sp).filter(function(k){ return k !== 'model'; }).map(function(k){ return '<span>' + RI.esc(sp[k]) + '</span>'; }).join('') + '</p>' : '') +
-        '<div class="sw-buy-r">' + so.offers.map(function(o){
+        '<div class="sw-buy-r">' + so.offers.slice().sort(function(a, b){ return (a.out ? 2e9 : a.price == null ? 1e9 : a.price) - (b.out ? 2e9 : b.price == null ? 1e9 : b.price); }).map(function(o){
           if(o.out) return '<span class="sw-store out">' + slMark(o.store) + '<span><b>' + RI.esc(o.store.name) + '</b><small>Out of stock</small></span></span>';
-          return slA(o, camp, slMark(o.store) + '<span><b>Buy at ' + RI.esc(o.store.name) + '</b><small>' + (o.price != null ? RI.money(o.price) + ' · ' + o.ageText + ' · In stock' : RI.storeApiOnly(o.store) ? 'See the price on ' + RI.esc(o.store.name) : 'Price not shown: ' + o.ageText) + '</small></span>' + EXT, 'sw-store'); }).join('') + '</div>' +
+          return slA(o, camp, slMark(o.store) + '<span><b>Buy at ' + RI.esc(o.store.name) + '</b><small>' + (o.price != null ? RI.unitPrice(o.price) + ' · ' + o.ageText + ' · In stock' : RI.storeApiOnly(o.store) ? 'See the price on ' + RI.esc(o.store.name) : 'Price not shown: ' + o.ageText) + '</small></span>' + EXT, 'sw-store'); }).join('') + '</div>' +
         '<p class="sw-note">The store price is for the product alone. Your estimate above includes the work.</p>' +
         '<p class="sw-note">' + STO + 'You buy from the store. Checkout, shipping, returns and warranty are with the store, not RI.</p>' +
         '<p class="sw-disc">' + RI.icon('info', 'i-sm') + '<span>' + slDisc(so) + '</span></p></div>';
@@ -152,12 +152,6 @@
       dl.querySelector('#sl-go').addEventListener('click', function(){ try { sessionStorage.setItem('ri.store.leave', '1'); } catch(err){} dl.close(); });
     }
     if(SL) view.addEventListener('click', slClick);
-    function cardBuy(name, it){
-      var so = slOffers(name, it); if(!so.offers.length) return '';
-      return '<div class="pc-buy">' + so.offers.map(function(o){
-        if(o.out) return '<span class="pc-out">' + slMark(o.store, 1) + RI.esc(o.store.name) + ' · Out of stock</span>';
-        return slA(o, 'ri-pres-products', slMark(o.store, 1) + '<span>' + RI.esc(o.store.name) + (o.price != null ? ' · ' + RI.money(o.price) : '') + '<small>' + (o.price != null ? o.ageText : RI.storeApiOnly(o.store) ? 'see the price there' : 'price not shown') + '</small></span>' + EXT, ''); }).join('') + '</div>';
-    }
     function buyLine(it){
       var so = RI.swapOptions(it, h.pk);
       var pe = SL ? RI.productEnd(it, h.pk, end) : null, bo = pe ? slOffers(pe.name, it).offers.filter(function(o){ return !o.out; }) : [];
@@ -171,13 +165,13 @@
        of the same kind, each with this room's installed price at the end on show and the difference from now. Nothing
        changes until Use this product. The line keeps its work; only the product's cost changes */
     function itemById(id){ var f = null; est.rooms.forEach(function(r){ r.items.forEach(function(it){ if(it.id === id) f = it; }); }); return f; }
-    function curKey(it){ var k = RI.pickOf(it, h.pk); return k ? k.pk + '|' + k.end : h.pk + '|' + end; }
-    function priceWith(it, p){ var a = it.pk[h.pk], base = end === 'hi' ? a[2] : a[1], own = RI.productEndRaw(it, h.pk, end), v = Math.round(base - (own ? Math.min(own.total, base) : 0) + p.total); return {v:v, d:v - RI.lineVals(it, h.pk)[end === 'hi' ? 1 : 0]}; }
+    function curKey(it){ var k = RI.pickOf(it, h.pk); return k ? k.pk + '|' + k.end : h.pk + '|lo'; }
+    function priceWith(it, p){ var a = it.pk[h.pk], base = end === 'hi' ? a[2] : a[1], own = RI.productEndRaw(it, h.pk, 'lo'), v = Math.round(base - (own ? Math.min(own.total, base) : 0) + p.total); return {v:v, d:v - RI.lineVals(it, h.pk)[end === 'hi' ? 1 : 0]}; }
     function swapPanel(it){
       var so = RI.swapOptions(it, h.pk), cur = curKey(it), room = est.rooms.filter(function(r){ return r.items.indexOf(it) > -1; })[0];
       var per = function(p){ return '$' + (p.price % 1 ? p.price.toFixed(2) : p.price.toLocaleString('en-US')) + ' ' + (p.per === 'each' ? 'each' : 'per ' + p.per) + (p.qty > 1 ? (p.per === 'each' ? ' × ' + p.qty : ' · ' + p.qty.toLocaleString('en-US') + ' ' + p.per) : ''); };
       var diff = function(d){ return d === 0 ? '<span class="sw-d same">Same price</span>' : '<span class="sw-d ' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '+' : '−') + RI.money(Math.abs(d)) + '</span>'; };
-      var tag = function(p){ return p.pk !== h.pk ? '<span class="sw-tag other">From ' + PN[p.pk] + '</span>' : p.key === h.pk + '|' + end ? '<span class="sw-tag def">In your plan</span>' : '<span class="sw-tag">' + PN[p.pk] + '</span>'; };
+      var tag = function(p){ return p.pk !== h.pk ? '<span class="sw-tag other">From ' + PN[p.pk] + '</span>' : p.key === h.pk + '|lo' ? '<span class="sw-tag def">In your plan</span>' : '<span class="sw-tag">' + PN[p.pk] + '</span>'; };
       var opt = function(p){ var w = priceWith(it, p), on = p.key === cur;
         return '<label class="sw-o"><input type="radio" name="sw-p" value="' + p.key + '"' + (on ? ' checked' : '') + '><span class="sw-th">' + (p.img ? '<img src="' + p.img + '" alt="" decoding="async">' : RI.icon('camera', 'i-lg')) + '</span>' +
           '<span class="sw-tx"><b>' + RI.esc(p.name) + '</b><span>' + per(p) + '</span>' + tag(p) + (SL && !on && slOffers(p.name, it).offers.length ? '<span class="sw-sold">' + BAG + 'Sold at ' + slOffers(p.name, it).offers.length + (slOffers(p.name, it).offers.length === 1 ? ' store' : ' stores') + '</span>' : '') + '</span><span class="sw-pr"><b>' + RI.money(w.v) + '</b>' + (on ? '<span class="sw-d now">Now</span>' : diff(w.d)) + '</span></label>' + (on ? buyBlock(p.name, it) : ''); };
@@ -204,7 +198,7 @@
     /* key 'pk|end', or null for the plan's own product */
     function applyPick(id, key){
       var it = itemById(id); if(!it) return; var mp = h.picks[h.pk] = h.picks[h.pk] || {}, ix = end === 'hi' ? 1 : 0, before = RI.lineVals(it, h.pk)[ix];
-      if(!key || key === h.pk + '|' + end) delete mp[id]; else { var kk = key.split('|'); mp[id] = {pk:kk[0], end:kk[1]}; }
+      if(!key || key === h.pk + '|lo') delete mp[id]; else { var kk = key.split('|'); mp[id] = {pk:kk[0], end:kk[1]}; }
       if(!Object.keys(mp).length) delete h.picks[h.pk];
       save(); totals(true); drawCard('fade'); refreshRooms();
       var p = RI.productEnd(it, h.pk, end), dd = RI.lineVals(it, h.pk)[ix] - before;
@@ -367,19 +361,55 @@
       pv.innerHTML = '<p class="small muted tab-intro">The roof, heating and cooling, water heater and electrical panel are never scored and never part of a package total. Education only; have each one inspected. <span class="state state-sample">Sample guidance</span></p><div class="mech">' + est.mechanicals.map(RI.mechCard).join('') + '</div>';
     }
     function productImg(it){ var m = RI.PRODUCT_IMG[it.id]; return m && m[h.pk] ? RI.img(m[h.pk]) : null; }
-    /* Products: a clean card per item, so the user sees what the money buys (guide p59) */
+    /* Products (Sam, Dec 14 video: link to the actual products): one card per product, not per room. The card shows the
+       product's own price, how much the house needs and where it goes, then one button to the store with the lowest
+       price. No installed price here: that is on Rooms. Uses the same product as Rooms (RI.productEnd). */
+    var prodRoom = 'all';
+    function prodList(){
+      var by = {}, out = [];
+      est.rooms.forEach(function(r){ r.items.forEach(function(it){
+        if(RI.isHeld(it) || h.off[it.id]) return; var a = it.pk[h.pk], p = a && a[1] != null ? RI.productEnd(it, h.pk, 'lo') : null; if(!p) return;
+        var k = p.name + '|' + p.per, g = by[k];
+        if(!g){ g = by[k] = {p:p, it:it, qty:0, rooms:[], at:{}, pick:false, img:p.img || null}; out.push(g); }
+        g.qty += p.qty; g.at[r.key] = (g.at[r.key] || 0) + p.qty; if(g.rooms.indexOf(r) < 0) g.rooms.push(r); if(RI.pickOf(it, h.pk)) g.pick = true;
+      }); });
+      /* the photo: the product's own, else the closest one in the library for the same item (most words in common, then the
+         same package), else the sample photo of the line */
+      var words = function(n){ return n.toLowerCase().split(/[^a-z0-9]+/).filter(function(w){ return w.length > 2; }); }, libs = RI.libraryProducts().filter(function(x){ return x.img; });
+      out.forEach(function(g){
+        var w = words(g.p.name), best = null, top = 0;
+        libs.forEach(function(x){ if(x.item !== (RI.ITEM_LIBRARY[g.it.id] || RI.ITEM_LIBRARY[g.it.id.split('-')[0]])) return; var n = words(x.name).filter(function(y){ return w.indexOf(y) > -1; }).length, v = x.name === g.p.name ? 99 : n ? n + (x.tier === h.pk ? .5 : 0) : g.img || productImg(g.it) ? 0 : x.tier === h.pk ? .2 : .1; if(v > top){ top = v; best = x; } });
+        if(best && /oak/i.test(g.p.name) && !/oak/i.test(best.name)) best = null;   /* never another wood's colour */
+        g.img = best ? RI.img(best.img) : g.img || productImg(g.it);
+      });
+      return out;
+    }
+    /* The card reads at a glance (user, Dec 15): the plain name of the part, the product, how much you need, then the
+       stores. The price sits on the store's own button (user, Dec 15): one store, one button with its logo and price, no
+       name (the logo says it; screen readers still hear it); more stores, one button each, one below the other, cheapest first. Every photo and every card has the
+       same height, and every button the same size (user, Dec 15); a card with one store keeps its button at the bottom. Rooms are in the buttons above. */
+    function plainName(g){ return g.it.id === 'k1' && /\b(pull|knob)\b/i.test(g.p.name) ? 'Cabinet pulls' : RI.RoomCard.partName(g.it); }
+    function prodCard(g){
+      var so = slOffers(g.p.name, g.it), one = {}, live = so.offers.filter(function(o){ return !o.out; }).sort(function(a, b){ return (a.price == null ? 1e9 : a.price) - (b.price == null ? 1e9 : b.price); })
+        .filter(function(o){ if(one[o.store.id]) return false; return one[o.store.id] = true; });   /* each store once, at its lowest price */
+      var q = prodRoom === 'all' ? g.qty : g.at[prodRoom], each = g.p.per === 'each', unit = each ? '' : ' <small>/ ' + g.p.per + '</small>';
+      var need = q.toLocaleString('en-US') + (each ? '' : ' ' + g.p.per + (g.p.per === 'gallon' && q !== 1 ? 's' : ''));
+      var btn = function(o){ return slA(o, 'ri-pres-products', slMark(o.store, 1) + '<span class="pd-pr"><span class="sr">Buy ' + RI.esc(g.p.name) + ' at ' + RI.esc(o.store.name) + ', </span><b>' + (o.price != null ? RI.unitPrice(o.price) + unit : 'See price') + '</b></span>' + EXT + '<span class="sr">, opens in a new tab</span>', 'pd-buy'); };
+      return '<article class="pd"><div class="pd-img">' + (g.img ? '<img src="' + g.img + '" alt="" loading="lazy">' : RI.icon('camera', 'i-lg')) + (g.pick ? '<span class="pd-pick">Your pick</span>' : '') + '</div>' +
+        '<div class="pd-b"><h3>' + RI.esc(plainName(g)) + '</h3><p class="pd-k" title="' + RI.esc(g.p.name) + '">' + RI.esc(g.p.name).replace(/(\w)-(\w)/g, '$1‑$2') + '</p>' +
+          '<p class="pd-n">You need <b>' + need + '</b></p>' + (live.length ? '' : '<p class="pd-n"><b>' + RI.unitPrice(g.p.price) + '</b> ' + (each ? 'each' : 'per ' + g.p.per) + '</p>') + '</div>' +
+        (live.length ? '<div class="pd-f">' + live.map(btn).join('') + '</div>' : SL && so.offers.length ? '<div class="pd-f"><span class="pd-buy out">Out of stock</span></div>' : '') + '</article>';
+    }
     function viewProducts(){
-      var cards = [];
-      est.rooms.forEach(function(r){ r.items.forEach(function(it){ if(RI.isHeld(it)) return; var a = it.pk[h.pk]; if(!a || !a[3]) return; cards.push([r, it, a]); }); });
-      var tier = RI.PACKAGES.filter(function(x){ return x.key === h.pk; })[0].name;
-      var anyBuy = SL && cards.some(function(c){ return slOffers(RI.pickOf(c[1], h.pk) ? RI.productEnd(c[1], h.pk, 'lo').name : c[2][3], c[1]).offers.length; }), sd = SL ? RI.storeData() : null;
-      pv.innerHTML = '<p class="small muted tab-intro">The products in the ' + tier + ' goal. In the product each one comes from Sam\'s product library, with its own photo. <span class="state state-sample">Representative photos</span></p>' +
-        (anyBuy ? '<p class="pc-disc">' + BAG + '<span><b>Some products have store links.</b> Store prices are for the product alone; your estimate includes the work. You buy from the store: checkout, shipping, returns and warranty are with the store, not RI. ' + RI.esc(sd.disc.text) + ' ' + sd.stores.filter(function(x){ return x.on && x.words; }).map(function(x){ return RI.esc(x.words); }).join(' ') + '</span></p>' : '') +
-        '<div class="prods">' + cards.map(function(c){
-        var img = productImg(c[1]), off = !!h.off[c[1].id];
-        return '<article class="prod-card' + (off ? ' off' : '') + '"><div class="pc-img">' + (img ? '<img src="' + img + '" alt="" loading="lazy">' : '<span class="pc-ph">' + RI.icon('dot','i-lg') + '<span>' + RI.esc(c[1].trade) + '</span></span>') + '<span class="pc-tier">' + tier + '</span></div>' +
-          '<div class="pc-b"><b>' + RI.esc(RI.pickOf(c[1], h.pk) ? RI.productEnd(c[1], h.pk, 'lo').name : c[2][3]) + '</b><span class="xsmall muted">' + c[0].name + ' · ' + RI.esc(c[1].name) + (RI.pickOf(c[1], h.pk) ? ' · your pick' : '') + '</span><span class="range-txt small">' + RI.range(RI.lineVals(c[1], h.pk)[0], RI.lineVals(c[1], h.pk)[1]) + '</span>' + (off ? '<span class="state state-partial">Turned off</span>' : '') + cardBuy(RI.pickOf(c[1], h.pk) ? RI.productEnd(c[1], h.pk, 'lo').name : c[2][3], c[1]) + '</div></article>';
-      }).join('') + '</div>';
+      var all = prodList(), sd = SL ? RI.storeData() : null, rooms = est.rooms.filter(function(r){ return all.some(function(g){ return g.at[r.key]; }); });
+      if(prodRoom !== 'all' && !rooms.some(function(r){ return r.key === prodRoom; })) prodRoom = 'all';
+      var list = prodRoom === 'all' ? all : all.filter(function(g){ return g.at[prodRoom]; }), age = -1;
+      if(SL) all.forEach(function(g){ slOffers(g.p.name, g.it).offers.forEach(function(o){ if(o.price != null) age = Math.max(age, o.age); }); });
+      var words = sd ? sd.stores.filter(function(x){ return x.on && x.words; }).map(function(x){ return RI.esc(x.words); }).join(' ') : '';
+      pv.innerHTML = '<p class="small muted tab-intro">Product prices only, without labor. <span class="state state-sample">Representative photos</span></p>' +
+        '<div class="rc-picker pd-rooms" role="group" aria-label="Show products for">' + [{key:'all', name:'All rooms'}].concat(rooms).map(function(r){ return '<button type="button" class="rc-chip" data-pd-room="' + r.key + '" aria-pressed="' + (r.key === prodRoom) + '">' + RI.esc(r.name) + '</button>'; }).join('') + '</div>' +
+        (age >= 0 ? '<details class="pd-disc"><summary><span>We may earn a commission if you buy.' + (words ? ' ' + words : '') + '</span> <u>About store links</u></summary><p>' + RI.esc(sd.disc.text) + ' You buy from the store, so checkout, shipping, returns and warranty are with them. Store prices were checked ' + (age <= 0 ? 'today' : age === 1 ? 'since yesterday' : 'in the last ' + age + ' days') + '.</p></details>' : '') +
+        (list.length ? '<div class="pds">' + list.map(prodCard).join('') + '</div>' : '<p class="muted">No products to show. Items you turned off are left out.</p>');
     }
     /* Potential extra costs: conditional work and hidden-condition risks, apart from the base total */
     function viewExtras(){
@@ -459,6 +489,7 @@
       var sw = e.target.closest('[data-swap]'); if(sw){ var sit = itemById(sw.getAttribute('data-swap')); if(sit) swapPanel(sit); return; }
       var up = e.target.closest('[data-unpick]'); if(up){ applyPick(up.getAttribute('data-unpick'), null); return; }
       var pick = e.target.closest('[data-pick]'); if(pick){ if(pick.getAttribute('data-pick') !== selRoom){ selRoom = pick.getAttribute('data-pick'); drawCard('room'); } return; }
+      var pr = e.target.closest('[data-pd-room]'); if(pr){ prodRoom = pr.getAttribute('data-pd-room'); viewProducts(); RI.fillIcons(pv); var nb = pv.querySelector('[data-pd-room="' + prodRoom + '"]'); if(nb){ nb.focus({preventScroll:true}); nb.scrollIntoView({block:'nearest', inline:'nearest'}); } return; }
       var en = e.target.closest('[data-end]'); if(en){ if(en.getAttribute('data-end') !== end){ end = en.getAttribute('data-end'); h.end = end; save(); drawEnd(); } }
     });
     /* The strip of a room's photos: the arrow keys move along it and show the photo */
@@ -497,10 +528,10 @@
     /* PDF through the browser's print dialog: every room, one after another, with what each one buys.
        The screen goes back to the one-room view once the dialog closes. */
     /* The PDF report (user, Nov 2026; INT70-A01): the house, the three package budgets, the chosen package by trade,
-       every room's products with material and labor, what is not confirmed, what is not included and the house
+       every room's products with one installed price each (product and labor together), what is not confirmed, what is not included and the house
        systems as advice. Same numbers as the screen; never a price source or a price date. */
     function reportHtml(){
-      var R = RI.RoomCard, E = R.split ? end : 'lo', pkd = RI.PACKAGES.filter(function(p){ return p.key === h.pk; })[0], held = A.heldCount(est), nh = held.u + held.m;
+      var R = RI.RoomCard, E = end, pkd = RI.PACKAGES.filter(function(p){ return p.key === h.pk; })[0], held = A.heldCount(est), nh = held.u + held.m;
       var rg = function(lo, hi){ return RI.money(lo) + ' to ' + RI.money(hi); }, esc = RI.esc;
       var facts = (est.facts && est.facts.length ? est.facts.filter(function(f){ return f[0] !== 'Photos'; }).map(function(f){ return f[0] + ' ' + f[1]; }) : [h.facts && h.facts.year ? 'Built ' + h.facts.year : '', h.facts && h.facts.sqft ? (+h.facts.sqft).toLocaleString('en-US') + ' sq ft' : '', h.facts && h.facts.beds ? h.facts.beds + ' bed' : '', h.facts && h.facts.baths ? h.facts.baths + (h.facts.halfBaths ? '.5' : '') + ' bath' : '']).filter(Boolean).join(' · ');
       var by = {}; est.rooms.forEach(function(r){ r.items.forEach(function(it){ var a = it.pk[h.pk]; if(RI.isHeld(it) || !a || a[1] == null || h.off[it.id]) return; var g = RI.tradeOf(it), lv = RI.lineVals(it, h.pk); by[g] = by[g] || [0, 0]; by[g][0] += lv[0]; by[g][1] += lv[1]; }); });
@@ -510,13 +541,12 @@
       var rooms = est.rooms.map(function(r){
         var lines = r.items.filter(function(it){ return RI.isHeld(it) || (it.pk[h.pk] && it.pk[h.pk][1] != null); }); if(!lines.length) return '';
         var rt = RI.totals(h.pk, h.off, r.key);
-        return '<section class="rpt-room"><h3><span>' + esc(r.name) + '</span><span>' + (rt.high ? rg(rt.low, rt.high) : 'Not priced yet') + '</span></h3><table><thead><tr><th>Part</th><th>Product</th><th>Quantity</th><th class="n">Material</th><th class="n">Labor</th><th class="n">Total</th></tr></thead><tbody>' +
+        return '<section class="rpt-room"><h3><span>' + esc(r.name) + '</span><span>' + (rt.high ? rg(rt.low, rt.high) : 'Not priced yet') + '</span></h3><table><thead><tr><th>Part</th><th>Product</th><th>Quantity</th><th class="n">Installed</th></tr></thead><tbody>' +
           lines.map(function(it){
             var part = esc((RI.ITEM_PART && RI.ITEM_PART[it.id]) || it.name);
-            if(RI.isHeld(it)) return '<tr class="held"><td>' + part + '</td><td colspan="5">Not priced yet' + (it.fix ? ': ' + esc(it.fix).toLowerCase() + ' would settle it' : '') + '</td></tr>';
-            var s = R.split(it, h.pk, E), off = !!h.off[it.id];
-            return '<tr' + (off ? ' class="off"' : '') + '><td>' + part + (off ? '<small>Turned off</small>' : '') + '</td><td>' + (s.product ? esc(s.product) : '<span class="rpt-ns">No product chosen yet</span><small>' + esc(it.pk[h.pk][0]) + '</small>') + '</td><td>' + s.qty + '</td>' +
-              (s.material != null ? '<td class="n">' + RI.money(s.material) + '</td><td class="n">' + RI.money(s.labor) + '</td>' : '<td colspan="2" class="n rpt-ns">Not split yet</td>') + '<td class="n">' + RI.money(s.val) + '</td></tr>';
+            if(RI.isHeld(it)) return '<tr class="held"><td>' + part + '</td><td colspan="3">Not priced yet' + (it.fix ? ': ' + esc(it.fix).toLowerCase() + ' would settle it' : '') + '</td></tr>';
+            var s = R.line(it, h.pk, E), off = !!h.off[it.id];
+            return '<tr' + (off ? ' class="off"' : '') + '><td>' + part + (off ? '<small>Turned off</small>' : '') + '</td><td>' + (s.product ? esc(s.product) + (s.work ? '<small>' + esc(s.work) + '</small>' : '') : '<span class="rpt-ns">No product chosen yet</span><small>' + esc(it.pk[h.pk][0]) + '</small>') + '</td><td>' + s.qty + '</td><td class="n">' + RI.money(s.val) + '</td></tr>';
           }).join('') + '</tbody></table></section>';
       }).join('');
       return '<div class="rpt-head"><div><p class="rpt-k">Renovation estimate</p><h1>' + esc(A.addr(h)) + '</h1><p>' + esc(A.place(h)) + (facts ? ' · ' + esc(facts) : '') + '</p></div>' +
@@ -526,7 +556,7 @@
           '</tbody></table><p class="rpt-note">Contingency is not included. Keep some money aside for what is found once work starts. Items you turned off are left out of every budget.</p>' +
         '<h2>' + pkd.name + ', by trade</h2><table><thead><tr><th>Trade</th><th class="n">Low to High</th></tr></thead><tbody>' + tr.map(function(k){ return '<tr><td>' + esc(k) + '</td><td class="n">' + rg(by[k][0], by[k][1]) + '</td></tr>'; }).join('') +
           '<tr class="tot"><td>Total, ' + pkd.name + '</td><td class="n">' + rg(t.low, t.high) + '</td></tr></tbody></table>' +
-        '<h2>' + pkd.name + ', room by room</h2><p class="rpt-note">Products and amounts at the ' + (E === 'hi' ? 'high' : 'low') + ' end of each range. Material is the product times its quantity; labor is the work on that line.</p>' + rooms +
+        '<h2>' + pkd.name + ', room by room</h2><p class="rpt-note">Installed prices at the ' + (E === 'hi' ? 'high' : 'low') + ' end of each range, product and labor together. The products are the same at both ends.</p>' + rooms +
         (unk.length ? '<h2>Not confirmed, left out of the budget</h2><ul>' + unk.join('') + '</ul>' : '') +
         '<h2>Not included</h2><ul>' + RI.NOT_INCLUDED.filter(function(x){ return x !== 'Items you turned off'; }).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '<li>Items you turned off' + (offs.length ? ': ' + esc(offs.join('; ')) : ' (none)') + '</li></ul>' +
         '<h2>House systems, advice only</h2><ul>' + est.mechanicals.map(function(m){ return '<li><b>' + esc(m.name) + '.</b> ' + esc(m.life || '') + '. Have it inspected.</li>'; }).join('') + '</ul>' +
