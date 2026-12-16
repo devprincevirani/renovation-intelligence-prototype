@@ -62,7 +62,7 @@
     var cov = A.cover(h), day = new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
     var cover = '<section class="rp-cover">' + (cov ? '<div class="rp-ph"><img src="' + cov + '" alt=""></div>' : '') +
       '<div class="rp-cb"><p class="rp-brand">' + esc(RI.logoName()) + '</p><h1>' + esc(A.addr(h)) + '</h1><p class="rp-pl">' + esc(A.place(h)) + (facts.length ? '<br>' + esc(facts.join(', ')) : '') + '</p>' +
-        '<div class="rp-ct"><div><small>' + pkd.name + ' renovation</small><strong>' + rg(t.low, t.high) + '</strong><span>' + esc(pkd.goal) + (nh ? '. ' + nh + ' part' + (nh === 1 ? ' is' : 's are') + ' not priced yet' : '') + '.</span></div><p>' + (h.client && h.client !== 'Sample house' ? 'Prepared for ' + esc(h.client) + '<br>' : '') + day + '</p></div></div></section>';
+        '<div class="rp-ct"><div><small>' + pkd.name + ' renovation</small><strong>' + rg(t.low, t.high) + '</strong><span>' + esc(pkd.goal) + (nh ? '. ' + nh + ' part' + (nh === 1 ? ' is' : 's are') + ' not confirmed yet' : '') + '.</span></div><p>' + (h.client && h.client !== 'Sample house' ? 'Prepared for ' + esc(h.client) + '<br>' : '') + day + '</p></div></div></section>';
 
     var sum = '<section class="rp-page"><header class="rp-h"><h2>Three ways to renovate this house</h2><p>Each package sets a different goal for the same house. This report shows ' + pkd.name + ' room by room.</p></header>' +
       '<div class="rp-pks">' + RI.PACKAGES.map(function(p){ var x = RI.totals(p.key, h.off); return '<div class="rp-pk' + (p.key === pk ? ' on' : '') + '"><h3>' + p.name + '</h3><p class="rp-g">' + esc(p.goal) + '</p><p>' + DESC[p.key] + '</p><b>' + rg(x.low, x.high) + '</b></div>'; }).join('') + '</div>' +
@@ -72,12 +72,12 @@
     var pages = est.rooms.map(function(r){
       var its = r.items.filter(priced), hold = r.items.filter(RI.isHeld), off = r.items.filter(function(it){ return h.off[it.id]; }); if(!its.length) return '';
       var x = RI.totals(pk, h.off, r.key), ph = o.photos(r.key)[0], src = ph && ph.src, af = src && o.after(src), pic = af && af[pk] ? RI.img(af[pk]) : null;
-      var fig = src ? '<div class="rp-ba' + (!pic ? ' one' : its.length + hold.length < 4 ? ' stack' : '') + '"><figure><img src="' + src + '" alt=""><figcaption>Your photo</figcaption></figure>' + (pic ? '<figure><img src="' + pic + '" alt=""><figcaption>After, ' + pkd.name + '<em>Illustration. The finished room will differ.</em></figcaption></figure>' : '') + '</div>' : '';
+      var fig = src ? '<div class="rp-ba' + (!pic ? ' one' : its.length + hold.length < 4 ? ' stack' : '') + '"><figure><img src="' + src + '" alt=""><figcaption>Your photo</figcaption></figure>' + (pic ? '<figure><img src="' + pic + '" alt=""><figcaption>After, ' + pkd.name + (RI.illusNotes ? '<em>Illustration. The finished room will differ.</em>' : '') + '</figcaption></figure>' : '') + '</div>' : '';
       return '<section class="rp-page rp-room"><header class="rp-rh"><div><h2>' + esc(r.name) + '</h2><p>What changes: ' + esc(list(its.map(function(it){ return low(part(it)); }))) + '.</p></div><b>' + rg(x.low, x.high) + '</b></header>' + fig +
         '<div class="rp-jobs">' + its.map(function(it){
           var a = it.pk[pk], s = RI.RoomCard.line(it, pk, 'lo'), v = RI.lineVals(it, pk), im = o.photo(s.product, it);
           return '<article class="rp-job">' + (im && s.product ? '<img src="' + im + '" alt="">' : '<span class="rp-no">' + (RI.RoomCard.kind(a[0]) === 'Paint' ? ROLLER : RI.icon('hammer')) + '</span>') + '<div><h3>' + esc(part(it)) + '</h3><p>' + esc(say(part(it), a[0])) + '</p>' + (s.product ? '<small>' + esc(s.product) + (s.qty ? ', ' + s.qty : '') + '</small>' : '') + '</div><b>' + rg(v[0], v[1]) + '</b></article>'; }).join('') +
-          hold.map(function(it){ return '<p class="rp-hold"><b>' + esc(part(it)) + ': not priced yet.</b> ' + esc(String(it.fix || '').replace(/, in feet$/, '')) + ' would settle it.</p>'; }).join('') +
+          hold.map(function(it){ return '<p class="rp-hold"><b>' + esc(part(it)) + ': not confirmed yet.</b> ' + esc(String(it.fix || '').replace(/, in feet$/, '')) + ' would settle it.</p>'; }).join('') +
           (off.length ? '<p class="rp-hold"><b>Turned off by you:</b> ' + esc(list(off.map(function(it){ return low(part(it)); }))) + '.</p>' : '') + '</div></section>'; }).join('');
 
     /* The last page in pictures, not lists (user, Dec 15): what finishes the price, what can come up, how old the house
@@ -95,7 +95,7 @@
       '<h3>Surprises that can add cost</h3><ul class="rp-tiles">' + RI.EXTRAS.map(function(e){ var x = SHORT.filter(function(z){ return z[0].test(e.t); })[0]; return tile(x ? x[1] : 'eye', x ? x[2] : e.t); }).join('') + '</ul>' +
       '<h3>Have these inspected <small>Not in this price</small><span class="rp-key"><em></em>This house<s></s>Usual life</span></h3><ul class="rp-sys">' + sys.join('') + '</ul>' +
       '<h3>Also not in this price</h3><ul class="rp-tiles out">' + RI.NOT_INCLUDED.map(function(e){ var x = OUT.filter(function(z){ return z[0].test(e); })[0]; return x ? tile(x[1], x[2]) : ''; }).join('') + '</ul>' +
-      '<p class="rp-foot">An estimate for planning, not a contractor\'s bid. After pictures and product photos are illustrations. Sample products and prices until Sam\'s product list arrives.</p></section>';
+      '<p class="rp-foot">An estimate for planning, not a contractor\'s bid.' + (RI.illusNotes ? ' After pictures are illustrations.' : '') + ' Sample products and prices until Sam\'s product list arrives.</p></section>';
     return cover + sum + pages + last;
   }
   RI.PdfReport = {html:html};

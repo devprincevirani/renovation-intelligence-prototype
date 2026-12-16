@@ -1,7 +1,7 @@
 /* Two parts of the $50 report (business model v1.0, section 2A), shared by the app's presentation and the public
    sample report:
    - RI.Report.where(est, pk): "Where to start", line 42 "renovation priorities and improvement recommendations".
-     Three steps (fix first, most for the money, can wait) as picture cards with a short reason, priced at the goal
+     Three steps (fix first, high-impact improvements, can wait), each with its rule; each job a drawn icon, what the photos show and its reason, priced at the goal
      pk the viewer picked, from RI.PRIORITIES (data.js). Lines this house does not have, or that are not priced yet,
      are skipped; a part the goal keeps as it is shows "Keep, no cost" and adds nothing.
    - RI.Report.ba(roomKey): a before and after pair under a room, line 44 "where supported". Only rooms with a pair
@@ -31,18 +31,27 @@
     var shown = steps.reduce(function(s, x){ return s + x.rows.filter(function(y){ return !y.keep; }).length; }, 0);
     var foot = all > shown ? '<p class="wh-foot">' + (shown === 1 ? 'This is the 1 job' : 'These are the ' + shown + ' jobs') + ' to start with.' +
       '<button type="button" class="linkbtn wh-all" data-wh-rooms>See all ' + all + ' jobs, room by room' + RI.icon('arrow', 'i-sm') + '</button></p>' : '';
-    return '<div class="wh-box"><p class="wh-hint">' + RI.icon('info', 'i-sm') + 'Point at a row, or tap it, to see the work and why.</p><div class="wh">' + steps.map(function(s, i){
+    /* one simple drawing per kind of job, in the theme's colours, in place of photos (user, Dec 16) */
+    var WIC = {trim:'<path d="M2.5 11.5L12 4l9.5 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+      light:'<path d="M12 3v4"/><path d="M5.5 14a6.5 6.5 0 0113 0z"/><path d="M10 17.5a2 2 0 004 0"/><path d="M4 9l1.5 1M20 9l-1.5 1"/>',
+      cabinet:'<path d="M4 4h16v16H4z"/><path d="M12 4v16M4 12h16"/><path d="M10 8h0M14 8h0M10 16h0M14 16h0" stroke-width="2.4"/>',
+      floor:'<path d="M3 5h18v14H3z"/><path d="M3 9.7h18M3 14.3h18M10 5v4.7M16 9.7v4.6M7 14.3V19M14 14.3V19"/>',
+      paint:'<path d="M4 4h12v5H4z"/><path d="M16 6.5h3V12h-8v3"/><path d="M10 15h2v6h-2z"/>',
+      toilet:'<path d="M6 3h6v6H6z"/><path d="M4 9h15c0 4-3 6.5-7 6.5H9c-3 0-5-2.5-5-6.5z"/><path d="M8.5 15.5L7.5 21h8l-1-5.5"/>',
+      faucet:'<path d="M6 4.5h7M9.5 4.5v4"/><path d="M3.5 8.5h11a4.5 4.5 0 014.5 4.5v1.5h-3.5V13a1 1 0 00-1-1h-11z"/><path d="M17.3 17.5l-.8 1.6a1 1 0 001.6 0z"/>'};
+    return '<div class="wh-box wh-x"><div class="wh">' + steps.map(function(s, i){
       var n = s.rows.length;
       /* the header (user, Nov 30: "fix this header"): number, title and count on one line, the total under them;
          the same two lines in every step, so the items start level across the three columns */
       return '<section class="wh-col wh-' + s.g.k + '" aria-label="Step ' + (i + 1) + ', ' + RI.esc(s.g.t) + '"><header class="wh-h"><span class="wh-n" aria-hidden="true">' + (i + 1) + '</span>' +
           '<h3>' + RI.esc(s.g.t) + '</h3><span class="wh-cnt">' + n + ' ' + s.g.unit[n === 1 ? 0 : 1] + '</span>' +
-          '<p class="wh-sum range-txt">' + RI.range(s.lo, s.hi) + '</p></header>' +
+          '<p class="wh-sum range-txt">' + RI.range(s.lo, s.hi) + '</p>' + (s.g.rule ? '<p class="wh-rule">' + RI.esc(s.g.rule) + '</p>' : '') + '</header>' +
         '<ul class="wh-list">' + s.rows.map(function(x){
           var m = RI.PRODUCT_IMG && RI.PRODUCT_IMG[x.it.id], img = m && m[pk] ? m[pk] : x.r.img;
-          return '<li class="wh-row' + (x.keep ? ' wh-keep' : '') + '" tabindex="0"><img src="' + RI.img(img) + '" alt="" loading="lazy">' +
-            '<span class="wh-nm"><b>' + RI.esc(x.r.name) + '</b><span class="wh-sub"><span class="wh-tag">' + RI.esc(x.r.tag) + '</span><span class="range-txt">' + (x.keep ? 'Keep, no cost' : RI.range(x.a[1], x.a[2])) + '</span></span></span>' +
-            '<span class="wh-pop" role="tooltip"><small>' + RI.esc(x.room.name) + ' · ' + RI.esc(x.a[0]) + '</small><span>' + RI.esc(x.r.why) + '</span></span></li>';
+          return '<li class="wh-row"><span class="wh-ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + (WIC[x.r.ic] || WIC.trim) + '</svg></span>' +
+            '<span class="wh-nm"><span class="wh-top"><b>' + RI.esc(x.r.name) + '</b><span class="range-txt">' + (x.keep ? 'Keep, no cost' : RI.range(x.a[1], x.a[2])) + '</span></span>' +
+              '<span class="wh-src wh-photo">' + RI.icon('camera', 'i-sm') + '<span class="sr">In your photos: </span>' + RI.esc(x.r.tag) + '</span>' +
+              '<span class="wh-why">' + RI.esc(x.r.why) + '</span></span></li>';
         }).join('') + '</ul></section>';
     }).join('') + '</div>' + foot + '</div>';
   }

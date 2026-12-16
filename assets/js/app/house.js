@@ -424,7 +424,7 @@
             '<div class="hm-b"><div class="hm-top"><b>' + RI.esc(r.name) + '</b>' + meter(l) + '</div>' +
               '<ul class="tz-list">' + tz.show.map(function(it){ return tzLine(it, sel); }).join('') + '</ul>' +
               (tz.hidden ? '<span class="tz-bars" aria-hidden="true">' + '<i></i><i></i><i></i>'.slice(0, 7 * Math.min(3, tz.hidden)) + '</span>' : '') +
-              '<span class="hm-foot"><a class="tz-more" href="#/houses/' + h.id + '/checkout">' + RI.icon('lock','i-sm') + (tz.hidden ? '+' + tz.hidden + ' more item' + (tz.hidden === 1 ? '' : 's') + ' and every price' : 'Its price is in the presentation') + '</a>' + (part ? '<span class="hm-part">Partial</span>' : '') + '</span></div></article>';
+              '<span class="hm-foot"><a class="tz-more" href="#/houses/' + h.id + '/checkout">' + RI.icon('lock','i-sm') + (tz.hidden ? '+' + tz.hidden + ' more item' + (tz.hidden === 1 ? '' : 's') + ' and every price' : 'Its price is in the presentation') + '</a>' + (part ? '<span class="hm-part">' + r.items.filter(RI.isHeld).length + ' not confirmed yet</span>' : '') + '</span></div></article>';
           /* Every card that can do something does it from anywhere on the card: paid opens the presentation,
              the free room scrolls to its full view below, a room with no photos goes to the photo step */
           var act = paid ? '<a class="tz-more" href="#/houses/' + h.id + '/presentation">' + RI.icon('eye','i-sm') + 'Open in the presentation</a>'
@@ -436,7 +436,7 @@
             '<div class="hm-b"><div class="hm-top"><b>' + RI.esc(r.name) + '</b>' + meter(l) + '</div>' +
               '<p>' + RI.esc(mainChange(r, sel)) + '.</p>' +
               (pr.length ? '<span class="hm-prods">' + pr.map(function(x){ return '<img src="' + x[0] + '" alt="" title="' + RI.esc(x[1]) + '" loading="lazy">'; }).join('') + '</span>' : '') +
-              '<span class="hm-foot">' + (act || RI.icon('lock','i-sm') + 'Price in the presentation') + (part ? '<span class="hm-part">Partial</span>' : '') + '</span></div></article>';
+              '<span class="hm-foot">' + (act || RI.icon('lock','i-sm') + 'Price in the presentation') + (part ? '<span class="hm-part">' + r.items.filter(RI.isHeld).length + ' not confirmed yet</span>' : '') + '</span></div></article>';
         }).join('') + '</div>';
     }
     /* ---------- Room by room, as in the presentation (Sam's meeting, Nov 2026): the same room buttons and room card.
@@ -479,7 +479,7 @@
       var t = RI.totals(sel, {}, r.key), v = RI.money(end === 'hi' ? t.high : t.low), w = end === 'hi' ? 'high' : 'low';
       return '<section class="wb" aria-label="What this buys">' + RI.RoomCard.buysHead(end, on > 0, b.held.length) +
         (on ? '<ul class="wb-list">' + b.priced.map(function(it){ return buyLine(it); }).join('') + '</ul>' : '<p class="small muted">Nothing to buy here under this goal.</p>') +
-        '<p class="wb-sum">' + (on === 0 ? 'Nothing is priced in this room right now.' : on === 1 ? 'At the ' + w + ' end, this one item comes to ' + v + '.' : 'At the ' + w + ' end, these ' + on + ' items come to ' + v + '.') + (b.held.length ? ' ' + b.held.length + ' not priced yet, left out.' : '') + '</p>' +
+        '<p class="wb-sum">' + (on === 0 ? 'Nothing is priced in this room right now.' : on === 1 ? 'At the ' + w + ' end, this one item comes to ' + v + '.' : 'At the ' + w + ' end, these ' + on + ' items come to ' + v + '.') + (b.held.length ? ' ' + b.held.length + ' not confirmed yet, left out.' : '') + '</p>' +
         heldList(b) +
         (b.kept.length ? '<details class="wb-kept"><summary>Kept as is, no cost · ' + b.kept.length + ' item' + (b.kept.length === 1 ? '' : 's') + '</summary><ul>' + b.kept.map(function(it){ var a = it.pk[sel]; return '<li><b>' + RI.esc(it.name) + '</b>' + (a && a[0] ? '<span class="xsmall muted">' + RI.esc(a[0]) + '</span>' : '') + '</li>'; }).join('') + '</ul></details>' : '') +
         RI.RoomCard.sampleNote() +
@@ -548,7 +548,7 @@
     var pf = A.priceFor(h), price = '$' + pf.amount;
     view.innerHTML = '<div class="app-wrap px-page">' + A.houseHead(h) +
       '<section class="price-s"><header class="ps-head"><div><p class="label">Your price by package' + (h.version > 1 ? ' · version ' + h.version : '') + '</p><h2>Three goals, one house</h2><p class="muted small">' + (function(){ var g = RI.regionOf(RI.stateOfHouse(h)); return g ? 'Priced with ' + RI.esc(g.name) + ' rates' + (zip ? ', ZIP ' + RI.esc(zip) : '') + '. ' : zip ? 'Priced for ZIP ' + RI.esc(zip) + '. ' : ''; })() + 'From ' + photoN + ' photos' + (Object.keys(h.sizes || {}).length ? ' and your room sizes' : '') + '.</p></div>' +
-        (held.u + held.m ? '<span class="state state-partial">Partial: ' + (held.u + held.m) + ' line' + (held.u + held.m > 1 ? 's' : '') + ' not priced yet</span>' : '<span class="state state-priced">Every line priced</span>') + '</header>' +
+        (held.u + held.m ? '<span class="state state-partial">' + (held.u + held.m) + ' item' + (held.u + held.m > 1 ? 's' : '') + ' not confirmed yet</span>' : '<span class="state state-priced">Everything is confirmed</span>') + '</header>' +
         '<div class="seg pk-seg-m" role="group" aria-label="Goal"><span class="seg-thumb"></span>' + RI.PACKAGES.map(function(p){ return '<button type="button" data-goal="' + p.key + '" aria-pressed="' + (p.key === sel) + '">' + p.name + '</button>'; }).join('') + '</div>' +
         '<div class="pk-cards" data-scale="0,' + max + '" role="tablist" aria-label="Goal">' + RI.PACKAGES.map(function(p, i){
           return '<article class="pk-card' + (p.key === sel ? ' is-default' : '') + '" data-goal="' + p.key + '" role="tab" tabindex="0" aria-selected="' + (p.key === sel) + '" style="--i:' + i + '"><header><h3>' + p.name + (p.key === 'S' ? ' <span class="default">Default view</span>' : '') + '</h3><p>' + p.goal + '</p></header>' +

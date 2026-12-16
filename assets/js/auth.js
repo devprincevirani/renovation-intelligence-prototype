@@ -37,7 +37,7 @@
       return '<li style="--i:' + i + '"><span class="ap-n">' + names[k] + '</span><span class="ap-r">' + RI.range(t.low, t.high) + '</span><span class="ap-l" aria-hidden="true"><i style="left:' + (t.low / max * 100).toFixed(1) + '%;width:' + ((t.high - t.low) / max * 100).toFixed(1) + '%"></i></span></li>';
     }).join('');
     var held = 0; RI.SAMPLE.rooms.forEach(function(r){ r.items.forEach(function(it){ if(RI.isHeld(it)) held++; }); });
-    $('as-note').innerHTML = held ? '<span class="state state-partial">Partial</span><span>' + held + ' items could not be confirmed from the photos. They are named, never guessed.</span>' : '';
+    $('as-note').innerHTML = held ? '<span class="state state-partial">' + held + ' not confirmed yet</span><span>These items could not be confirmed from the photos. They are named, never guessed.</span>' : '';
   })();
 
   /* ---------- Waitlist: email and account type, a thank-you state, a confirmation email (APP_FLOW 4.5) ---------- */
