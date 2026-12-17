@@ -10,7 +10,7 @@
     var body = '';
     if(s === 'ready' || s === 'open'){
       var t = A.totals(h, 'S', {}); var held = A.heldCount(RI.CURRENT);
-      body = '<div class="hc-price" data-scale="0,' + (Math.ceil(t.high / 25000) * 25000) + '"><span class="xsmall muted">Standard</span><span class="range-txt">' + RI.range(t.low, t.high) + '</span><div class="rl' + (held.u + held.m ? ' partial' : '') + '" data-low="' + t.low + '" data-high="' + t.high + '"></div>' + (held.u + held.m ? '<span class="xsmall muted">' + (held.u + held.m) + ' not priced yet</span>' : '') + '</div>';
+      body = '<div class="hc-price" data-scale="0,' + (Math.ceil(t.high / 25000) * 25000) + '"><span class="xsmall muted">Standard</span><span class="range-txt">' + RI.range(t.low, t.high) + '</span><div class="rl' + (held.u + held.m ? ' partial' : '') + '" data-low="' + t.low + '" data-high="' + t.high + '"></div>' + (held.u + held.m ? '<span class="xsmall muted">' + (held.u + held.m) + ' not confirmed yet</span>' : '') + '</div>';
     } else if(s === 'draft'){
       var steps = ['house','photos','measurements','review'], at = Math.max(0, steps.indexOf({remarks:'photos', consent:'review'}[h.step] || h.step || 'house'));
       body = '<div class="hc-prog"><span class="xsmall muted">Step ' + (at + 1) + ' of 4 · ' + A.photoCount(h) + ' photos</span><span class="bar"><i style="width:' + ((at + .5) / 4 * 100) + '%"></i></span></div>';

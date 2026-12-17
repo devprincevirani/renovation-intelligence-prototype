@@ -206,10 +206,10 @@
             if(RI.initRanges) RI.initRanges(card.querySelector('.cmp-list'));
             card.querySelector('.cmp-total').innerHTML = '<span class="cc-tl">Room total<span class="cc-pk">' + name + '</span></span><span class="range-txt cc-big">' + (t.high ? RI.range(t.low, t.high) : 'No cost') + '</span>' +
               (ba ? '<span class="cc-inc">' + RI.icon(t.held ? 'info' : 'check', 'i-sm') + '<span>' + (t.held ? t.held + ' of ' + c.anns.length + ' parts still to confirm, so ' + (t.held === 1 ? 'it is' : 'they are') + ' not in this price yet.' : 'All ' + c.anns.length + ' parts of this room are in this price. Products and labor included.') + '</span></span>'
-                  : t.held ? '<span class="state state-partial">Partial</span>' : '');
+                  : t.held ? '<span class="state state-partial">' + t.held + ' not confirmed yet</span>' : '');
             return;
           }
-          card.querySelector('.cmp-total').innerHTML = '<span class="small muted">This photo, ' + name + '</span><span class="range-txt">' + (t.high ? RI.range(t.low, t.high) : 'No cost') + '</span>' + (t.held ? '<span class="state state-partial">Partial</span>' : '');
+          card.querySelector('.cmp-total').innerHTML = '<span class="small muted">This photo, ' + name + '</span><span class="range-txt">' + (t.high ? RI.range(t.low, t.high) : 'No cost') + '</span>' + (t.held ? '<span class="state state-partial">' + t.held + ' not confirmed yet</span>' : '');
         });
       }
       update();

@@ -30,6 +30,8 @@
     query = query.split('&').filter(function(x){ return x && !/^v2=/.test(x); }).concat('v=' + RI.ver).join('&');
     return path + '?' + query + hash;
   };
+  /* "Illustration" notices show on the public pages only, the sample report too, never in the signed-in app (user, Dec 16) */
+  RI.illusNotes = PAGE !== 'app';
   RI.url = function(p){ return RI.keepV(ROOT + p); };
   RI.img = function(f){ return /^(https?:|data:)/.test(f || '') ? f : ROOT + 'assets/img/' + f; };   /* a full link or an uploaded picture is used as it is (product Photo URL, Dec 11) */
 
@@ -785,7 +787,7 @@
     }
     var bar = el.querySelector('.rl-bar'); bar.style.left = l + '%'; bar.style.width = Math.min(w, 100 - l) + '%';
     var f = hi < 100 ? RI.moneyRate : RI.money;
-    el.setAttribute('aria-label', 'Low ' + f(lo) + ', High ' + f(hi) + (el.classList.contains('partial') ? ', partial' : ''));
+    el.setAttribute('aria-label', 'Low ' + f(lo) + ', High ' + f(hi) + (el.classList.contains('partial') ? ', some items not confirmed yet' : ''));
   };
   var drawObs = 'IntersectionObserver' in window ? new IntersectionObserver(function(es){ es.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('drawn'); drawObs.unobserve(en.target); } }); }, {rootMargin:'0px 0px -8% 0px'}) : null;
   RI.initRanges = function(scope){
@@ -891,7 +893,7 @@
       S.rooms.forEach(function(r){ r.items.forEach(function(it){ if(it.state === 'measure') m++; else if(it.state === 'unverified') u++; }); });
       var ph = (S.facts.filter(function(f){ return f[0] === 'Photos'; })[0] || [])[1] || '';
       var parts = []; if(m) parts.push(m + ' need' + (m === 1 ? 's' : '') + ' measurement'); if(u) parts.push(u + ' unverified');
-      el.innerHTML = '<div class="gp-head"><img src="' + RI.img(S.img) + '" alt=""><span class="gp-t"><b>' + RI.esc(S.street) + '</b><small>' + RI.esc(ph ? ph.replace(/^(\d+),? in /, '$1 photos in ') : '') + '</small></span>' + (m + u ? '<span class="state state-partial">Partial</span>' : '') + '</div>' +
+      el.innerHTML = '<div class="gp-head"><img src="' + RI.img(S.img) + '" alt=""><span class="gp-t"><b>' + RI.esc(S.street) + '</b><small>' + RI.esc(ph ? ph.replace(/^(\d+),? in /, '$1 photos in ') : '') + '</small></span>' + (m + u ? '<span class="state state-partial">' + (m + u) + ' not confirmed yet</span>' : '') + '</div>' +
         '<div class="gp-rows">' + RI.PACKAGES.map(function(p){ var t = T[p.key], on = p.key === 'S';
           return '<div class="gp-r' + (on ? ' on' : '') + '"><span class="gp-n"><b>' + p.name + '</b><small>' + p.goal + '</small></span><span class="gp-v">' + full(t.low) + ' <em>to</em> ' + full(t.high) + '</span>' +
             '<span class="gv-rl gp-l"><span class="gv-rz part" style="left:' + (t.low / max * 100) + '%;width:' + ((t.high - t.low) / max * 100) + '%"></span></span></div>';

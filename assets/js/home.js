@@ -75,7 +75,7 @@
     panel.innerHTML = '<div class="ex-head"><p class="label">Selected room</p><h3>' + r.name + '</h3><p class="small muted">' + r.sub + '</p>' +
       '<a class="textlink" href="sample/">Open the full sample presentation ' + RI.icon('arrow','i-sm') + '</a></div>' +
       '<div class="ex-total"><span class="big-range' + (bump ? ' bump' : '') + '">' + (t.high ? RI.range(t.low, t.high) : '<span class="to" style="padding:0">No cost under this goal</span>') + '</span>' +
-      (held ? '<span class="state state-partial">Partial</span>' : '') + '</div>' +
+      (held ? '<span class="state state-partial">' + held + ' not confirmed yet</span>' : '') + '</div>' +
       '<div data-scale="0,30000"><div class="rl thick' + (held ? ' partial' : '') + '" data-low="' + t.low + '" data-high="' + t.high + '"></div></div>' +
       '<div class="tryit-items">' + items + '</div>';
     RI.initRanges(panel); panel.querySelectorAll('.rl').forEach(function(x){ x.classList.add('drawn'); });

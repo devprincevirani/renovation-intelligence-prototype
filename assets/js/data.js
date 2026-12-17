@@ -47,7 +47,7 @@
           S:['Replace with a stone-look laminate',1300,2100,'Stone-look laminate, square edge'],
           P:['Replace with quartz',3600,5800,'Quartz, eased edge']}},
         {id:'k3', name:'Sink and faucet', qty:'1 each', ev:'observed', trade:'Plumbing', pk:{
-          E:['Replace the leaking faucet',280,460,'Single-handle faucet'],
+          E:['Replace the old faucet',280,460,'Single-handle faucet'],
           S:['New sink and pull-down faucet',650,1100,'Stainless sink, pull-down faucet'],
           P:['New undermount sink and faucet',1100,1800,'Undermount sink, matte faucet']}},
         {id:'k4', name:'Backsplash', qty:'30 sq ft', ev:'observed', trade:'Tile', pk:{
@@ -176,17 +176,18 @@
      with Essential, Standard and Premium). A row: the item, a short name, a two-word condition, a fallback photo
      (the goal's product photo wins when there is one) and the reason the card opens to. Sample order and reasons for
      Sam to confirm; in the product the rules set them (what is failing first, then value for the money). */
-  RI.PRIORITIES = [
-    {k:'fix', when:'Now', t:'Fix first', icon:'warn', unit:['repair', 'repairs'], rows:[
-      {id:'k3', name:'Faucet', tag:'Leaking', img:'finishes/fx-single-new.jpg', why:'The faucet leaks. Fixing it first stops water damage.'},
-      {id:'h3', name:'Toilet', tag:'Worn seal', img:'products/p1123.jpg', why:'A worn flapper and wax ring waste water and can leak.'}]},
-    {k:'value', when:'Next', t:'Most for the money', icon:'trend', unit:['upgrade', 'upgrades'], rows:[
-      {id:'k1', name:'Kitchen cabinets', tag:'Sound boxes', img:'cabinet-run.jpg', why:'The boxes are sound; two hinges have failed. The kitchen changes most for what it costs.'},
-      {id:'l1', name:'Living room floor', tag:'Worn carpet', img:'finishes/pr-carpet.jpg', why:'Worn carpet in the largest room you use every day.'},
-      {id:'w1-living', name:'Living room paint', tag:'Tired walls', img:'finishes/pr-paint.jpg', why:'Fresh paint changes the biggest room for little money.'}]},
-    {k:'wait', when:'Later', t:'Can wait', icon:'clock', unit:['item', 'items'], rows:[
-      {id:'x2', name:'Exterior trim', tag:'Peeling in spots', img:'brick-ranch.jpg', why:'Only some of the trim is peeling. It holds for now.'},
-      {id:'h1', name:'Tub and surround', tag:'Still works', img:'products/p1120.jpg', why:'The tub still works. It can wait until you are ready.'}]}
+  RI.PRIORITIES = [   /* Only what the photos show (user, Dec 16: show only what the AI can give; Sam, Dec 14: a photo cannot show a leak or a worn
+                        seal). rule = why a job is in the step; tag = what was seen. Sample order and wording for Sam to confirm */
+    {k:'fix', when:'Now', t:'Fix first', icon:'warn', unit:['repair', 'repairs'], rule:'These are broken. Fix them before they get worse.', rows:[
+      {id:'x2', ic:'trim', name:'Outside trim', tag:'Paint is coming off', img:'brick-ranch.jpg', why:'Rain can get into the wood. Paint it soon.'},
+      {id:'w3-living', ic:'light', name:'Living room lights', tag:'A light cover is broken', img:'finishes/lt-flush.jpg', why:'Broken glass can fall. Change it soon.'}]},
+    {k:'value', when:'Next', t:'High-impact improvements', icon:'trend', unit:['improvement', 'improvements'], rule:'These make your home look much better.', rows:[
+      {id:'k1', ic:'cabinet', name:'Kitchen cabinets', tag:'Strong, but the doors look old', img:'cabinet-run.jpg', why:'This makes the kitchen look much better.'},
+      {id:'l1', ic:'floor', name:'Living room floor', tag:'The carpet is worn', img:'finishes/pr-carpet.jpg', why:'You use this room every day.'},
+      {id:'w1-living', ic:'paint', name:'Living room paint', tag:'The walls have marks', img:'finishes/pr-paint.jpg', why:'New paint makes a big room look fresh.'}]},
+    {k:'wait', when:'Later', t:'Can wait', icon:'clock', unit:['item', 'items'], rule:'These still work. You can do them later.', rows:[
+      {id:'h3', ic:'toilet', name:'Toilet', tag:'Older, but not damaged', img:'products/p1123.jpg', why:'It still works. You can change it later, with the rest of the bathroom.'},
+      {id:'k3', ic:'faucet', name:'Kitchen faucet', tag:'Older, but not damaged', img:'finishes/fx-single-new.jpg', why:'It still works. You can change it later, with the new counter.'}]}
   ];
   /* Before and after (business model v1.0, line 44: "where supported"): a pair for the rooms we have one for.
      Prototype: the site's licensed before and after photos (see CREDITS.md). In the product these are Sam's own
@@ -465,6 +466,19 @@
     });
     S.rooms = S.rooms.filter(function(r){ return r !== whole; });
   })();
+  /* ---------- Painting is one job for the whole house (Sam's INT60, record PNT-001; RI-VAL-001-PNT-E05; user, Dec 16) ----------
+     One price from the floor: the house above ground plus the finished basement, at Sam's Michigan rate of $4 to $6 per sq ft
+     of floor (preliminary, Standard only; Essential and Premium keep the sample amounts). The room lines stay, as shares of
+     that one price: the basement by its own floor, the other rooms by wall area, so every page adds up the same */
+  (function(){
+    var S = RI.SAMPLE, fact = function(re){ var f = (S.facts || []).filter(function(x){ return re.test(x[0]); })[0]; return f ? +String(f[1]).replace(/[^\d]/g, '') || 0 : 0; };
+    var J = RI.PAINT_JOB = {rate:[4, 6], above:fact(/above grade/i) || 1686, basement:fact(/finished basement/i)};
+    var all = []; S.rooms.forEach(function(r){ r.items.forEach(function(it){ if(/^w1-/.test(it.id)) all.push({r:r, it:it}); }); });
+    var bs = function(x){ return x.r.key === 'basement'; }, wall = function(x){ return parseFloat(String(x.it.qty).replace(/,/g, '')) || 0; };
+    var up = all.filter(function(x){ return !bs(x); }).reduce(function(n, x){ return n + wall(x); }, 0), run = 0, was = [0, 0];
+    all.forEach(function(x){ var a = x.it.pk.S; if(!a || a[1] == null) return; run += bs(x) ? J.basement : J.above * wall(x) / up;
+      var to = J.rate.map(function(m){ return Math.round(m * run); }); a[0] = 'Paint the walls and ceilings'; a[1] = to[0] - was[0]; a[2] = to[1] - was[1]; was = to; });
+  })();
   /* ---------- The trades in the trade view (user, Nov 2026) ----------
      APP_FLOW 6.6 "the same work grouped by trade"; GLOSSARY: a trade is one kind of work (painting, flooring, plumbing,
      electrical…), never a place. Places are the rooms (the room view), so Kitchen, Basement and Exterior are not trades.
@@ -676,7 +690,7 @@
              'Typical work is the carpet on the stairs and in the bedrooms, an oak kitchen that is sound but dated, and two or three bathrooms with original vanities and fixtures.'],
       work:[0,1,4,6,5,7],
       faq:[['Are stairs counted with the flooring?','Stairs and landings are counted apart, per tread, because the work is different from a flat floor.'],
-           ['Will all bathrooms be priced?','Every bathroom with a photo is priced. A bathroom without photos is listed as unverified and left out of the total, which is then labeled partial.'],
+           ['Will all bathrooms be priced?','Every bathroom with a photo is priced. A bathroom without photos is listed as unverified and left out of the total, and the total says how many items are not confirmed yet.'],
            ['Can I see just the kitchen?','In the full presentation you can turn items on and off, and the totals update at once.']]},
     'tri-level': {name:'Tri-level', plain:'Home on three short levels', plainShort:'A few steps lead from one level to the next.', zones:[['Stairs and landings','ruler',106,58,18,62],['Lower-level paneling','tool',20,88,88,32],['Dated lighting','dot',124,76,96,44]], img:'split-level.jpg', alt:'A split-level house with a brick lower level and a garage under the main floor',
       short:'Three short levels joined by half flights of stairs. Mostly 1960s and 1970s.',

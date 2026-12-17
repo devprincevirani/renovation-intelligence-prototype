@@ -77,7 +77,7 @@
         '<span class="cmp-tag cmp-tag-b">Your photo</span><span class="cmp-tag cmp-tag-a">' + RI.esc(opts.afterLabel || 'After') + '</span>' +
         '<span class="cmp-line" aria-hidden="true"></span>' +
         '<span class="cmp-knob" role="slider" tabindex="0" aria-label="Compare your photo of the ' + nm + ' with the room after the work" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pos) + '">' + RI.icon('arrow','i-sm cmp-l') + RI.icon('arrow','i-sm') + '</span>' +
-        '<span class="rc-ba-note">Illustration<span class="rc-ba-more">. The finished ' + (room.key === 'exterior' ? 'house' : 'room') + ' will differ.</span></span>' +
+        (RI.illusNotes ? '<span class="rc-ba-note">Illustration<span class="rc-ba-more">. The finished ' + (room.key === 'exterior' ? 'house' : 'room') + ' will differ.</span></span>' : '') +
       '</figure>' + shotButtons(room, opts) + '</div>';
     }
     /* A photo without an after picture in the presentation (one of several, or the only one): the photo itself, in the
@@ -154,11 +154,11 @@
       [['lo', 'Low end', low], ['hi', 'High end', high]].map(function(x){ return '<button type="button" data-end="' + x[0] + '" aria-pressed="' + (end === x[0]) + '"><small>' + x[1] + '</small><b>' + RI.money(x[2]) + '</b></button>'; }).join('') +
       '</div><p class="rc-ends-h">The same products at both ends. Only the price changes.</p></div>';
   }
-  /* Under the room's name: the package, how many parts change, how many are not priced yet */
+  /* Under the room's name: the package, how many parts change, how many are not confirmed yet */
   function roomSub(room, pk){
     var pkd = RI.PACKAGES.filter(function(p){ return p.key === pk; })[0], n = 0, held = 0;
     room.items.forEach(function(it){ if(RI.isHeld(it)) held++; else if(it.pk[pk] && it.pk[pk][1] != null) n++; });
-    return pkd.name + ' · ' + n + ' part' + (n === 1 ? '' : 's') + ' change' + (held ? ' · ' + held + ' not priced yet' : '');
+    return pkd.name + ' · ' + n + ' part' + (n === 1 ? '' : 's') + ' change' + (held ? ' · ' + held + ' not confirmed yet' : '');
   }
   /* One line of What this buys (user, Nov 2026): the part, what changes (today's -> the new product, or the work and its
      product), the product's exact price maths; on the right, the installed price at this end split into product and work.
@@ -205,11 +205,11 @@
       '<div class="wb-main"><div class="wb-top"><b>' + RI.esc(partName(it)) + '</b>' + (o.locked || '<span class="wb-endv' + (how ? ' has-bt' : '') + '">' + RI.money(val) + '</span>') + '</div>' +
         '<div class="wb-nx">' + changeHtml(it, pk, p) + '</div>' + swap + (swap ? '' : (o.buy || '')) + (how || inc ? '<div class="wb-row' + (inc ? ' has-inc' : '') + '">' + how + inc + '</div>' : '') + '</div></li>';
   }
-  /* The list's head, with Partial when a line is not priced yet */
+  /* The list's head, with Partial when a line is not confirmed yet */
   function buysHead(end, show, held){
-    return '<div class="wb-hd"><h4>What this buys</h4>' + (show && held ? '<span class="state state-partial">Partial</span>' : '') + '</div>';
+    return '<div class="wb-hd"><h4>What this buys</h4>' + (show && held ? '<span class="state state-partial">' + held + ' not confirmed yet</span>' : '') + '</div>';
   }
-  /* A line not priced yet says what to add, with the button that adds it */
+  /* A line not confirmed yet says what to add, with the button that adds it */
   function heldRow(it, href){
     var m = it.state === 'measure', f = String(it.fix || '').replace(/, in feet$/, '').replace(/^(The|A|Photos)\b/, function(w){ return w.toLowerCase(); });
     return '<li class="wb-line wb-hold"><span class="wb-th">' + RI.icon(m ? 'ruler' : 'camera', 'i-lg') + '</span>' +

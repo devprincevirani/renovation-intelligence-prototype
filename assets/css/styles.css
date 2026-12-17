@@ -3545,3 +3545,16 @@ select.ns-open{border-color:var(--deep-forest)}
   .tw-how li{grid-template-columns:36px minmax(0,1fr);gap:2px 16px}.tw-how .i{grid-row:1/3}
   .tw-towns{gap:12px}.tw-towns b{padding:12px}
 }
+/* Where to start, explained (Dec 16 preview): the rule of each step, and each job's reason and where its fact comes from, on screen */
+.wh-x .wh-rule{grid-column:1/-1;margin:2px 0 0;font-size:.86rem;line-height:1.4;color:var(--muted)}
+.wh-x .wh-row{grid-template-columns:44px minmax(0,1fr);align-items:start;padding:10px;cursor:auto}.wh-x .wh-row:hover{background:none}
+.wh-x .wh-row+.wh-row{border-top:1px solid var(--border-soft);border-radius:0}
+.wh-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}.wh-top b{font-weight:600;font-size:.95rem}.wh-top .range-txt{font-size:.86rem;font-weight:600;white-space:nowrap}
+.wh-src{display:inline-flex;align-items:center;gap:5px;justify-self:start;margin:4px 0 2px;padding:1px 8px 1px 6px;border-radius:var(--r-sm);font-size:.8rem;font-weight:600;line-height:1.6}
+.wh-src .i{width:13px;height:13px;flex:none}.wh-photo{background:var(--sunken);color:var(--text)}.wh-told{background:var(--info-bg);color:var(--info)}
+.wh-why{font-size:.86rem;line-height:1.45;color:var(--muted)}
+.wh-ic{width:44px;height:44px;border-radius:var(--r-md);display:grid;place-items:center;background:var(--sunken);color:var(--hl-text)}.wh-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@container (min-width:560px){.wh-x .wh-list{display:block}.wh-x .wh-row+.wh-row{border-top:1px solid var(--border-soft)}}
+/* wide: the rule gets its own shared row, so the three rules line up and never sit on the total */
+@container (min-width:800px){.wh-x .wh{grid-template-rows:auto auto auto 1fr}.wh-x .wh-col{grid-row:span 4}.wh-x .wh-h{grid-row:span 3}.wh-x .wh-rule{align-self:start}}
+.wh-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;font-size:.82rem;color:var(--muted)}.wh-key .wh-src{margin:0}
